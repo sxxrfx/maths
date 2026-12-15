@@ -180,8 +180,8 @@ section { position: relative; padding: 96px 0; border-top: 1px solid var(--borde
 .cli-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; }
 .cli .section-head { margin-bottom: 0; }
 .checklist { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; list-style: none; }
-.checklist li { display: flex; align-items: center; gap: 10px; color: var(--fg-muted); font-size: 15px; }
-.checklist svg { flex: none; color: var(--teal); }
+.checklist li { display: flex; align-items: flex-start; gap: 10px; color: var(--fg-muted); font-size: 15px; }
+.checklist svg { flex: none; margin-top: 4px; color: var(--teal); }
 .term { border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-card); overflow: hidden; box-shadow: 0 30px 80px -30px #2ed3c033; }
 .term-body { height: 380px; overflow: hidden; padding: 18px 20px; font: 13px/1.7 var(--font-mono); color: var(--fg); }
 .term-body > div { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
@@ -257,6 +257,7 @@ section { position: relative; padding: 96px 0; border-top: 1px solid var(--borde
   .cards { grid-template-columns: 1fr; }
   .term-body { height: 340px; font-size: 11px; padding: 14px; }
   .window-bar em { display: none; }
+  .step pre { white-space: pre-wrap; word-break: break-word; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
