@@ -19,6 +19,8 @@ struct Dashboard: Decodable, Equatable {
     var homework: [HomeworkItem]
     var week: Week
     var streakDays: Int
+    /// The day of the first logged session. Study days before it are not missed.
+    var startedOn: String?
     var detail: Detail?
     /// Books and files that are needed and not here.
     var resources: [ResourceProblem]?

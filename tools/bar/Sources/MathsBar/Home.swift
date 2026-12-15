@@ -29,6 +29,8 @@ struct DayBlock: Identifiable, Equatable {
 
 enum DayState {
     case rest, done, today, upcoming, partly, missed, skipped
+    /// A study day before the first logged session.
+    case notStarted
 
     var symbol: String {
         switch self {
@@ -38,12 +40,13 @@ enum DayState {
         case .upcoming: "calendar"
         case .partly, .missed: "exclamationmark.triangle"
         case .skipped: "forward.end"
+        case .notStarted: "circle.dashed"
         }
     }
 
     var tint: Color {
         switch self {
-        case .rest, .upcoming, .skipped: .secondary
+        case .rest, .upcoming, .skipped, .notStarted: .secondary
         case .done: Palette.ok
         case .today: .accentColor
         case .partly: Palette.warn
@@ -62,6 +65,8 @@ struct DayPlan {
     var homework: [DayHomework]
     /// Set when the day was skipped, added or moved.
     var change: DayChange?
+    /// A past day before the first logged session.
+    var beforeStart = false
 
     var doneCount: Int { blocks.filter(\.done).count }
     var skipped: Bool { change?.kind == "skip" }
@@ -74,6 +79,7 @@ struct DayPlan {
         if doneCount == blocks.count { return .done }
         if isFuture { return .upcoming }
         if isToday { return .today }
+        if beforeStart, doneCount == 0 { return .notStarted }
         return doneCount > 0 ? .partly : .missed
     }
 
@@ -87,6 +93,7 @@ struct DayPlan {
         case .today, .partly: "\(doneCount) of \(blocks.count) completed"
         case .missed: "Missed"
         case .skipped: change?.otherDay.map { "Moved to \(Days.short($0))" } ?? "Skipped"
+        case .notStarted: "Before you started"
         }
     }
 
@@ -100,6 +107,7 @@ struct DayPlan {
         case .partly: "\(blocks.count - doneCount) left"
         case .missed: "Missed"
         case .skipped: change?.otherDay == nil ? "Skipped" : "Moved"
+        case .notStarted: ""
         }
     }
 
@@ -113,6 +121,7 @@ struct DayPlan {
         case .partly: "\(blocks.count - doneCount) of \(blocks.count) left"
         case .missed: "Missed"
         case .skipped: change?.otherDay == nil ? "Skipped" : "Moved"
+        case .notStarted: "Before you started"
         }
     }
 
@@ -203,7 +212,8 @@ struct Home {
             date: date, isToday: isToday, isFuture: date > today, blocks: blocks,
             minutes: day?.minutes ?? (isToday ? dashboard.week.days.first { $0.today }?.minutes ?? 0 : 0),
             tests: day?.tests ?? [], homework: day?.homework ?? [],
-            change: day?.change ?? (isToday ? dashboard.change : nil))
+            change: day?.change ?? (isToday ? dashboard.change : nil),
+            beforeStart: date < today && (dashboard.startedOn.map { date < $0 } ?? true))
     }
 
     /// The weekdays of the weekly plan that have blocks, as `mon`…`sun` with their block counts.

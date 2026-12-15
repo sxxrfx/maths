@@ -40,6 +40,8 @@ pub struct Dashboard {
     pub homework: Vec<HomeworkItem>,
     pub week: Week,
     pub streak_days: u32,
+    /// The day of the first logged session. Study days before it are not missed: the plan had not started.
+    pub started_on: Option<String>,
     /// Books and other material the courses being studied, or up next, still lack.
     pub resources: Vec<crate::resources::Problem>,
 }
@@ -209,6 +211,7 @@ pub fn build(conn: &Connection, today: NaiveDate) -> Result<Dashboard> {
         homework: homework(conn, today)?,
         week: week(conn, week_start, today)?,
         streak_days: streak(conn, today)?,
+        started_on: first_session(conn)?.map(|day| day.to_string()),
         resources: crate::resources::build(conn)?.problems,
     })
 }
@@ -419,9 +422,7 @@ fn blocks(
 ///
 /// Nothing before the first logged session counts: the plan had not started.
 fn missed(conn: &Connection, today: NaiveDate, days: i64) -> Result<Vec<MissedDay>> {
-    let first: Option<String> =
-        conn.query_row("SELECT MIN(day) FROM sessions", [], |row| row.get(0))?;
-    let Some(first) = first.and_then(|text| text.parse::<NaiveDate>().ok()) else {
+    let Some(first) = first_session(conn)? else {
         return Ok(Vec::new());
     };
     let mut missed = Vec::new();
@@ -442,6 +443,13 @@ fn missed(conn: &Connection, today: NaiveDate, days: i64) -> Result<Vec<MissedDa
         }
     }
     Ok(missed)
+}
+
+/// The day of the first logged session, if any.
+fn first_session(conn: &Connection) -> Result<Option<NaiveDate>> {
+    let first: Option<String> =
+        conn.query_row("SELECT MIN(day) FROM sessions", [], |row| row.get(0))?;
+    Ok(first.and_then(|text| text.parse::<NaiveDate>().ok()))
 }
 
 fn tests(conn: &Connection, today: NaiveDate, window: i64) -> Result<Vec<TestItem>> {
