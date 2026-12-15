@@ -1,0 +1,618 @@
+{
+ "courses": [
+  {
+   "id": "la",
+   "uses": [
+    {
+     "author": "Treil",
+     "title": "Linear Algebra Done Wrong",
+     "university": "University of Chicago",
+     "course": "MATH 20250 Abstract Linear Algebra (Winter 2019)",
+     "url": "https://math.uchicago.edu/~dannyc/courses/linear_algebra_2019/linear_algebra_2019.html"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "real-analysis",
+   "uses": [
+    {
+     "author": "Rudin",
+     "title": "Principles of Mathematical Analysis",
+     "university": "University of Chicago",
+     "course": "MATH 20300 Analysis in Rn I, sections 31 and 41 (Eskin; year not stated on the page)",
+     "url": "https://math.uchicago.edu/~eskin/math203/math203.html"
+    },
+    {
+     "author": "Rudin",
+     "title": "Principles of Mathematical Analysis",
+     "university": "University of Chicago",
+     "course": "MATH 205 Analysis in Rn III, sections 31 and 41 (Eskin; dates on the page match Spring 2014)",
+     "url": "http://www.math.uchicago.edu/~eskin/math205/math205.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Sally",
+     "title": "Tools of the Trade: Introduction to Advanced Mathematics",
+     "edition": "1st, 2008",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a strong student in an honours analysis sequence who wants to build the real numbers, metric spaces and analysis in Rn largely through challenging exercises; it is terse and leaves much of the work to the reader.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 207 Honors Analysis I, section 31 (Autumn 2009)",
+       "url": "http://www.math.uchicago.edu/~boller/M207/syl.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Kolmogorov & Fomin",
+     "title": "Introductory Real Analysis",
+     "edition": "Dover reprint, 1975 (translated by Silverman)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a student who wants metric spaces, linear spaces and the first steps of measure and functional analysis in one cheap volume; it assumes fluent epsilon-delta analysis and moves well beyond a first course.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 207 Honors Analysis I, section 31 (Autumn 2009)",
+       "url": "http://www.math.uchicago.edu/~boller/M207/syl.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rings",
+   "uses": [
+    {
+     "author": "Dummit & Foote",
+     "title": "Abstract Algebra (chapters 7 to 12)",
+     "university": "University of Chicago",
+     "course": "Math 258 Honors Algebra II (Winter 2009)",
+     "url": "http://www.math.uchicago.edu/~boller/M258/syl.pdf"
+    },
+    {
+     "author": "Artin, M.",
+     "title": "Algebra",
+     "university": "Princeton",
+     "course": "MAT 345 Algebra I (Fall 2012; syllabus on the instructor's later site)",
+     "url": "https://www3.nd.edu/~craicu/345Fall12/handouts/syllabus.pdf"
+    },
+    {
+     "author": "Artin, M.",
+     "title": "Algebra",
+     "university": "Princeton",
+     "course": "MAT 346 Algebra II (Spring 2014; syllabus on the instructor's later site)",
+     "url": "https://www3.nd.edu/~craicu/346Spring14/handouts/syllabus.pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "multivariable",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Stewart",
+     "title": "Multivariable Calculus: Early Transcendentals",
+     "edition": "8th, 2015",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a student who wants computational multivariable calculus with many drill exercises; it gives almost no proofs.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 1200 Multivariable Calculus (Summer 2026)",
+       "url": "https://summer.yale.edu/sites/default/files/uploaded-files/syllabi/2026/math-s1200.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ode",
+   "uses": [
+    {
+     "author": "Boyce & DiPrima",
+     "title": "Elementary Differential Equations and Boundary Value Problems",
+     "university": "Yale",
+     "course": "ENAS S194 Ordinary and Partial Differential Equations with Applications, engineering course (Summer 2026)",
+     "url": "https://summer.yale.edu/sites/default/files/uploaded-files/syllabi/2026/enas1940-aphy-s1940.pdf"
+    },
+    {
+     "author": "Hirsch, Smale & Devaney",
+     "title": "Differential Equations, Dynamical Systems, and an Introduction to Chaos",
+     "university": "University of Chicago",
+     "course": "Paris Center study-abroad sequence covering the material of MATH 27300 (provisional syllabus dated December 2004 for Winter 2005; source of additional material, not a purchased text; syllabus hosted on the instructor's later site)",
+     "url": "https://users.physics.ox.ac.uk/~pierrehumbert/ParisMath/syllabus.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Lebovitz",
+     "title": "Ordinary Differential Equations (online textbook draft)",
+     "edition": "ten of twelve planned chapters, undated",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a junior or senior undergraduate who wants a proof-based account of linear equations, existence theory, dynamical systems and Sturm-Liouville problems; it is an unfinished draft with no diagrams.",
+     "free_url": "https://people.cs.uchicago.edu/~lebovitz/odes.html",
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "Paris Center study-abroad sequence covering the material of MATH 27300 (provisional syllabus dated December 2004 for Winter 2005; syllabus hosted on the instructor's later site)",
+       "url": "https://users.physics.ox.ac.uk/~pierrehumbert/ParisMath/syllabus.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "number-theory",
+   "uses": [
+    {
+     "author": "Niven, Zuckerman & Montgomery",
+     "title": "An Introduction to the Theory of Numbers",
+     "university": "Princeton",
+     "course": "MAT 214 Numbers, Equations, and Proofs (Fall 2008; syllabus on the instructor's later site)",
+     "url": "https://mathweb.ucsd.edu/~asalehig/Syll214S10.pdf"
+    },
+    {
+     "author": "Hardy & Wright",
+     "title": "An Introduction to the Theory of Numbers",
+     "university": "Princeton",
+     "course": "MAT 214 Numbers, Equations, and Proofs (Fall 2008; placed on reserve as a second text)",
+     "url": "https://mathweb.ucsd.edu/~asalehig/Syll214S10.pdf"
+    },
+    {
+     "author": "Hardy & Wright",
+     "title": "An Introduction to the Theory of Numbers",
+     "university": "Yale",
+     "course": "MATH 354b Number Theory (Spring 2012; course page kept on the instructor's later site at Amherst)",
+     "url": "https://afolsom.people.amherst.edu/MT354b.html"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "combinatorics",
+   "uses": [
+    {
+     "author": "West",
+     "title": "Introduction to Graph Theory",
+     "university": "Princeton",
+     "course": "MAT 375 Introduction to Graph Theory (Chudnovsky; term not stated)",
+     "url": "https://web.math.princeton.edu/~mchudnov/MAT375.html"
+    },
+    {
+     "author": "Matoušek & Nešetřil",
+     "title": "Invitation to Discrete Mathematics",
+     "university": "Yale",
+     "course": "MATH S244 Discrete Mathematics (Summer 2025)",
+     "url": "https://summer.yale.edu/sites/default/files/uploaded-files/syllabi/2025/math-s244e.pdf"
+    },
+    {
+     "author": "Matoušek & Nešetřil",
+     "title": "Invitation to Discrete Mathematics",
+     "university": "Yale",
+     "course": "MATH 244 Introduction to Discrete Mathematics (Vu; term not stated on the page)",
+     "url": "https://campuspress.yale.edu/vanvu/teaching/244-introduction-to-discrete-mathematics/"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Alon & Spencer",
+     "title": "The Probabilistic Method",
+     "edition": "4th, 2016",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a student who has finished a first combinatorics course and wants the probabilistic method; it is a research-level monograph, not a first text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 345 Advanced Discrete Mathematics (Vu; spring term, year not stated on the page)",
+       "url": "https://campuspress.yale.edu/vanvu/teaching/advanced-discrete-mathematics-345/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "complex-analysis",
+   "uses": [
+    {
+     "author": "Brown & Churchill",
+     "title": "Complex Variables and Applications",
+     "university": "Princeton",
+     "course": "MAT 330 Complex Analysis with Applications (Spring 2024; official course textbook)",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT330_spring_2024/MAT330_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Ahlfors",
+     "title": "Complex Analysis",
+     "university": "Princeton",
+     "course": "MAT 330 Complex Analysis with Applications (Spring 2024; listed under 'Other books')",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT330_spring_2024/MAT330_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Complex Analysis (Princeton Lectures in Analysis II)",
+     "university": "Princeton",
+     "course": "MAT 330 Complex Analysis with Applications (Spring 2024; listed under 'Other books')",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT330_spring_2024/MAT330_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Brown & Churchill",
+     "title": "Complex Variables and Applications",
+     "university": "Princeton",
+     "course": "MAT 317 Complex Analysis with Applications (Spring 2005)",
+     "url": "https://web.math.princeton.edu/~elonl/317/announce.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Lang",
+     "title": "Complex Analysis",
+     "edition": "4th, 1999",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a student who already has a rigorous real-analysis sequence and wants a broad, proof-based text; the exposition is terse and uneven in places.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 270 Basic Complex Variables (Spring 2011)",
+       "url": "https://www.math.uchicago.edu/~lawler/m270s11.html"
+      }
+     ]
+    },
+    {
+     "author": "Marsden & Hoffman",
+     "title": "Basic Complex Analysis",
+     "edition": "3rd, 1999",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits an undergraduate who wants many worked examples and applications alongside proofs; it is long and less elegant than Ahlfors or Stein and Shakarchi.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 27000 Complex Variables (Winter 2017)",
+       "url": "http://www.math.uchicago.edu/~dannyc/courses/complex_variables_2017/complex_variables_2017.html"
+      }
+     ]
+    },
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "edition": "3rd, 1987",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a graduate-bound student who wants complex analysis built on measure theory in one volume; it is terse and too hard as a first text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 3100/3150 Complex Analysis, as referenced (chapters 10 to 16) in the analysis qualifying exam syllabus (read December 2026)",
+       "url": "https://math.yale.edu/graduates/qualifying-exams/syllabus-for-analysis-exam"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "measure",
+   "uses": [
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "university": "Princeton",
+     "course": "MAT 425 Measure Theory (Spring 2025; no official textbook, the notes make 'heavy use' of it)",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT425_spring_2025/MAT425_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Real Analysis: Measure Theory, Integration, and Hilbert Spaces (Princeton Lectures in Analysis III)",
+     "university": "Princeton",
+     "course": "MAT 425 Measure Theory (Spring 2025; no official textbook, the notes make 'heavy use' of it)",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT425_spring_2025/MAT425_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Royden & Fitzpatrick",
+     "title": "Real Analysis",
+     "university": "Princeton",
+     "course": "MAT 425 Measure Theory (Spring 2025; listed under 'Other books one may consult')",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT425_spring_2025/MAT425_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "university": "Yale",
+     "course": "MATH 3200 Measure Theory, as referenced in the analysis qualifying exam syllabus (read December 2026)",
+     "url": "https://math.yale.edu/graduates/qualifying-exams/syllabus-for-analysis-exam"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Real Analysis: Measure Theory, Integration, and Hilbert Spaces (Princeton Lectures in Analysis III)",
+     "university": "Princeton",
+     "course": "MAT 333 Analysis IV: Special Topics in Analysis (Fall 2006)",
+     "url": "https://web.math.princeton.edu/~elonl/333/announce.html"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "topology",
+   "uses": [
+    {
+     "author": "Munkres",
+     "title": "Topology",
+     "university": "University of Chicago",
+     "course": "MATH 26200 Point-Set Topology (Winter 2015)",
+     "url": "http://www.math.uchicago.edu/~dannyc/courses/pointset_topology_2015/pointset_topology_2015.html"
+    },
+    {
+     "author": "Munkres",
+     "title": "Topology",
+     "university": "University of Chicago",
+     "course": "Math 262 Point Set Topology (Weinberger; winter quarter, year not stated)",
+     "url": "http://math.uchicago.edu/~shmuel/pst.pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "galois",
+   "uses": [
+    {
+     "author": "Dummit & Foote",
+     "title": "Abstract Algebra (chapters 13 and 14)",
+     "university": "University of Chicago",
+     "course": "Math 259 Honors Algebra III (Spring 2009)",
+     "url": "http://www.math.uchicago.edu/~boller/M259/syl.pdf"
+    },
+    {
+     "author": "Artin, M.",
+     "title": "Algebra (chapters on fields and Galois theory)",
+     "university": "Princeton",
+     "course": "MAT 346 Algebra II (Spring 2014; syllabus on the instructor's later site)",
+     "url": "https://www3.nd.edu/~craicu/346Spring14/handouts/syllabus.pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "probability",
+   "uses": [
+    {
+     "author": "Durrett",
+     "title": "Probability: Theory and Examples",
+     "university": "Princeton",
+     "course": "MAT 385 Probability Theory (Fall 2017; listed under 'Other texts which may be useful')",
+     "url": "https://web.math.princeton.edu/~asly/MAT385Syllabus.pdf"
+    },
+    {
+     "author": "Grinstead & Snell",
+     "title": "Introduction to Probability",
+     "university": "Yale",
+     "course": "STAT 241/541 Probability Theory with Applications (Fall 2012)",
+     "url": "http://www.stat.yale.edu/~hz68/241/241Syllabus.pdf"
+    },
+    {
+     "author": "Blitzstein & Hwang",
+     "title": "Introduction to Probability",
+     "university": "Yale",
+     "course": "S&DS 241 Probability Theory, lecture 1 slides (Wu; term not stated)",
+     "url": "http://www.stat.yale.edu/~yw562/teaching/241/lec01.pdf"
+    },
+    {
+     "author": "Grinstead & Snell",
+     "title": "Introduction to Probability",
+     "university": "Yale",
+     "course": "S&DS 241 Probability Theory, lecture 1 slides (Wu; term not stated; listed as additional reference)",
+     "url": "http://www.stat.yale.edu/~yw562/teaching/241/lec01.pdf"
+    },
+    {
+     "author": "Ross",
+     "title": "A First Course in Probability",
+     "university": "University of Chicago",
+     "course": "STAT 25100 Introduction to Mathematical Probability (Summer 2025)",
+     "url": "https://www.stat.uchicago.edu/~yibi/teaching/stat251/"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Koralov & Sinai",
+     "title": "Theory of Probability and Random Processes",
+     "edition": "2nd, 2007",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a student with real analysis who wants measure-theoretic probability and an introduction to random processes in one volume; it is brisk and has fewer exercises than Durrett.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 385 Probability Theory (Fall 2017)",
+       "url": "https://web.math.princeton.edu/~asly/MAT385Syllabus.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Pitman",
+     "title": "Probability",
+     "edition": "1st, 1993",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a first calculus-based probability course with many worked examples and exercises; it stops short of measure theory and of stochastic processes.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "STAT 25100 Introduction to Mathematical Probability and STAT 25150 (Statistics department list of course books; last used Autumn 2017 and Spring 2016)",
+       "url": "https://stat.uchicago.edu/about/statistics-resources/department-library/course-specific-books/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "curves-surfaces",
+   "uses": [
+    {
+     "author": "do Carmo",
+     "title": "Differential Geometry of Curves and Surfaces",
+     "university": "Princeton",
+     "course": "MAT 327 Introduction to Differential Geometry (Fall 2007; syllabus on the instructor's later site)",
+     "url": "https://www.mathi.uni-heidelberg.de/~wienhard/teaching/M327/syllabus.pdf"
+    },
+    {
+     "author": "Pressley",
+     "title": "Elementary Differential Geometry",
+     "university": "Princeton",
+     "course": "MAT 327 Introduction to Differential Geometry (Fall 2007; listed as optional further reading)",
+     "url": "https://www.mathi.uni-heidelberg.de/~wienhard/teaching/M327/syllabus.pdf"
+    },
+    {
+     "author": "Montiel & Ros",
+     "title": "Curves and Surfaces",
+     "university": "Princeton",
+     "course": "MAT 327 Introduction to Differential Geometry (Fall 2007; listed as optional further reading)",
+     "url": "https://www.mathi.uni-heidelberg.de/~wienhard/teaching/M327/syllabus.pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "differential-topology",
+   "uses": [
+    {
+     "author": "Milnor",
+     "title": "Topology from the Differentiable Viewpoint",
+     "university": "University of Chicago",
+     "course": "Differential Topology (Weinberger, 2010; listed under 'Suggested texts', course number not stated)",
+     "url": "https://math.uchicago.edu/~shmuel/dt.pdf"
+    },
+    {
+     "author": "Guillemin & Pollack",
+     "title": "Differential Topology",
+     "university": "University of Chicago",
+     "course": "Differential Topology (Weinberger, 2010; listed under 'Suggested texts', course number not stated)",
+     "url": "https://math.uchicago.edu/~shmuel/dt.pdf"
+    },
+    {
+     "author": "Hirsch",
+     "title": "Differential Topology",
+     "university": "University of Chicago",
+     "course": "Differential Topology (Weinberger, 2010; listed under 'Suggested texts', course number not stated)",
+     "url": "https://math.uchicago.edu/~shmuel/dt.pdf"
+    },
+    {
+     "author": "Milnor",
+     "title": "Topology from the Differentiable Viewpoint",
+     "university": "University of Chicago",
+     "course": "Differential Topology, first-year graduate course (Winter 2016; listed as a reference and as assumed background)",
+     "url": "http://www.math.uchicago.edu/~dannyc/courses/differential_topology_2016/differential_topology_2016.html"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "pde-fourier",
+   "uses": [
+    {
+     "author": "Evans",
+     "title": "Partial Differential Equations",
+     "university": "Yale",
+     "course": "MATH 4470 Partial Differential Equations, as referenced in the analysis qualifying exam syllabus (read December 2026)",
+     "url": "https://math.yale.edu/graduates/qualifying-exams/syllabus-for-analysis-exam"
+    },
+    {
+     "author": "Evans",
+     "title": "Partial Differential Equations",
+     "university": "University of Chicago",
+     "course": "CAAM 31220 / STAT 31220 Partial Differential Equations, graduate applied mathematics course (Winter 2019)",
+     "url": "https://cam.uchicago.edu/academics/current-students/course-info/2018-2019/winter-2019-caam-31220stat-31220/"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Silvestre",
+     "title": "Partial Differential Equations (lecture notes)",
+     "edition": "draft of May 2026",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits an undergraduate with a full real-analysis sequence who wants the theory of the transport, Laplace, heat and wave equations rather than solution formulas; it is an unpublished draft with little on separation of variables.",
+     "free_url": "https://math.uchicago.edu/~luis/preprints/pdenotes.pdf",
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "Undergraduate Partial Differential Equations class (the notes say they grew from the author's lectures in it; course number not stated)",
+       "url": "https://math.uchicago.edu/~luis/preprints/pdenotes.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logic",
+   "uses": [
+    {
+     "author": "Enderton",
+     "title": "A Mathematical Introduction to Logic",
+     "university": "University of Chicago",
+     "course": "PHIL 20725 Mathematical Logic I, Philosophy department (Winter 2014; recommended supplement, no required text)",
+     "url": "https://home.uchicago.edu/~anubav/courses/syllabi/Intermediate%20Logic%20(Winter%202014).pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "number-fields",
+   "uses": [
+    {
+     "author": "Neukirch",
+     "title": "Algebraic Number Theory",
+     "university": "University of Chicago",
+     "course": "Algebraic Number Theory (Ngô; course number and term not stated)",
+     "url": "https://www.math.uchicago.edu/~ngo/Algebraic%20Number%20Theory/Algebraic%20Number%20Theory%20Course.html"
+    },
+    {
+     "author": "Milne",
+     "title": "Algebraic Number Theory",
+     "university": "Yale",
+     "course": "MATH 373/573 Algebraic Number Theory (Spring 2019; course page on the instructor's later site)",
+     "url": "https://math.dartmouth.edu/~auel/courses/373s19/"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "algebraic-curves",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Shafarevich",
+     "title": "Basic Algebraic Geometry 1: Varieties in Projective Space",
+     "edition": "3rd, 2013",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a student with solid commutative algebra who wants classical varieties with many geometric examples before schemes; it covers far more than curves and its exercises are hard.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 416 Introduction to Algebraic Geometry, homework sheet (Fall 2010)",
+       "url": "https://web.math.princeton.edu/~kollar/FromMyHomePage/hw2010.pdf"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

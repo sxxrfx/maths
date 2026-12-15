@@ -1,0 +1,697 @@
+{
+  "courses": [
+    {
+      "id": "functional-analysis",
+      "books": [
+        {
+          "author": "Conway",
+          "title": "A Course in Functional Analysis",
+          "edition": "2nd, 1990",
+          "level": "standard",
+          "role": "main",
+          "why": "Suits a learner who has finished measure theory and wants a systematic graduate text on Hilbert and Banach spaces, operators and spectral theory; it is thorough but slow to reach applications.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Oxford", "course": "C4.1 Further Functional Analysis (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        },
+        {
+          "author": "Brezis",
+          "title": "Functional Analysis, Sobolev Spaces and Partial Differential Equations",
+          "edition": "1st, 2011",
+          "level": "standard",
+          "role": "main",
+          "why": "Suits a learner heading towards PDE: short, clean proofs of the core theorems followed by Sobolev spaces and elliptic problems, with many exercises but little spectral theory beyond compact operators.",
+          "free_url": null,
+          "used_at": [
+            {"university": "ETH Zurich", "course": "401-3461-00L Functional Analysis I (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194267&semkez=2025W&ansicht=ALLE&lang=en"},
+            {"university": "University of Cambridge", "course": "Part II Analysis of Functions (schedules 2026-27)", "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"},
+            {"university": "University of Oxford", "course": "C4.1 Further Functional Analysis (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        },
+        {
+          "author": "Kreyszig",
+          "title": "Introductory Functional Analysis with Applications",
+          "edition": "Wiley Classics, 1989",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a first encounter with the subject: it needs no measure theory and explains every step, but it stops well short of a graduate syllabus.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Oxford", "course": "C4.3 Functional Analytic Methods for PDEs (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        },
+        {
+          "author": "Bollobás",
+          "title": "Linear Analysis: An Introductory Course",
+          "edition": "2nd, 1999",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who wants a compact first course in Banach and Hilbert spaces with good exercises; it is brisk and covers less operator theory than Conway.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part II Linear Analysis (schedules 2026-27)", "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"},
+            {"university": "University of Oxford", "course": "C4.1 Further Functional Analysis (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        },
+        {
+          "author": "Rudin",
+          "title": "Functional Analysis",
+          "edition": "2nd, 1991",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "Suits a strong reader who wants topological vector spaces, distributions and Banach algebras in one place; the proofs are terse and there is little motivation.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Harvard", "course": "Math 212a Advanced Real Analysis (required text, Fall 2019)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/212a/19/html/syl.html"},
+            {"university": "ETH Zurich", "course": "401-3461-00L Functional Analysis I (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194267&semkez=2025W&ansicht=ALLE&lang=en"},
+            {"university": "University of Oxford", "course": "C4.1 Further Functional Analysis (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        },
+        {
+          "author": "Lax",
+          "title": "Functional Analysis",
+          "edition": "1st, 2002",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who wants many short chapters showing the theory applied to analysis and physics; coverage is broad rather than systematic.",
+          "free_url": null,
+          "used_at": [
+            {"university": "ETH Zurich", "course": "401-3461-00L Functional Analysis I (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194267&semkez=2025W&ansicht=ALLE&lang=en"},
+            {"university": "University of Oxford", "course": "C4.3 Functional Analytic Methods for PDEs (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        },
+        {
+          "author": "Reed & Simon",
+          "title": "Methods of Modern Mathematical Physics I: Functional Analysis",
+          "edition": "Revised and enlarged, 1980",
+          "level": "standard",
+          "role": "reference",
+          "why": "Suits a learner interested in spectral theory and unbounded operators as used in quantum mechanics; it is clear but assumes the reader will fill in routine details.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Harvard", "course": "Math 212a Advanced Real Analysis (recommended text, Fall 2019)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/212a/19/html/syl.html"}
+          ]
+        }
+      ],
+      "lectures": [
+        {"title": "18.102 Introduction to Functional Analysis (Spring 2021): lecture videos and lecture notes", "provider": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/18-102-introduction-to-functional-analysis-spring-2021/pages/syllabus/", "kind": "video"},
+        {"title": "Math 206 Functional Analysis (Fall 2025, Maciej Zworski): course page for Hörmander's Linear Functional Analysis lecture notes", "provider": "UC Berkeley Department of Mathematics", "url": "https://math.berkeley.edu/~zworski/206_25.html", "kind": "notes"}
+      ],
+      "notes": "MIT 18.102 assigns no textbook (it follows Melrose's and Rodriguez's notes) and Berkeley Math 206 uses Hörmander's lecture notes, so neither is attributed to a book; Princeton's MAT 520 page names only 'Stein and Shakarchi, PUP' without a volume title, so it is not attributed either."
+    },
+    {
+      "id": "complex-analysis-2",
+      "books": [
+        {
+          "author": "Ahlfors",
+          "title": "Complex Analysis",
+          "edition": "3rd, 1979",
+          "level": "demanding",
+          "role": "main",
+          "why": "Suits a reader who wants the classical graduate treatment (conformal mapping, normal families, elliptic functions, analytic continuation); the writing is elegant but compressed and the exercises are hard.",
+          "free_url": null,
+          "used_at": [
+            {"university": "MIT", "course": "18.112 Functions of a Complex Variable (required text, Fall 2008)", "url": "https://ocw.mit.edu/courses/18-112-functions-of-a-complex-variable-fall-2008/pages/syllabus/"},
+            {"university": "Harvard", "course": "Math 213a Advanced Complex Analysis (required text, Fall 2017)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/213a/17/html/syl.html"},
+            {"university": "UC Berkeley", "course": "Math 205 Theory of Functions of a Complex Variable (recommended text)", "url": "https://math.berkeley.edu/~zworski/205"},
+            {"university": "ETH Zurich", "course": "401-2303-00L Complex Analysis (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193482&semkez=2025W&ansicht=ALLE&lang=en"},
+            {"university": "University of Cambridge", "course": "Part II Riemann Surfaces (schedules 2026-27)", "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"}
+          ]
+        },
+        {
+          "author": "Stein & Shakarchi",
+          "title": "Complex Analysis (Princeton Lectures in Analysis II)",
+          "edition": "1st, 2003",
+          "level": "standard",
+          "role": "main",
+          "why": "Suits a learner who wants a modern, well-motivated route from Cauchy's theorem to the prime number theorem, elliptic functions and theta functions; some key results are left to the long exercise sets.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Harvard", "course": "Math 213a Advanced Complex Analysis (supplementary text, Fall 2017)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/213a/17/html/syl.html"},
+            {"university": "ETH Zurich", "course": "401-2303-00L Complex Analysis (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193482&semkez=2025W&ansicht=ALLE&lang=en"}
+          ]
+        },
+        {
+          "author": "Gamelin",
+          "title": "Complex Analysis",
+          "edition": "1st, 2001",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who wants one book that starts from scratch and still reaches graduate topics such as the Riemann mapping theorem and Riemann surfaces; it is long and explains more than it proves in places.",
+          "free_url": null,
+          "used_at": [
+            {"university": "ETH Zurich", "course": "401-2303-00L Complex Analysis (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193482&semkez=2025W&ansicht=ALLE&lang=en"}
+          ]
+        },
+        {
+          "author": "Needham",
+          "title": "Visual Complex Analysis",
+          "edition": "1st, 1997",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who wants geometric intuition for Möbius maps, winding numbers and conformal maps; it is a companion for understanding, not a source of rigorous proofs.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Harvard", "course": "Math 213a Advanced Complex Analysis (supplementary text, Fall 2017)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/213a/17/html/syl.html"}
+          ]
+        },
+        {
+          "author": "Rudin",
+          "title": "Real and Complex Analysis",
+          "edition": "3rd, 1987",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who already knows measure theory and wants complex analysis tied to it (Hardy spaces, Runge, Mittag-Leffler); very terse.",
+          "free_url": null,
+          "used_at": [
+            {"university": "MIT", "course": "18.112 Functions of a Complex Variable (reference, Fall 2008)", "url": "https://ocw.mit.edu/courses/18-112-functions-of-a-complex-variable-fall-2008/pages/syllabus/"}
+          ]
+        },
+        {
+          "author": "Remmert",
+          "title": "Classical Topics in Complex Function Theory",
+          "edition": "1st, 1998",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who wants the second-course topics (infinite products, Mittag-Leffler, Riemann mapping, Runge theory) with historical notes; it assumes a first course.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Harvard", "course": "Math 213a Advanced Complex Analysis (supplementary text, Fall 2017)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/213a/17/html/syl.html"}
+          ]
+        },
+        {
+          "author": "Nehari",
+          "title": "Conformal Mapping",
+          "edition": "Dover reprint, 1975",
+          "level": "standard",
+          "role": "reference",
+          "why": "Suits a learner who wants explicit conformal maps and the geometric function theory behind them; it is old-fashioned in style but cheap and full of worked examples.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Harvard", "course": "Math 213a Advanced Complex Analysis (required text, Fall 2017)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/213a/17/html/syl.html"}
+          ]
+        }
+      ],
+      "lectures": [
+        {"title": "Math 213a Advanced Complex Analysis: course notes (Curtis McMullen)", "provider": "Harvard Department of Mathematics", "url": "https://people.math.harvard.edu/~ctm/papers/home/text/class/harvard/213a/course/course.pdf", "kind": "notes"},
+        {"title": "18.112 Functions of a Complex Variable (Fall 2008, follows Ahlfors)", "provider": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/18-112-functions-of-a-complex-variable-fall-2008/pages/syllabus/", "kind": "notes"}
+      ],
+      "notes": "The ETH entry is the second-year bachelor Complex Analysis course (no graduate complex analysis unit was found in the ETH catalogue search), and Harvard's qualifying exam syllabus also names Ahlfors as its only complex analysis reference."
+    },
+    {
+      "id": "riemann-surfaces",
+      "books": [
+        {
+          "author": "Forster",
+          "title": "Lectures on Riemann Surfaces",
+          "edition": "1st, 1981",
+          "level": "standard",
+          "role": "main",
+          "why": "Suits a learner who knows complex analysis and basic topology and wants the sheaf-theoretic route to Riemann-Roch, Serre duality and uniformization; the proofs are complete but there are few examples.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Harvard", "course": "Math 213b Advanced Complex Analysis (required text, Spring 2014)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/213b/14/html/syl.html"},
+            {"university": "ETH Zurich", "course": "401-3300-23L Riemann Surfaces (main reference, Spring 2023)", "url": "https://metaphor.ethz.ch/x/2023/fs/401-3300-23L/"}
+          ]
+        },
+        {
+          "author": "Beardon",
+          "title": "A Primer on Riemann Surfaces",
+          "edition": "1st, 1984",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner meeting Riemann surfaces for the first time: it builds the topology and analysis from scratch, but stops before Riemann-Roch in sheaf language.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part II Riemann Surfaces (schedules 2026-27)", "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"}
+          ]
+        },
+        {
+          "author": "Jones & Singerman",
+          "title": "Complex Functions: An Algebraic and Geometric Viewpoint",
+          "edition": "1st, 1987",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who wants elliptic functions, the modular group and uniformization worked out concretely before the abstract theory.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part II Riemann Surfaces (schedules 2026-27)", "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"}
+          ]
+        },
+        {
+          "author": "Miranda",
+          "title": "Algebraic Curves and Riemann Surfaces",
+          "edition": "1st, 1995",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who prefers many examples and the algebraic-curve viewpoint; it is easier to read than Forster but takes some analytic results on trust.",
+          "free_url": null,
+          "used_at": []
+        },
+        {
+          "author": "Donaldson",
+          "title": "Riemann Surfaces",
+          "edition": "1st, 2011",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner with some differential geometry who wants the analytic and geometric side (Hodge theory, uniformization, moduli) told with strong motivation; several details are left to the reader.",
+          "free_url": null,
+          "used_at": []
+        },
+        {
+          "author": "Jost",
+          "title": "Compact Riemann Surfaces: An Introduction to Contemporary Mathematics",
+          "edition": "3rd, 2006",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "Suits a reader who wants Riemann surfaces through differential geometry and harmonic maps, including Teichmüller theory; it asks for more analysis background than Forster.",
+          "free_url": null,
+          "used_at": [
+            {"university": "MIT", "course": "18.116 Riemann Surfaces (main text, Spring 2008, instructor's archived page)", "url": "https://www.math.toronto.edu/mgualt/18.116/18.116.html"}
+          ]
+        },
+        {
+          "author": "Farkas & Kra",
+          "title": "Riemann Surfaces",
+          "edition": "2nd, 1992",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who wants the classical function-theoretic treatment with theta functions, Jacobians and automorphisms in full detail; it is dense and best used as a reference.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Harvard", "course": "Math 213b Advanced Complex Analysis (supplementary text, Spring 2014)", "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/213b/14/html/syl.html"},
+            {"university": "MIT", "course": "18.116 Riemann Surfaces (backup text, Spring 2008, instructor's archived page)", "url": "https://www.math.toronto.edu/mgualt/18.116/18.116.html"}
+          ]
+        }
+      ],
+      "lectures": [
+        {"title": "Math 213b Complex Analysis on Riemann Surfaces: course notes (Curtis McMullen)", "provider": "Harvard Department of Mathematics", "url": "https://people.math.harvard.edu/~ctm/math213b/home/course/course.pdf", "kind": "notes"}
+      ],
+      "notes": "Sources are thinner here: the MIT evidence is a 2008 instructor page hosted at the University of Toronto that gives the MIT course number 18.116 but does not name MIT, and no page was found that attributes Miranda or Donaldson to one of the ten departments; Princeton lists MAT 531 Riemann Surfaces with no textbook."
+    },
+    {
+      "id": "pde-theory",
+      "books": [
+        {
+          "author": "Evans",
+          "title": "Partial Differential Equations",
+          "edition": "2nd, 2010",
+          "level": "standard",
+          "role": "main",
+          "why": "Suits a learner with measure theory and some functional analysis who wants the standard graduate text: Sobolev spaces, elliptic, parabolic and hyperbolic theory, and nonlinear methods, with many good problems.",
+          "free_url": null,
+          "used_at": [
+            {"university": "UC Berkeley", "course": "Math 222A Partial Differential Equations (required text)", "url": "https://math.berkeley.edu/~zworski/222A_26.html"},
+            {"university": "University of Cambridge", "course": "Part III Analysis of Partial Differential Equations (2018-19 guide)", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii-guide-to-courses.pdf"},
+            {"university": "University of Oxford", "course": "C4.3 Functional Analytic Methods for PDEs (reading list, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"},
+            {"university": "Stanford", "course": "Math 220B Partial Differential Equations of Applied Mathematics (recommended graduate text)", "url": "https://web.stanford.edu/class/math220b/courseinfo.html"},
+            {"university": "Harvard", "course": "Qualifying exam syllabus, Real Analysis (Chapter 5, Sobolev spaces)", "url": "https://www.math.harvard.edu/graduate/study-the-qualifying-exam/the-qualifying-exam-syllabus/"}
+          ]
+        },
+        {
+          "author": "Strauss",
+          "title": "Partial Differential Equations: An Introduction",
+          "edition": "2nd, 2008",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who has not yet seen the wave, heat and Laplace equations solved by hand; it gives the classical picture that Evans assumes but no Sobolev-space theory.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Stanford", "course": "Math 220B Partial Differential Equations of Applied Mathematics (recommended text)", "url": "https://web.stanford.edu/class/math220b/courseinfo.html"}
+          ]
+        },
+        {
+          "author": "Brezis",
+          "title": "Functional Analysis, Sobolev Spaces and Partial Differential Equations",
+          "edition": "1st, 2011",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who wants the functional-analytic machinery and the PDE theory in one book; strong on Sobolev spaces and variational elliptic problems, lighter on hyperbolic equations.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part III Analysis of Partial Differential Equations (2018-19 guide)", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii-guide-to-courses.pdf"},
+            {"university": "ETH Zurich", "course": "401-3462-00L Functional Analysis II (Spring 2026)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198809&semkez=2026S&ansicht=ALLE&lang=en"}
+          ]
+        },
+        {
+          "author": "John",
+          "title": "Partial Differential Equations",
+          "edition": "4th, 1982",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who wants a short classical text on characteristics, the Cauchy problem and the three model equations; concise, with little modern functional analysis.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part III Analysis of Partial Differential Equations (2018-19 guide)", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii-guide-to-courses.pdf"},
+            {"university": "University of Oxford", "course": "C4.4 Hyperbolic Equations (reading list, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        },
+        {
+          "author": "Jost",
+          "title": "Partial Differential Equations",
+          "edition": "3rd, 2013",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner focused on elliptic and parabolic equations: maximum principles, Schauder and Sobolev theory, and regularity are covered carefully, hyperbolic equations much less.",
+          "free_url": null,
+          "used_at": [
+            {"university": "MIT", "course": "18.156 Differential Analysis (required text, Spring 2004; course used the 2002 edition)", "url": "https://ocw.mit.edu/courses/18-156-differential-analysis-spring-2004/pages/syllabus"}
+          ]
+        },
+        {
+          "author": "Gilbarg & Trudinger",
+          "title": "Elliptic Partial Differential Equations of Second Order",
+          "edition": "2nd, 1983 (Classics in Mathematics reprint 2001)",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who needs the full elliptic regularity theory (Schauder, Lp and De Giorgi-Nash-Moser estimates); it is the standard reference and hard to read from cover to cover.",
+          "free_url": null,
+          "used_at": [
+            {"university": "MIT", "course": "18.156 Differential Analysis (recommended text, Spring 2004)", "url": "https://ocw.mit.edu/courses/18-156-differential-analysis-spring-2004/pages/syllabus"}
+          ]
+        },
+        {
+          "author": "Hörmander",
+          "title": "The Analysis of Linear Partial Differential Operators I: Distribution Theory and Fourier Analysis",
+          "edition": "2nd, 1990",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who wants distributions, the Fourier transform and constant-coefficient operators done definitively; extremely dense and without exercises for beginners.",
+          "free_url": null,
+          "used_at": [
+            {"university": "UC Berkeley", "course": "Math 222A Partial Differential Equations (required text)", "url": "https://math.berkeley.edu/~zworski/222A_26.html"}
+          ]
+        }
+      ],
+      "lectures": [
+        {"title": "18.155 Differential Analysis I (Fall 2022, Semyon Dyatlov): full lecture notes on distributions, Sobolev spaces and elliptic PDE", "provider": "MIT Department of Mathematics", "url": "https://math.mit.edu/~dyatlov/18.155-F22/", "kind": "notes"},
+        {"title": "18.152 Introduction to Partial Differential Equations (Fall 2011, undergraduate, follows Salsa)", "provider": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/18-152-introduction-to-partial-differential-equations-fall-2011/pages/syllabus/", "kind": "notes"},
+        {"title": "18.156 Differential Analysis (Spring 2004, Jeff Viaclovsky): elliptic regularity", "provider": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/18-156-differential-analysis-spring-2004/pages/syllabus", "kind": "notes"}
+      ],
+      "notes": "The Cambridge attribution is from the 2018-19 Part III guide (the current guide could not be fetched), and Stanford's graduate Math 256A page names only Leon Simon's lecture notes, so the Stanford attribution comes from Math 220B."
+    },
+    {
+      "id": "harmonic-analysis",
+      "books": [
+        {
+          "author": "Stein",
+          "title": "Singular Integrals and Differentiability Properties of Functions",
+          "edition": "1st, 1970",
+          "level": "demanding",
+          "role": "main",
+          "why": "Suits a reader with solid real analysis who wants the classic account of maximal functions, Calderón-Zygmund operators, Littlewood-Paley theory and Sobolev spaces; short and deep, with no routine exercises.",
+          "free_url": null,
+          "used_at": [
+            {"university": "UC Berkeley", "course": "Math 258 Introduction to Euclidean Harmonic Analysis (reference, Fall 2016)", "url": "https://math.berkeley.edu/~mchrist/Courses/258announce.pdf"},
+            {"university": "ETH Zurich", "course": "401-3462-00L Functional Analysis II (Spring 2026)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198809&semkez=2026S&ansicht=ALLE&lang=en"}
+          ]
+        },
+        {
+          "author": "Grafakos",
+          "title": "Classical Fourier Analysis",
+          "edition": "3rd, 2014",
+          "level": "standard",
+          "role": "main",
+          "why": "Suits a learner who wants every proof written out and hundreds of exercises on interpolation, maximal functions and singular integrals; it is long, and its sequel Modern Fourier Analysis continues the story.",
+          "free_url": null,
+          "used_at": [
+            {"university": "UC Berkeley", "course": "Math 258 Introduction to Euclidean Harmonic Analysis (reference, Fall 2016)", "url": "https://math.berkeley.edu/~mchrist/Courses/258announce.pdf"}
+          ]
+        },
+        {
+          "author": "Stein & Shakarchi",
+          "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)",
+          "edition": "1st, 2003",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who needs Fourier series and the Fourier transform before starting graduate harmonic analysis; very readable, but it uses no Lebesgue theory.",
+          "free_url": null,
+          "used_at": [
+            {"university": "MIT", "course": "18.156 Real Analysis (recommended background, Larry Guth)", "url": "https://math.mit.edu/~lguth/Math156.html"},
+            {"university": "UC Berkeley", "course": "Math 258 Introduction to Euclidean Harmonic Analysis (reference, Fall 2016)", "url": "https://math.berkeley.edu/~mchrist/Courses/258announce.pdf"},
+            {"university": "Harvard", "course": "Qualifying exam syllabus, Real Analysis (Chapters 2, 3 and 5)", "url": "https://www.math.harvard.edu/graduate/study-the-qualifying-exam/the-qualifying-exam-syllabus/"}
+          ]
+        },
+        {
+          "author": "Duoandikoetxea",
+          "title": "Fourier Analysis",
+          "edition": "1st, 2001",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who wants the core real-variable theory (maximal function, Hilbert transform, Calderón-Zygmund, weights) in about 200 pages; efficient but sparse on motivation.",
+          "free_url": null,
+          "used_at": [
+            {"university": "Stanford", "course": "Math 205C Topics in Analysis (reference, Spring 2026)", "url": "https://web.stanford.edu/~montanar/TEACHING/Math205C/syllabus.html"}
+          ]
+        },
+        {
+          "author": "Muscalu & Schlag",
+          "title": "Classical and Multilinear Harmonic Analysis (2 volumes)",
+          "edition": "1st, 2013",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "Suits a reader who wants a modern text that goes from Fourier series to restriction theory and multilinear operators, with problems; volume I is the course text and volume II is research-level.",
+          "free_url": null,
+          "used_at": [
+            {"university": "UC Berkeley", "course": "Math 258 Introduction to Euclidean Harmonic Analysis (reference, Fall 2016)", "url": "https://math.berkeley.edu/~mchrist/Courses/258announce.pdf"}
+          ]
+        },
+        {
+          "author": "Stein",
+          "title": "Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory Integrals",
+          "edition": "1st, 1993",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader past the first course who needs oscillatory integrals, Hardy spaces, BMO and restriction theorems; it is the standard advanced reference and not a first textbook.",
+          "free_url": null,
+          "used_at": [
+            {"university": "UC Berkeley", "course": "Math 258 Introduction to Euclidean Harmonic Analysis (reference, Fall 2016)", "url": "https://math.berkeley.edu/~mchrist/Courses/258announce.pdf"}
+          ]
+        },
+        {
+          "author": "Katznelson",
+          "title": "An Introduction to Harmonic Analysis",
+          "edition": "3rd, 2004",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who wants Fourier series, the conjugate function and harmonic analysis on groups from the functional-analytic side; compact, with exercises that carry part of the theory.",
+          "free_url": null,
+          "used_at": [
+            {"university": "UC Berkeley", "course": "Math 258 Introduction to Euclidean Harmonic Analysis (reference, Fall 2016)", "url": "https://math.berkeley.edu/~mchrist/Courses/258announce.pdf"}
+          ]
+        }
+      ],
+      "lectures": [
+        {"title": "18.156 Real Analysis (Larry Guth): typed lecture notes on elliptic PDE, Fourier and harmonic analysis, and Strichartz estimates", "provider": "MIT Department of Mathematics", "url": "https://math.mit.edu/~lguth/Math156.html", "kind": "notes"},
+        {"title": "Math 247A Fourier Analysis (Fall 2006, Terence Tao): lecture notes", "provider": "UCLA Department of Mathematics", "url": "https://www.math.ucla.edu/~tao/247a.1.06f", "kind": "notes"}
+      ],
+      "notes": "Sources are thin: only Berkeley Math 258 is a dedicated harmonic analysis course with a book list (its official text is Christ's own notes and the books are listed as references), while the ETH, MIT and Stanford entries come from neighbouring analysis courses; ETH's Functional Analysis II also lists Grafakos's newer Fundamentals of Fourier Analysis (GTM 302)."
+    },
+    {
+      "id": "graduate-probability",
+      "books": [
+        {
+          "author": "Durrett",
+          "title": "Probability: Theory and Examples",
+          "edition": "5th, 2019",
+          "level": "standard",
+          "role": "main",
+          "why": "Suits a learner with measure theory who wants the standard graduate course (laws of large numbers, central limit theorems, martingales, Markov chains, Brownian motion) with many examples; proofs can be terse and some exercises are hard.",
+          "free_url": "https://sites.math.duke.edu/~rtd/PTE/pte.html",
+          "used_at": [
+            {"university": "MIT", "course": "18.175 Theory of Probability (main text, Spring 2014)", "url": "https://ocw.mit.edu/courses/18-175-theory-of-probability-spring-2014/pages/syllabus/"},
+            {"university": "University of Cambridge", "course": "Part III Advanced Probability (2018-19 guide); also Part II Probability and Measure", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii-guide-to-courses.pdf"},
+            {"university": "ETH Zurich", "course": "401-3601-00L Probability Theory (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194206&semkez=2025W&ansicht=ALLE&lang=en"},
+            {"university": "Stanford", "course": "Math 230A / Stat 310A Theory of Probability (permitted textbook)", "url": "https://web.stanford.edu/class/stats310a/syllabus.html"},
+            {"university": "Harvard", "course": "Qualifying exam syllabus, Real Analysis (probability references)", "url": "https://www.math.harvard.edu/graduate/study-the-qualifying-exam/the-qualifying-exam-syllabus/"}
+          ]
+        },
+        {
+          "author": "Williams",
+          "title": "Probability with Martingales",
+          "edition": "1st, 1991",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who wants measure-theoretic probability and discrete martingales explained briefly and with enthusiasm; it is short and does not cover Markov chains or Brownian motion.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part II Probability and Measure (schedules 2026-27); also Part III Advanced Probability", "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"},
+            {"university": "ETH Zurich", "course": "401-3601-00L Probability Theory (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194206&semkez=2025W&ansicht=ALLE&lang=en"},
+            {"university": "Stanford", "course": "Math 230A / Stat 310A Theory of Probability (permitted textbook)", "url": "https://web.stanford.edu/class/stats310a/syllabus.html"}
+          ]
+        },
+        {
+          "author": "Jacod & Protter",
+          "title": "Probability Essentials",
+          "edition": "2nd, 2004",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who wants the measure-theoretic basics in short chapters before a heavier text; it reaches martingales but only briefly.",
+          "free_url": null,
+          "used_at": [
+            {"university": "ETH Zurich", "course": "401-3601-00L Probability Theory (Autumn 2025)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194206&semkez=2025W&ansicht=ALLE&lang=en"}
+          ]
+        },
+        {
+          "author": "Billingsley",
+          "title": "Probability and Measure",
+          "edition": "Anniversary edition, 2012",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who wants measure theory and probability developed together, with careful proofs and classical examples; it is long and its order of topics is unusual.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part II Probability and Measure (schedules 2026-27)", "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"},
+            {"university": "Stanford", "course": "Math 230A / Stat 310A Theory of Probability (permitted textbook)", "url": "https://web.stanford.edu/class/stats310a/syllabus.html"}
+          ]
+        },
+        {
+          "author": "Klenke",
+          "title": "Probability Theory: A Comprehensive Course",
+          "edition": "3rd, 2020",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who wants one self-contained book from measure theory to stochastic integrals with full proofs; comprehensive and systematic, so slower to read than Durrett.",
+          "free_url": null,
+          "used_at": [
+            {"university": "ETH Zurich", "course": "401-3601-00L Probability Theory (Autumn 2025; listed in the German original, Wahrscheinlichkeitstheorie)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194206&semkez=2025W&ansicht=ALLE&lang=en"}
+          ]
+        },
+        {
+          "author": "Dudley",
+          "title": "Real Analysis and Probability",
+          "edition": "2nd, 2002",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who wants real analysis and probability treated rigorously in one volume, including convergence of laws on metric spaces; dense and best used alongside a friendlier text.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part II Probability and Measure (schedules 2026-27)", "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"}
+          ]
+        },
+        {
+          "author": "Kallenberg",
+          "title": "Foundations of Modern Probability",
+          "edition": "3rd, 2021",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who wants the definitive, fully general statements of almost every result in the field; far too compressed to learn from first.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part III Advanced Probability (2018-19 guide)", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii-guide-to-courses.pdf"}
+          ]
+        }
+      ],
+      "lectures": [
+        {"title": "18.175 Theory of Probability (Spring 2014, follows Durrett)", "provider": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/18-175-theory-of-probability-spring-2014/pages/syllabus/", "kind": "notes"},
+        {"title": "Math 230A / Stat 310A Theory of Probability: syllabus keyed to Amir Dembo's lecture notes", "provider": "Stanford University", "url": "https://web.stanford.edu/class/stats310a/syllabus.html", "kind": "notes"}
+      ],
+      "notes": "Stanford's page names Billingsley, Durrett and Williams by author only, as the textbooks students may consult, and the course itself follows Dembo's notes; the Durrett free link is the author's Duke page, which offers the 5th edition PDF; the Oxford and Berkeley probability pages could not be fetched."
+    },
+    {
+      "id": "stochastic-analysis",
+      "books": [
+        {
+          "author": "Karatzas & Shreve",
+          "title": "Brownian Motion and Stochastic Calculus",
+          "edition": "2nd, 1991",
+          "level": "demanding",
+          "role": "main",
+          "why": "Suits a reader with graduate probability who wants the most complete treatment of Brownian motion, stochastic integration, SDEs and local time; rigorous and detailed, and slow going because of it.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part III Stochastic Calculus and Applications", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii_statistics_stochastic-calculus-and-applications.pdf"},
+            {"university": "ETH Zurich", "course": "401-3642-00L Brownian Motion and Stochastic Calculus (Spring 2026)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198513&semkez=2026S&ansicht=ALLE&lang=en"},
+            {"university": "University of Oxford", "course": "C8.1 Stochastic Differential Equations (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"},
+            {"university": "MIT", "course": "18.676 Stochastic Calculus (additional reference, Spring 2022)", "url": "https://math.mit.edu/~nsun/s22-18676.html"}
+          ]
+        },
+        {
+          "author": "Le Gall",
+          "title": "Brownian Motion, Martingales, and Stochastic Calculus",
+          "edition": "1st, 2016",
+          "level": "standard",
+          "role": "main",
+          "why": "Suits a learner who wants the shortest rigorous path from Brownian motion to Itô's formula and SDEs; clean and modern, with fewer side topics than Karatzas and Shreve.",
+          "free_url": null,
+          "used_at": [
+            {"university": "MIT", "course": "18.676 Stochastic Calculus (main reference, Spring 2022)", "url": "https://math.mit.edu/~nsun/s22-18676.html"},
+            {"university": "University of Cambridge", "course": "Part III Stochastic Calculus and Applications", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii_statistics_stochastic-calculus-and-applications.pdf"},
+            {"university": "ETH Zurich", "course": "401-3642-00L Brownian Motion and Stochastic Calculus (Spring 2026)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198513&semkez=2026S&ansicht=ALLE&lang=en"}
+          ]
+        },
+        {
+          "author": "Øksendal",
+          "title": "Stochastic Differential Equations: An Introduction with Applications",
+          "edition": "6th, 2003",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who wants to use Itô calculus and SDEs quickly, with applications to filtering, stopping and control; it skips much of the martingale theory behind the integral.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Oxford", "course": "C8.1 Stochastic Differential Equations (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        },
+        {
+          "author": "Steele",
+          "title": "Stochastic Calculus and Financial Applications",
+          "edition": "1st, 2001",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Suits a learner who wants intuition and motivation for martingales, Brownian motion and the Itô integral before a heavier text; informal in places and aimed partly at finance.",
+          "free_url": null,
+          "used_at": [
+            {"university": "MIT", "course": "18.676 Stochastic Calculus (additional reference, Spring 2022)", "url": "https://math.mit.edu/~nsun/s22-18676.html"}
+          ]
+        },
+        {
+          "author": "Bass",
+          "title": "Stochastic Processes",
+          "edition": "1st, 2011",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Suits a learner who wants short chapters covering Brownian motion, stochastic integrals, SDEs and Markov processes in one book; broad, so each topic is treated briefly.",
+          "free_url": null,
+          "used_at": [
+            {"university": "ETH Zurich", "course": "401-3642-00L Brownian Motion and Stochastic Calculus (Spring 2026)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198513&semkez=2026S&ansicht=ALLE&lang=en"}
+          ]
+        },
+        {
+          "author": "Revuz & Yor",
+          "title": "Continuous Martingales and Brownian Motion",
+          "edition": "3rd, 1999",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who wants the deepest account of continuous martingales, local times and excursions, with famous exercises; it is a reference for after a first course.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Oxford", "course": "C8.1 Stochastic Differential Equations (reading list, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"},
+            {"university": "University of Cambridge", "course": "Part III Stochastic Calculus and Applications", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii_statistics_stochastic-calculus-and-applications.pdf"},
+            {"university": "ETH Zurich", "course": "401-3642-00L Brownian Motion and Stochastic Calculus (Spring 2026)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198513&semkez=2026S&ansicht=ALLE&lang=en"},
+            {"university": "MIT", "course": "18.676 Stochastic Calculus (additional reference, Spring 2022)", "url": "https://math.mit.edu/~nsun/s22-18676.html"}
+          ]
+        },
+        {
+          "author": "Rogers & Williams",
+          "title": "Diffusions, Markov Processes and Martingales (2 volumes)",
+          "edition": "2nd, 2000",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Suits a reader who wants Markov processes and Itô calculus told with a strong point of view and many insights; the style is discursive and it presumes a lot.",
+          "free_url": null,
+          "used_at": [
+            {"university": "University of Cambridge", "course": "Part III Stochastic Calculus and Applications", "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/part-iii_statistics_stochastic-calculus-and-applications.pdf"},
+            {"university": "ETH Zurich", "course": "401-3642-00L Brownian Motion and Stochastic Calculus (Spring 2026)", "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198513&semkez=2026S&ansicht=ALLE&lang=en"},
+            {"university": "University of Oxford", "course": "C8.1 Stochastic Differential Equations (further reading, 2024-25 synopses)", "url": "https://www.maths.ox.ac.uk/system/files/attachments/Draft%20Part%20C%202024-25%20Synopses.pdf"}
+          ]
+        }
+      ],
+      "lectures": [
+        {"title": "18.676 Stochastic Calculus (Spring 2022, Nike Sun): course page with references and links to lecture notes", "provider": "MIT Department of Mathematics", "url": "https://math.mit.edu/~nsun/s22-18676.html", "kind": "notes"},
+        {"title": "15.070J Advanced Stochastic Processes (Fall 2013)", "provider": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/15-070j-advanced-stochastic-processes-fall-2013/pages/syllabus", "kind": "notes"}
+      ],
+      "notes": "Oxford's C8.1 reading list puts Obloj's online lecture notes first (no link found), and the Cambridge page is an undated Part III course description whose identical text appears in the 2018-19 guide."
+    }
+  ]
+}

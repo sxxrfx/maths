@@ -1,0 +1,646 @@
+{
+ "courses": [
+  {
+   "id": "proofs",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Sally",
+     "title": "Tools of the Trade: Introduction to Advanced Mathematics",
+     "edition": "2008",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a student moving straight from calculus into analysis and algebra; it teaches proof by building the number systems, linear algebra and metric spaces, so it gives less explicit drill in proof technique than Velleman or Hammack.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 15900, Section 43, Autumn 2015 (J. Shotton), \"a one-quarter long introduction to mathematical proof, analysis, and linear algebra\"; the course text (sections 1.1-1.7, 2.1-2.4, 3.1, 3.2, 3.4, 3.6)",
+       "url": "https://web.archive.org/web/20160605120049/http://math.uchicago.edu:80/~jshotton/teaching/2015-fall/math159/"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "MATH 159 (15910), Introduction to Proof, Section 53, Winter 2018 (A. D. Nimer), the course text",
+       "url": "https://web.archive.org/web/20181001102823/http://math.uchicago.edu/~nimer/Syllabus%20159-%20winter%202018.pdf"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "MATH 199, Introduction to Analysis and Linear Algebra, Section 45, Spring 2010 (D. Constantine), the course text; MATH 199 was the transition-to-proofs course that MATH 15900/15910 replaced",
+       "url": "https://web.archive.org/web/20100610063804/http://math.uchicago.edu/~dc/teaching/199.html"
+      }
+     ]
+    },
+    {
+     "author": "Niven, Zuckerman & Montgomery",
+     "title": "An Introduction to the Theory of Numbers",
+     "edition": "5th edition, 1991",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a strong student who wants to learn proof-writing through elementary number theory, as Princeton's course does; it is a number theory text, far denser than Velleman, and does not teach proof technique explicitly.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 214, Numbers, Equations, and Proofs, Fall 2012 (T. Kaletha), the one book in the department course page's \"Textbook(s)\" field (the \"Textbook(s)\" field gives the title and links the department book page naming Niven, Zuckerman and Montgomery)",
+       "url": "https://web.archive.org/web/20130322111141/http://www.math.princeton.edu:80/undergraduate/course/MAT214/Fall%202012"
+      },
+      {
+       "university": "Princeton",
+       "course": "MAT 214, Numbers, Equations, and Proofs, Fall 2013 (A. Caraiani; the page spells it \"Ana Caraini\"), same \"Textbook(s)\" field",
+       "url": "https://web.archive.org/web/20160611130927/http://www.math.princeton.edu:80/undergraduate/course/MAT214/Fall%202013"
+      },
+      {
+       "university": "Princeton",
+       "course": "MAT 214, Numbers, Equations, and Proofs, Fall 2014 (J. Wang), same \"Textbook(s)\" field",
+       "url": "https://web.archive.org/web/20160611111205/http://www.math.princeton.edu:80/undergraduate/course/MAT214/Fall%202014"
+      }
+     ]
+    },
+    {
+     "author": "Davenport",
+     "title": "The Higher Arithmetic",
+     "edition": "8th edition, 2008",
+     "level": "gentle",
+     "role": "reference",
+     "why": "Suits a student deciding whether a proof-based number theory course is for them; a short classic read for pleasure before the course, gentler than the course textbook and with no exercises to speak of.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 214, Numbers, Equations, and Proofs, general course page (lists Fall 2011 and Fall 2012), not the textbook: suggested advance reading (\"Take a look at the classic short text The Higher Arithmetic by H. Davenport or Oystein Ore's Number Theory and its History to get a somewhat gentler, more recreational, introduction\")",
+       "url": "https://web.archive.org/web/20120629051600/http://www.math.princeton.edu:80/undergraduate/course/mat214"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "real-analysis",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Beals",
+     "title": "Analysis: An Introduction",
+     "edition": "2004",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a student who has done proof-based calculus and wants a compact first analysis text; it moves faster than Abbott and reaches Fourier series and Lebesgue integration, with less hand-holding.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 301 / ENAS 513, Introduction to Analysis, Fall 2007 (T. Le), required text (\"The course will cover most of chapters 1-9\")",
+       "url": "https://web.archive.org/web/20121105222017/http://users.math.yale.edu:80/~tl292/teaching/fall07/math301/math301.html"
+      },
+      {
+       "university": "Yale",
+       "course": "MATH 301a, Introduction to Analysis, Fall 2000 (P. W. Jones), the book for the course (then in pre-publication notes form)",
+       "url": "https://web.archive.org/web/20010628011228/http://www.math.yale.edu:80/classes/math301a/"
+      },
+      {
+       "university": "Yale",
+       "course": "MATH 300, Topics in Analysis, Spring 2010 (T. Le), \"another useful reference\", on library reserve",
+       "url": "https://web.archive.org/web/20121105223421/http://users.math.yale.edu/~tl292/teaching/math300/math300.html"
+      }
+     ]
+    },
+    {
+     "author": "Reed",
+     "title": "Fundamental Ideas of Analysis",
+     "edition": "1998",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a student meeting rigorous analysis for the first time; it motivates each idea with applications and is gentler than Rudin, but covers less theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 300, Topics in Analysis, Spring 2010 (T. Le), required textbook (\"The course will cover most of chapters 1-6\")",
+       "url": "https://web.archive.org/web/20121105223421/http://users.math.yale.edu/~tl292/teaching/math300/math300.html"
+      },
+      {
+       "university": "Yale",
+       "course": "MATH 300b, Topics in Analysis, Spring 2007 (A. Casson), the course textbook (\"Textbook: Michael Reed, Fundamental Ideas of Analysis, Wiley, 1998\")",
+       "url": "https://web.archive.org/web/20071119050726/http://classes.yale.edu:80/math300b/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "multivariable",
+   "uses": [
+    {
+     "author": "Marsden & Tromba",
+     "title": "Vector Calculus",
+     "university": "University of Chicago",
+     "course": "MATH 20000, Mathematical Methods for Physical Sciences I, Section 11, Autumn 2015 (W. Feldman), the course text (6th edition)",
+     "url": "https://web.archive.org/web/20180801192815/http://math.uchicago.edu/~feldman/teaching_files/F15/Syllabus.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Fitzpatrick",
+     "title": "Advanced Calculus",
+     "edition": "2nd edition, 2006",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a student who wants the multivariable theorems (inverse and implicit function theorems, integration in R^n) proved at a gentler pace than Spivak or Munkres; it has little on differential forms.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 204 (Analysis in R^n II; the page gives only the number), Section 35, Winter 2004 (C. Hruska), the course text",
+       "url": "https://web.archive.org/web/20040202022931/http://math.uchicago.edu:80/~chruska/Math204.html"
+      }
+     ]
+    },
+    {
+     "author": "Wade",
+     "title": "An Introduction to Analysis",
+     "edition": "4th edition, 2010",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a student who has done one-variable analysis and wants differentiation and integration in R^n through the theorems of Green, Gauss and Stokes in the same book; more worked examples than Munkres, less geometric than Hubbard & Hubbard.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 205, Analysis in R^n III, Section 33, Spring 2010 (D. Constantine), the course text (4th edition)",
+       "url": "https://web.archive.org/web/20100610113029/http://math.uchicago.edu/~dc/teaching/205/syllabus_205.pdf"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "MATH 20400, Analysis in R^n II, term not stated (page archived June 2010; D. Kelmer), the textbook",
+       "url": "https://web.archive.org/web/20100610004527/http://www.math.uchicago.edu/~kelmerdu/Math204/Math204.html"
+      }
+     ]
+    },
+    {
+     "author": "Rudin",
+     "title": "Principles of Mathematical Analysis",
+     "edition": "3rd edition, 1976",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a strong student already using Rudin for one-variable analysis; chapters 9 and 10 treat differentiation in R^n and differential forms tersely, with few examples and no pictures.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 204, Analysis in R^n (accelerated), Sections 33 and 41, Winter 2017 (W. Feldman), the course text (chapters 5-7 and 9)",
+       "url": "https://web.archive.org/web/20180801192543/http://math.uchicago.edu/~feldman/teaching_files/W17/Syllabus_Math204Winter2017.pdf"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "MATH 205, Analysis on R^n III (accelerated section), headed \"Winter 2014\" on the page though the file name says autumn 2014 (W. Jing), the textbook (chapters 8, 10 and 11)",
+       "url": "https://web.archive.org/web/20151218010103/http://math.uchicago.edu:80/~wjing/Teaching/math205_2014f.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ode",
+   "uses": [
+    {
+     "author": "Boyce & DiPrima",
+     "title": "Elementary Differential Equations and Boundary Value Problems",
+     "university": "Yale",
+     "course": "MATH 246, Ordinary Differential Equations, term not stated (page archived 2002; C. Zara's list of Yale classes he taught), given as the text; the page misnames it \"Bruce and DiPrima, Introduction to Differential Equations and Boundary Value Problems, 7th Ed.\", so the identification with Boyce & DiPrima is an inference",
+     "url": "https://web.archive.org/web/20021212002749/http://www.math.yale.edu:80/~cz28/homepage/classes.html"
+    },
+    {
+     "author": "Hirsch, Smale & Devaney",
+     "title": "Differential Equations, Dynamical Systems, and an Introduction to Chaos",
+     "university": "University of Chicago",
+     "course": "MATH 27300, Basic Theory of Ordinary Differential Equations, Section 40, Winter 2019 (C. Henderson; the page gives the March 19 final exam date, the folder is 2019), the textbook (3rd edition), followed closely for chapters 1-10",
+     "url": "https://web.archive.org/web/20190710193208/http://math.uchicago.edu:80/~henderson/2019/27300/syllabus_ODE.pdf"
+    },
+    {
+     "author": "Hirsch, Smale & Devaney",
+     "title": "Differential Equations, Dynamical Systems, and an Introduction to Chaos",
+     "university": "University of Chicago",
+     "course": "MATH 273, Basic Theory of Ordinary Differential Equations, Section 51, term not stated (an autumn quarter; page archived 2018; J. Hickman), the textbook (3rd edition)",
+     "url": "https://web.archive.org/web/20180613135529/http://math.uchicago.edu:80/~j.e.hickman/Syllabi/Math273.pdf"
+    },
+    {
+     "author": "Tenenbaum & Pollard",
+     "title": "Ordinary Differential Equations",
+     "university": "Princeton",
+     "course": "MAT 427, Ordinary Differential Equations, Fall 2012 (J. Mather), the one book in the department course page's \"Textbook(s)\" field (the \"Textbook(s)\" field gives the title and links the department book page naming Morris Tenenbaum and Harry Pollard)",
+     "url": "https://web.archive.org/web/20170325101727/http://www.math.princeton.edu/undergraduate/course/MAT427/Fall%202012"
+    },
+    {
+     "author": "Tenenbaum & Pollard",
+     "title": "Ordinary Differential Equations",
+     "university": "Princeton",
+     "course": "MAT 427, Ordinary Differential Equations, Fall 2013 (J. Mather), same \"Textbook(s)\" field",
+     "url": "https://web.archive.org/web/20170325101646/http://www.math.princeton.edu/undergraduate/course/MAT427/Fall%202013"
+    },
+    {
+     "author": "Boyce & DiPrima",
+     "title": "Elementary Differential Equations and Boundary Value Problems",
+     "university": "Princeton",
+     "course": "MAT 301, Mathematics in Engineering I, Fall 2011 (H. A. Stone), the one book in the \"Textbook(s)\" field (the \"Textbook(s)\" field gives the title and links the department book page naming Boyce and DiPrima); an engineering-oriented differential equations course carried on the Mathematics Department's course pages under a MAT number, not the department's own ODE course (MAT 303 / MAT 427)",
+     "url": "https://web.archive.org/web/20170325104914/http://www.math.princeton.edu/undergraduate/course/MAT301/Fall%202011"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Birkhoff & Rota",
+     "title": "Ordinary Differential Equations",
+     "edition": "4th edition, 1989",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a student with some analysis who wants the theory proved (existence and uniqueness, power series, Sturm-Liouville); more classical and less geometric than Hirsch, Smale & Devaney.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 27300, Basic Theory of Ordinary Differential Equations, Winter 2010 (I. Bejenaru), the textbook (the page writes \"G. Birkhoff, G-C Rotta\")",
+       "url": "https://web.archive.org/web/20100610041230/http://www.math.uchicago.edu/~bejenaru/273.html"
+      }
+     ]
+    },
+    {
+     "author": "Simmons & Krantz",
+     "title": "Differential Equations: Theory, Technique, and Practice",
+     "edition": "2007",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a student who wants a readable first ODE course with historical notes and some theory; more discursive than Boyce & DiPrima and lighter on dynamical systems than Hirsch, Smale & Devaney.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 303, Ordinary Differential Equations, Fall 2011 (instructor given as \"Warren\"; renumbered MAT 427 from 2012-13), the one book in the \"Textbook(s)\" field (the \"Textbook(s)\" field gives the title and links the department book page naming George F. Simmons and Steven G. Krantz)",
+       "url": "https://web.archive.org/web/20170325104924/http://www.math.princeton.edu/undergraduate/course/MAT303/Fall%202011"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "measure",
+   "uses": [
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "university": "University of Chicago",
+     "course": "MATH 312, Analysis I: Measure, Integration, and Probability, Autumn 2009 (G. Lawler), the course text (first half of the book); this is the first-year graduate analysis course, open to others with the background, not the undergraduate MATH 27100",
+     "url": "https://web.archive.org/web/20100610162256/http://www.math.uchicago.edu/%7Elawler/m312f09.html"
+    },
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "university": "University of Chicago",
+     "course": "MATH 312, Graduate Analysis I, term not stated (L. Ryzhik; folder \"MATH312-04\", archived October 2004), first-year graduate course; named first under \"Textbook\"",
+     "url": "https://web.archive.org/web/20041010142838/http://www.math.uchicago.edu:80/~ryzhik/MATH312-04/math312-04.html"
+    },
+    {
+     "author": "Royden & Fitzpatrick",
+     "title": "Real Analysis",
+     "university": "University of Chicago",
+     "course": "MATH 312, Graduate Analysis I, term not stated (L. Ryzhik; folder \"MATH312-04\", archived October 2004), first-year graduate course; under \"Textbook\" as \"also Royden, Real Analysis\" (the edition then current, before Fitzpatrick became co-author)",
+     "url": "https://web.archive.org/web/20041010142838/http://www.math.uchicago.edu:80/~ryzhik/MATH312-04/math312-04.html"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "topology",
+   "uses": [
+    {
+     "author": "Munkres",
+     "title": "Topology",
+     "university": "Yale",
+     "course": "MATH 430, Introduction to Algebraic Topology, Spring 2010 (T. Dymarz), the course text (\"Text: Topology, 2nd edition, Munkres\"); the course covers point-set topology (chapters 1-3) and then the fundamental group and covering spaces",
+     "url": "https://web.archive.org/web/20100622182633/http://www.math.yale.edu/~td252/430/handout.html"
+    },
+    {
+     "author": "Munkres",
+     "title": "Topology",
+     "university": "Yale",
+     "course": "MATH 430b, An Introduction to Algebraic Topology, Spring 2004 (T. R. Riley), the course text (2nd edition)",
+     "url": "https://web.archive.org/web/20031209132125/http://www.math.yale.edu:80/users/riley/teaching/Math430b/index.html"
+    },
+    {
+     "author": "Munkres",
+     "title": "Topology",
+     "university": "Princeton",
+     "course": "MAT 365, Topology, Fall 2012 (Z. Szabo), the one book in the department course page's \"Textbook(s)\" field (the \"Textbook(s)\" field gives the title and links the department book page naming James R. Munkres)",
+     "url": "https://web.archive.org/web/20150801074205/http://www.math.princeton.edu:80/undergraduate/course/MAT365/Fall%202012"
+    },
+    {
+     "author": "Munkres",
+     "title": "Topology",
+     "university": "Princeton",
+     "course": "MAT 365, Topology, Fall 2013 (Z. Szabo), same \"Textbook(s)\" field",
+     "url": "https://web.archive.org/web/20150801074211/http://www.math.princeton.edu:80/undergraduate/course/MAT365/Fall%202013"
+    },
+    {
+     "author": "Munkres",
+     "title": "Topology",
+     "university": "Princeton",
+     "course": "MAT 325, Topology, Spring 2012 (instructor not stated; renumbered MAT 365 from 2012-13), same \"Textbook(s)\" field",
+     "url": "https://web.archive.org/web/20170325104025/http://www.math.princeton.edu/undergraduate/course/MAT325/Spring%202012"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "curves-surfaces",
+   "uses": [
+    {
+     "author": "do Carmo",
+     "title": "Differential Geometry of Curves and Surfaces",
+     "university": "Yale",
+     "course": "MATH 435, Differential Geometry, Spring 2005 (Y. Minsky), listed as the required text",
+     "url": "https://web.archive.org/web/20050209085635/http://www.math.yale.edu:80/~yhm3/teaching/435/"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "pde-fourier",
+   "uses": [
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)",
+     "university": "Princeton",
+     "course": "MAT 325, Analysis I: Fourier Series and Partial Differential Equations, Spring 2014 (I. Rodnianski), the one book in the department course page's \"Textbook(s)\" field (the \"Textbook(s)\" field gives the title and links the department book page naming Elias M. Stein and Rami Shakarchi)",
+     "url": "https://web.archive.org/web/20150201012447/http://www.math.princeton.edu:80/undergraduate/course/MAT325/Spring%202014"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)",
+     "university": "Princeton",
+     "course": "MAT 325, Analysis I: Fourier Series and Partial Differential Equations, Spring 2013 (J. Fickenscher), same \"Textbook(s)\" field",
+     "url": "https://web.archive.org/web/20150201030122/http://www.math.princeton.edu:80/undergraduate/course/MAT325/Spring%202013"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)",
+     "university": "Princeton",
+     "course": "MAT 330, Analysis I: Fourier Series and Partial Differential Equations, Spring 2012 (instructor given as \"Lie\"; renumbered MAT 325 from 2012-13), same \"Textbook(s)\" field",
+     "url": "https://web.archive.org/web/20170325104117/http://www.math.princeton.edu/undergraduate/course/MAT330/Spring%202012"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "logic",
+   "uses": [
+    {
+     "author": "Enderton",
+     "title": "A Mathematical Introduction to Logic",
+     "university": "University of Chicago",
+     "course": "MATH 277, Mathematical Logic I, Autumn 2009 (M. Malliaris), the one named \"Reference\" (2nd edition)",
+     "url": "https://web.archive.org/web/20100610051446/http://math.uchicago.edu/~mem/277-syllabus.pdf"
+    },
+    {
+     "author": "Enderton",
+     "title": "A Mathematical Introduction to Logic",
+     "university": "University of Chicago",
+     "course": "MATH 277, Mathematical Logic I, Autumn 2014 (M. Malliaris), one of two \"References\" (with Chang & Keisler, Model Theory)",
+     "url": "https://web.archive.org/web/20141031184505/http://math.uchicago.edu:80/~mem/277-syllabus-14.pdf"
+    },
+    {
+     "author": "Enderton",
+     "title": "A Mathematical Introduction to Logic",
+     "university": "University of Chicago",
+     "course": "MATH 27800 / CMSC 27800, Mathematical Logic II, Winter 2017 (D. Hirschfeldt), the course text (2nd edition)",
+     "url": "https://web.archive.org/web/20170420153811/http://math.uchicago.edu:80/~drh/278info.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Shoenfield",
+     "title": "Mathematical Logic",
+     "edition": "1967 (reprinted by A K Peters, 2001)",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a mathematically mature student who wants one terse graduate-level book covering proof theory, model theory, recursion theory and set theory; much harder going than Enderton.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 305, Mathematical Logic, Spring 2013 (J. Conway), the one book in the department course page's \"Textbook(s)\" field (the \"Textbook(s)\" field gives the title and links the department book page naming Joseph R. Shoenfield)",
+       "url": "https://web.archive.org/web/20150801073803/http://www.math.princeton.edu:80/undergraduate/course/MAT305/Spring%202013"
+      },
+      {
+       "university": "Princeton",
+       "course": "MAT 312, Mathematical Logic, Spring 2012 (E. Nelson; renumbered MAT 305 from 2012-13), same \"Textbook(s)\" field",
+       "url": "https://web.archive.org/web/20170325103852/http://www.math.princeton.edu/undergraduate/course/MAT312/Spring%202012"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "number-fields",
+   "uses": [
+    {
+     "author": "Samuel",
+     "title": "Algebraic Theory of Numbers",
+     "university": "Princeton",
+     "course": "MAT 419, Topics in Number Theory: Algebraic Number Theory, Fall 2013 (C. Skinner), the one book in the department course page's \"Textbook(s)\" field (the \"Textbook(s)\" field gives the title and links the department book page naming Pierre Samuel)",
+     "url": "https://web.archive.org/web/20170325101431/http://www.math.princeton.edu/undergraduate/course/MAT419/Fall%202013"
+    },
+    {
+     "author": "Samuel",
+     "title": "Algebraic Theory of Numbers",
+     "university": "Princeton",
+     "course": "MAT 419, Advanced Topics in Algebra (algebraic number theory), Spring 2013 (S.-W. Zhang), same \"Textbook(s)\" field",
+     "url": "https://web.archive.org/web/20170325103411/http://www.math.princeton.edu/undergraduate/course/MAT419/Spring%202013"
+    },
+    {
+     "author": "Samuel",
+     "title": "Algebraic Theory of Numbers",
+     "university": "Princeton",
+     "course": "MAT 453, Advanced Topics in Algebra (algebraic number theory), Fall 2011 (C. Skinner; renumbered MAT 419 from 2012-13), same \"Textbook(s)\" field",
+     "url": "https://web.archive.org/web/20170325105507/http://www.math.princeton.edu/undergraduate/course/MAT453/Fall%202011"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "algebraic-curves",
+   "uses": [
+    {
+     "author": "Cox, Little & O'Shea",
+     "title": "Ideals, Varieties, and Algorithms",
+     "university": "Yale",
+     "course": "MATH 425, Introduction to Computational Algebraic Geometry, Spring 2003 (I. Kogan), required text; an undergraduate first course in algebraic geometry with a computational slant, not a course on curves alone",
+     "url": "https://web.archive.org/web/20030321003929/http://www.math.yale.edu:80/~iak2/Classes/syllabusMath425.htm"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Griffiths",
+     "title": "Introduction to Algebraic Curves",
+     "edition": "1989 (AMS Translations of Mathematical Monographs 76)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a student who knows complex analysis and wants curves treated as compact Riemann surfaces; it takes the analytic route (Riemann-Roch, Abel's theorem) that Fulton's purely algebraic treatment leaves out.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 243, Section 61, Algebraic Curves, term not stated on the page (Spring 2007 by the folder name \"243.61.07s\", the June 8 final and the May 2007 archive date; M. Kerr), the course text (\"Text: P. Griffiths, Introduction to Algebraic Curves\")",
+       "url": "https://web.archive.org/web/20070501104515/http://www.math.uchicago.edu:80/~matkerr/243.61.07s/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functional-analysis",
+   "uses": [
+    {
+     "author": "Lax",
+     "title": "Functional Analysis",
+     "university": "University of Chicago",
+     "course": "MATH 313 (first-year graduate analysis, second quarter), term not stated (L. Ryzhik; folder \"MATH313-08\", homework files \"hw313-08\", archived May 2008), first of three books under \"Textbook\" (with Evans, Partial Differential Equations, and Billingsley, Weak Convergence of Probability Measures); the page heading still reads \"Math 312: Graduate Analysis I\", so the course number rests on the folder and file names",
+     "url": "https://web.archive.org/web/20080519141750/http://www.math.uchicago.edu:80/~ryzhik/MATH313-08/math313-08.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Royden & Fitzpatrick",
+     "title": "Real Analysis",
+     "edition": "4th edition, 2010",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits an undergraduate who has just met Lebesgue measure; its second part gives Banach and Hilbert spaces and the main theorems of linear functional analysis more gently than Conway, but goes less far.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 27200 (Basic Functional Analysis in the College Catalog), Section 20, Spring 2019 (C. Henderson; final exam June 11, 2019), \"Textbook: Real Analysis by Royden and Fitzpatrick (Fourth ed.)\"; an undergraduate course",
+       "url": "https://web.archive.org/web/20191210222151/https://math.uchicago.edu/~henderson/2019/27200/27200.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graduate-probability",
+   "uses": [
+    {
+     "author": "Billingsley",
+     "title": "Probability and Measure",
+     "university": "Yale",
+     "course": "S&DS 400/600 Advanced Probability, Spring 2018 (D. Pollard), a Statistics course cross-listed with Mathematics as MATH 330 (Yale College catalogue 2017-18: \"MATH 330b / S&DS 400b, Advanced Probability\"); on the instructor's annotated list of \"other references\", not the course text",
+     "url": "https://web.archive.org/web/20180114101636/http://www.stat.yale.edu:80/~pollard/Courses/600.spring2018/References.html"
+    },
+    {
+     "author": "Dudley",
+     "title": "Real Analysis and Probability",
+     "university": "Yale",
+     "course": "S&DS 400/600 Advanced Probability, Spring 2018 (D. Pollard), a Statistics course cross-listed with Mathematics as MATH 330 (Yale College catalogue 2017-18: \"MATH 330b / S&DS 400b, Advanced Probability\"); on the instructor's annotated list of \"other references\", not the course text",
+     "url": "https://web.archive.org/web/20180114101636/http://www.stat.yale.edu:80/~pollard/Courses/600.spring2018/References.html"
+    },
+    {
+     "author": "Williams",
+     "title": "Probability with Martingales",
+     "university": "Yale",
+     "course": "S&DS 400/600 Advanced Probability, Spring 2018 (D. Pollard), a Statistics course cross-listed with Mathematics as MATH 330 (Yale College catalogue 2017-18: \"MATH 330b / S&DS 400b, Advanced Probability\"); on the instructor's annotated list of \"other references\", not the course text",
+     "url": "https://web.archive.org/web/20180114101636/http://www.stat.yale.edu:80/~pollard/Courses/600.spring2018/References.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Pollard",
+     "title": "A User's Guide to Measure Theoretic Probability",
+     "edition": "2001",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a student who knows real analysis but no measure theory; it builds measure theory and probability together in an unusual expectation-first notation, so it is harder to cross-reference with Durrett or Billingsley.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "S&DS 400/600 Advanced Probability, Spring 2018 (D. Pollard), a Statistics course cross-listed with Mathematics as MATH 330 (Yale College catalogue 2017-18: \"MATH 330b / S&DS 400b, Advanced Probability\"); the course text",
+       "url": "https://web.archive.org/web/20180112191829/http://www.stat.yale.edu:80/~pollard/Courses/600.spring2018/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "analytic-number-theory",
+   "uses": [
+    {
+     "author": "Davenport",
+     "title": "Multiplicative Number Theory",
+     "university": "Yale",
+     "course": "MATH 696, Analytic Number Theory, Spring 2012 (A. Kontorovich), one of four \"recommended accompanying texts\"",
+     "url": "https://web.archive.org/web/20120418201834/http://users.math.yale.edu/~avk23/2012S696/info.html"
+    },
+    {
+     "author": "Davenport",
+     "title": "Multiplicative Number Theory",
+     "university": "Princeton",
+     "course": "MAT 415, Analytic Number Theory, Fall 2012 (P. Sarnak), one of the two books listed under \"Texts:\" on the department course page",
+     "url": "https://web.archive.org/web/20170325101350/http://www.math.princeton.edu/undergraduate/course/MAT415/Fall%202012"
+    },
+    {
+     "author": "Montgomery and Vaughan",
+     "title": "Multiplicative Number Theory I: Classical Theory",
+     "university": "Princeton",
+     "course": "MAT 415, Analytic Number Theory, Fall 2012 (P. Sarnak), one of the two books listed under \"Texts:\" on the department course page",
+     "url": "https://web.archive.org/web/20170325101350/http://www.math.princeton.edu/undergraduate/course/MAT415/Fall%202012"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Iwaniec & Kowalski",
+     "title": "Analytic Number Theory",
+     "edition": "2004",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a graduate student who already knows the prime number theorem; it is the encyclopedic modern reference, far broader and terser than Davenport.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 696, Analytic Number Theory, Spring 2012 (A. Kontorovich), one of four \"recommended accompanying texts\"",
+       "url": "https://web.archive.org/web/20120418201834/http://users.math.yale.edu/~avk23/2012S696/info.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pde-theory",
+   "uses": [
+    {
+     "author": "Evans",
+     "title": "Partial Differential Equations",
+     "university": "University of Chicago",
+     "course": "MATH 275, Basic Theory of Partial Differential Equations, Spring 2016 (W. Feldman); undergraduate course; listed under \"Additional Sources (optional)\", not the course text",
+     "url": "https://web.archive.org/web/20180801192659/http://math.uchicago.edu/~feldman/teaching_files/S16/Syllabus_Math275_S16.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Shearer & Levy",
+     "title": "Partial Differential Equations: An Introduction to Theory and Applications",
+     "edition": "2015",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits an undergraduate who knows ODEs and some analysis and wants a first PDE course with proofs; much shorter and gentler than Evans, and it does not reach Sobolev-space theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 275, Basic Theory of Partial Differential Equations, Spring 2016 (W. Feldman); undergraduate course; the course text",
+       "url": "https://web.archive.org/web/20180801192659/http://math.uchicago.edu/~feldman/teaching_files/S16/Syllabus_Math275_S16.pdf"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,725 @@
+[
+ {
+  "id": "classical-geometry",
+  "title": "Classical Geometry",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Stillwell",
+    "title": "The Four Pillars of Geometry"
+   },
+   {
+    "author": "Rees",
+    "title": "Notes on Geometry"
+   },
+   {
+    "author": "Reid & Szendrői",
+    "title": "Geometry and Topology"
+   },
+   {
+    "author": "Roe",
+    "title": "Elementary Geometry"
+   },
+   {
+    "author": "Anderson",
+    "title": "Hyperbolic Geometry"
+   },
+   {
+    "author": "Coxeter",
+    "title": "Projective Geometry"
+   },
+   {
+    "author": "Wilson",
+    "title": "Curved Spaces: From Classical Geometries to Elementary Differential Geometry"
+   }
+  ]
+ },
+ {
+  "id": "functional-analysis",
+  "title": "Functional Analysis",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Conway",
+    "title": "A Course in Functional Analysis"
+   },
+   {
+    "author": "Brezis",
+    "title": "Functional Analysis, Sobolev Spaces and Partial Differential Equations"
+   },
+   {
+    "author": "Rudin",
+    "title": "Functional Analysis"
+   },
+   {
+    "author": "Bollobás",
+    "title": "Linear Analysis: An Introductory Course"
+   },
+   {
+    "author": "Lax",
+    "title": "Functional Analysis"
+   },
+   {
+    "author": "Kreyszig",
+    "title": "Introductory Functional Analysis with Applications"
+   },
+   {
+    "author": "Reed & Simon",
+    "title": "Methods of Modern Mathematical Physics I: Functional Analysis"
+   }
+  ]
+ },
+ {
+  "id": "complex-analysis-2",
+  "title": "Advanced Complex Analysis",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Ahlfors",
+    "title": "Complex Analysis"
+   },
+   {
+    "author": "Stein & Shakarchi",
+    "title": "Complex Analysis (Princeton Lectures in Analysis II)"
+   },
+   {
+    "author": "Gamelin",
+    "title": "Complex Analysis"
+   },
+   {
+    "author": "Needham",
+    "title": "Visual Complex Analysis"
+   },
+   {
+    "author": "Rudin",
+    "title": "Real and Complex Analysis"
+   },
+   {
+    "author": "Remmert",
+    "title": "Classical Topics in Complex Function Theory"
+   },
+   {
+    "author": "Nehari",
+    "title": "Conformal Mapping"
+   }
+  ]
+ },
+ {
+  "id": "graduate-algebra",
+  "title": "Graduate Algebra",
+  "already_cited": [
+   "University of Chicago",
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Dummit & Foote",
+    "title": "Abstract Algebra (parts III to VI)"
+   },
+   {
+    "author": "Lang",
+    "title": "Algebra"
+   },
+   {
+    "author": "Vinberg",
+    "title": "A Course in Algebra"
+   },
+   {
+    "author": "Aluffi",
+    "title": "Algebra: Chapter 0"
+   },
+   {
+    "author": "Hungerford",
+    "title": "Algebra"
+   },
+   {
+    "author": "Knapp",
+    "title": "Basic Algebra and Advanced Algebra"
+   }
+  ]
+ },
+ {
+  "id": "commutative-algebra",
+  "title": "Commutative Algebra",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Atiyah & Macdonald",
+    "title": "Introduction to Commutative Algebra"
+   },
+   {
+    "author": "Eisenbud",
+    "title": "Commutative Algebra with a View Toward Algebraic Geometry"
+   },
+   {
+    "author": "Matsumura",
+    "title": "Commutative Ring Theory"
+   },
+   {
+    "author": "Reid",
+    "title": "Undergraduate Commutative Algebra"
+   },
+   {
+    "author": "Gathmann",
+    "title": "Commutative Algebra (class notes)"
+   },
+   {
+    "author": "Altman & Kleiman",
+    "title": "A Term of Commutative Algebra"
+   }
+  ]
+ },
+ {
+  "id": "lie-groups",
+  "title": "Lie Groups and Lie Algebras",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Hall",
+    "title": "Lie Groups, Lie Algebras, and Representations: An Elementary Introduction"
+   },
+   {
+    "author": "Fulton and Harris",
+    "title": "Representation Theory: A First Course"
+   },
+   {
+    "author": "Humphreys",
+    "title": "Introduction to Lie Algebras and Representation Theory"
+   },
+   {
+    "author": "Erdmann and Wildon",
+    "title": "Introduction to Lie Algebras"
+   },
+   {
+    "author": "Bröcker and tom Dieck",
+    "title": "Representations of Compact Lie Groups"
+   },
+   {
+    "author": "Varadarajan",
+    "title": "Lie Groups, Lie Algebras, and Their Representations"
+   },
+   {
+    "author": "Kirillov Jr.",
+    "title": "An Introduction to Lie Groups and Lie Algebras"
+   }
+  ]
+ },
+ {
+  "id": "smooth-manifolds",
+  "title": "Smooth Manifolds",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Lee",
+    "title": "Introduction to Smooth Manifolds"
+   },
+   {
+    "author": "Bott & Tu",
+    "title": "Differential Forms in Algebraic Topology"
+   },
+   {
+    "author": "Spivak",
+    "title": "A Comprehensive Introduction to Differential Geometry, Volume I"
+   },
+   {
+    "author": "Taubes",
+    "title": "Differential Geometry: Bundles, Connections, Metrics and Curvature"
+   },
+   {
+    "author": "Nicolaescu",
+    "title": "Lectures on the Geometry of Manifolds"
+   },
+   {
+    "author": "Tu",
+    "title": "An Introduction to Manifolds"
+   }
+  ]
+ },
+ {
+  "id": "algebraic-topology",
+  "title": "Algebraic Topology",
+  "already_cited": [
+   "University of Chicago",
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Hatcher",
+    "title": "Algebraic Topology"
+   },
+   {
+    "author": "Bredon",
+    "title": "Topology and Geometry"
+   },
+   {
+    "author": "May",
+    "title": "A Concise Course in Algebraic Topology"
+   },
+   {
+    "author": "Massey",
+    "title": "A Basic Course in Algebraic Topology"
+   },
+   {
+    "author": "Munkres",
+    "title": "Elements of Algebraic Topology"
+   },
+   {
+    "author": "tom Dieck",
+    "title": "Algebraic Topology"
+   },
+   {
+    "author": "Miller",
+    "title": "Lectures on Algebraic Topology"
+   }
+  ]
+ },
+ {
+  "id": "algebraic-geometry",
+  "title": "Algebraic Geometry I",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Hartshorne",
+    "title": "Algebraic Geometry"
+   },
+   {
+    "author": "Vakil",
+    "title": "The Rising Sea: Foundations of Algebraic Geometry"
+   },
+   {
+    "author": "Mumford",
+    "title": "The Red Book of Varieties and Schemes"
+   },
+   {
+    "author": "Gathmann",
+    "title": "Algebraic Geometry (class notes)"
+   },
+   {
+    "author": "Eisenbud and Harris",
+    "title": "The Geometry of Schemes"
+   },
+   {
+    "author": "Shafarevich",
+    "title": "Basic Algebraic Geometry 1: Varieties in Projective Space"
+   },
+   {
+    "author": "Görtz and Wedhorn",
+    "title": "Algebraic Geometry I: Schemes"
+   }
+  ]
+ },
+ {
+  "id": "algebraic-number-theory",
+  "title": "Algebraic Number Theory",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Neukirch",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Milne",
+    "title": "Algebraic Number Theory (course notes)"
+   },
+   {
+    "author": "Marcus",
+    "title": "Number Fields"
+   },
+   {
+    "author": "Lang",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Cassels and Fröhlich (eds.)",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Samuel",
+    "title": "Algebraic Theory of Numbers"
+   },
+   {
+    "author": "Stewart and Tall",
+    "title": "Algebraic Number Theory and Fermat's Last Theorem"
+   }
+  ]
+ },
+ {
+  "id": "graduate-probability",
+  "title": "Probability with Measure Theory",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Durrett",
+    "title": "Probability: Theory and Examples"
+   },
+   {
+    "author": "Williams",
+    "title": "Probability with Martingales"
+   },
+   {
+    "author": "Billingsley",
+    "title": "Probability and Measure"
+   },
+   {
+    "author": "Jacod & Protter",
+    "title": "Probability Essentials"
+   },
+   {
+    "author": "Klenke",
+    "title": "Probability Theory: A Comprehensive Course"
+   },
+   {
+    "author": "Dudley",
+    "title": "Real Analysis and Probability"
+   },
+   {
+    "author": "Kallenberg",
+    "title": "Foundations of Modern Probability"
+   }
+  ]
+ },
+ {
+  "id": "riemann-surfaces",
+  "title": "Riemann Surfaces",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Forster",
+    "title": "Lectures on Riemann Surfaces"
+   },
+   {
+    "author": "Farkas & Kra",
+    "title": "Riemann Surfaces"
+   },
+   {
+    "author": "Beardon",
+    "title": "A Primer on Riemann Surfaces"
+   },
+   {
+    "author": "Jones & Singerman",
+    "title": "Complex Functions: An Algebraic and Geometric Viewpoint"
+   },
+   {
+    "author": "Jost",
+    "title": "Compact Riemann Surfaces: An Introduction to Contemporary Mathematics"
+   },
+   {
+    "author": "Miranda",
+    "title": "Algebraic Curves and Riemann Surfaces"
+   },
+   {
+    "author": "Donaldson",
+    "title": "Riemann Surfaces"
+   }
+  ]
+ },
+ {
+  "id": "riemannian-geometry",
+  "title": "Riemannian Geometry",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "do Carmo",
+    "title": "Riemannian Geometry"
+   },
+   {
+    "author": "Gallot, Hulin & Lafontaine",
+    "title": "Riemannian Geometry"
+   },
+   {
+    "author": "Lee",
+    "title": "Introduction to Riemannian Manifolds"
+   },
+   {
+    "author": "Boothby",
+    "title": "An Introduction to Differentiable Manifolds and Riemannian Geometry"
+   },
+   {
+    "author": "O'Neill",
+    "title": "Semi-Riemannian Geometry: With Applications to Relativity"
+   },
+   {
+    "author": "Milnor",
+    "title": "Morse Theory"
+   },
+   {
+    "author": "Petersen",
+    "title": "Riemannian Geometry"
+   }
+  ]
+ },
+ {
+  "id": "algebraic-topology-2",
+  "title": "Advanced Algebraic Topology",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "May",
+    "title": "A Concise Course in Algebraic Topology"
+   },
+   {
+    "author": "Bott & Tu",
+    "title": "Differential Forms in Algebraic Topology"
+   },
+   {
+    "author": "Hatcher",
+    "title": "Algebraic Topology, Chapter 4 (homotopy theory) with the online chapter on spectral sequences"
+   },
+   {
+    "author": "Mosher & Tangora",
+    "title": "Cohomology Operations and Applications in Homotopy Theory"
+   },
+   {
+    "author": "Milnor & Stasheff",
+    "title": "Characteristic Classes"
+   },
+   {
+    "author": "McCleary",
+    "title": "A User's Guide to Spectral Sequences"
+   },
+   {
+    "author": "Fomenko & Fuchs",
+    "title": "Homotopical Topology"
+   }
+  ]
+ },
+ {
+  "id": "algebraic-geometry-2",
+  "title": "Algebraic Geometry II",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Hartshorne",
+    "title": "Algebraic Geometry, chapters II-V"
+   },
+   {
+    "author": "Beauville",
+    "title": "Complex Algebraic Surfaces"
+   },
+   {
+    "author": "Liu",
+    "title": "Algebraic Geometry and Arithmetic Curves"
+   },
+   {
+    "author": "Shafarevich",
+    "title": "Basic Algebraic Geometry 2: Schemes and Complex Manifolds"
+   },
+   {
+    "author": "Vakil",
+    "title": "The Rising Sea: Foundations of Algebraic Geometry (parts V-VI)"
+   },
+   {
+    "author": "Görtz and Wedhorn",
+    "title": "Algebraic Geometry II: Cohomology of Schemes"
+   }
+  ]
+ },
+ {
+  "id": "class-field-theory",
+  "title": "Class Field Theory",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Milne",
+    "title": "Class Field Theory (course notes)"
+   },
+   {
+    "author": "Neukirch",
+    "title": "Algebraic Number Theory, chapters IV-VI"
+   },
+   {
+    "author": "Cassels and Fröhlich (eds.)",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Serre",
+    "title": "Local Fields"
+   },
+   {
+    "author": "Neukirch",
+    "title": "Class Field Theory: The Bonn Lectures"
+   },
+   {
+    "author": "Childress",
+    "title": "Class Field Theory"
+   },
+   {
+    "author": "Cox",
+    "title": "Primes of the Form x^2 + ny^2: Fermat, Class Field Theory, and Complex Multiplication"
+   }
+  ]
+ },
+ {
+  "id": "analytic-number-theory",
+  "title": "Analytic Number Theory",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Davenport",
+    "title": "Multiplicative Number Theory"
+   },
+   {
+    "author": "Apostol",
+    "title": "Introduction to Analytic Number Theory"
+   },
+   {
+    "author": "Jameson",
+    "title": "The Prime Number Theorem"
+   },
+   {
+    "author": "Montgomery and Vaughan",
+    "title": "Multiplicative Number Theory I: Classical Theory"
+   },
+   {
+    "author": "Koukoulopoulos",
+    "title": "The Distribution of Prime Numbers"
+   },
+   {
+    "author": "Murty",
+    "title": "Problems in Analytic Number Theory"
+   },
+   {
+    "author": "Titchmarsh (revised by Heath-Brown)",
+    "title": "The Theory of the Riemann Zeta-Function"
+   }
+  ]
+ },
+ {
+  "id": "pde-theory",
+  "title": "PDE Theory",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Evans",
+    "title": "Partial Differential Equations"
+   },
+   {
+    "author": "Brezis",
+    "title": "Functional Analysis, Sobolev Spaces and Partial Differential Equations"
+   },
+   {
+    "author": "John",
+    "title": "Partial Differential Equations"
+   },
+   {
+    "author": "Strauss",
+    "title": "Partial Differential Equations: An Introduction"
+   },
+   {
+    "author": "Jost",
+    "title": "Partial Differential Equations"
+   },
+   {
+    "author": "Gilbarg & Trudinger",
+    "title": "Elliptic Partial Differential Equations of Second Order"
+   },
+   {
+    "author": "Hörmander",
+    "title": "The Analysis of Linear Partial Differential Operators I: Distribution Theory and Fourier Analysis"
+   }
+  ]
+ },
+ {
+  "id": "harmonic-analysis",
+  "title": "Harmonic Analysis",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Stein",
+    "title": "Singular Integrals and Differentiability Properties of Functions"
+   },
+   {
+    "author": "Grafakos",
+    "title": "Classical Fourier Analysis"
+   },
+   {
+    "author": "Stein & Shakarchi",
+    "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)"
+   },
+   {
+    "author": "Duoandikoetxea",
+    "title": "Fourier Analysis"
+   },
+   {
+    "author": "Muscalu & Schlag",
+    "title": "Classical and Multilinear Harmonic Analysis (2 volumes)"
+   },
+   {
+    "author": "Stein",
+    "title": "Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory Integrals"
+   },
+   {
+    "author": "Katznelson",
+    "title": "An Introduction to Harmonic Analysis"
+   }
+  ]
+ },
+ {
+  "id": "stochastic-analysis",
+  "title": "Stochastic Analysis",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Karatzas & Shreve",
+    "title": "Brownian Motion and Stochastic Calculus"
+   },
+   {
+    "author": "Revuz & Yor",
+    "title": "Continuous Martingales and Brownian Motion"
+   },
+   {
+    "author": "Le Gall",
+    "title": "Brownian Motion, Martingales, and Stochastic Calculus"
+   },
+   {
+    "author": "Rogers & Williams",
+    "title": "Diffusions, Markov Processes and Martingales (2 volumes)"
+   },
+   {
+    "author": "Øksendal",
+    "title": "Stochastic Differential Equations: An Introduction with Applications"
+   },
+   {
+    "author": "Steele",
+    "title": "Stochastic Calculus and Financial Applications"
+   },
+   {
+    "author": "Bass",
+    "title": "Stochastic Processes"
+   }
+  ]
+ },
+ {
+  "id": "homological-algebra",
+  "title": "Homological Algebra",
+  "already_cited": [
+   "University of Chicago"
+  ],
+  "books": [
+   {
+    "author": "Weibel",
+    "title": "An Introduction to Homological Algebra"
+   },
+   {
+    "author": "Rotman",
+    "title": "An Introduction to Homological Algebra"
+   },
+   {
+    "author": "Hilton and Stammbach",
+    "title": "A Course in Homological Algebra"
+   },
+   {
+    "author": "Mac Lane",
+    "title": "Homology"
+   },
+   {
+    "author": "Cartan and Eilenberg",
+    "title": "Homological Algebra"
+   },
+   {
+    "author": "Gelfand and Manin",
+    "title": "Methods of Homological Algebra"
+   }
+  ]
+ }
+]

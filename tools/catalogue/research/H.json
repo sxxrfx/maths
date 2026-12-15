@@ -1,0 +1,921 @@
+{
+ "courses": [
+  {
+   "id": "classical-geometry",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Montesinos",
+     "title": "Classical Tessellations and Three-Manifolds",
+     "edition": "1st, 1987",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a reader who wants wallpaper groups and spherical, Euclidean and hyperbolic tessellations tied to low-dimensional topology; it assumes group theory and some topology and is not a survey of classical geometry.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH 24100 Topics in Geometry: Classical Tessellations and 3-Manifolds (Spring 2014)",
+       "url": "http://www.math.uchicago.edu/~dannyc/courses/tessellations_2014/tessellations_2014.html"
+      }
+     ]
+    },
+    {
+     "author": "Barker & Howe",
+     "title": "Continuous Symmetry: From Euclid to Klein",
+     "edition": "1st, 2007 (American Mathematical Society)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a reader who wants Euclidean plane geometry rebuilt through its transformations and symmetry groups, in the spirit of Klein; it stays in the plane and gives little room to projective or hyperbolic geometry.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 228 (Fall 2008; department Recent Textbooks list, which gives course numbers only, where the title appears as \"Continuous Symmetry\")",
+       "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functional-analysis",
+   "uses": [
+    {
+     "author": "Rudin",
+     "title": "Functional Analysis",
+     "university": "Princeton",
+     "course": "MAT 520 Functional Analysis (Fall 2025; no official text, named as a main source of the lecture notes)",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT520_fall_2025/MAT520_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Reed & Simon",
+     "title": "Methods of Modern Mathematical Physics I: Functional Analysis",
+     "university": "Princeton",
+     "course": "MAT 520 Functional Analysis (Fall 2025; no official text, named as a main source of the lecture notes)",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT520_fall_2025/MAT520_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Brezis",
+     "title": "Functional Analysis, Sobolev Spaces and Partial Differential Equations",
+     "university": "Princeton",
+     "course": "MAT 520 Functional Analysis (Fall 2025; listed under other books one may consult)",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT520_fall_2025/MAT520_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Lax",
+     "title": "Functional Analysis",
+     "university": "Princeton",
+     "course": "MAT 520 Functional Analysis (Fall 2025; listed under other books one may consult)",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT520_fall_2025/MAT520_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Conway",
+     "title": "A Course in Functional Analysis",
+     "university": "Princeton",
+     "course": "MAT 520 Functional Analysis (Fall 2025; listed under other books one may consult)",
+     "url": "https://web.math.princeton.edu/~js129/PDFs/teaching/MAT520_fall_2025/MAT520_Lecture_Notes.pdf"
+    },
+    {
+     "author": "Bollobás",
+     "title": "Linear Analysis: An Introductory Course",
+     "university": "Yale",
+     "course": "MATH 325b/525b Introduction to Functional Analysis (Spring 2016; course textbook)",
+     "url": "https://web.archive.org/web/20180315050043/http://gauss.math.yale.edu:80/~mrm89/functional.html"
+    },
+    {
+     "author": "Conway",
+     "title": "A Course in Functional Analysis",
+     "university": "Yale",
+     "course": "MATH 325 Introduction to Functional Analysis (Spring 2007 and Spring 2008; department Recent Textbooks list, which gives course numbers only)",
+     "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+    },
+    {
+     "author": "Rudin",
+     "title": "Functional Analysis",
+     "university": "Yale",
+     "course": "MATH 325 Introduction to Functional Analysis (Spring 2009; department Recent Textbooks list, which gives course numbers only)",
+     "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Functional Analysis: Introduction to Further Topics in Analysis (Princeton Lectures in Analysis IV)",
+     "edition": "1st, 2011",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a reader who has worked through measure theory and wants functional analysis taught through its uses in harmonic analysis, PDE and probability; it skips much of the standard operator theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 520 Functional Analysis (Spring 2019; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20181215220621/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012150&term=1194"
+      },
+      {
+       "university": "Princeton",
+       "course": "MAT 520 Functional Analysis (Constantin; term not stated; recommended text)",
+       "url": "https://web.math.princeton.edu/~const/520.html"
+      }
+     ]
+    },
+    {
+     "author": "Zimmer",
+     "title": "Essential Results of Functional Analysis",
+     "edition": "1990 (Chicago Lectures in Mathematics)",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a reader with measure theory who wants the core theorems in about 150 pages with an eye to representation theory and ergodic theory; it is very compressed and has few examples.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 325 Introduction to Functional Analysis (Spring 2009; department Recent Textbooks list, which gives course numbers only)",
+       "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+      }
+     ]
+    },
+    {
+     "author": "Eidelman, Milman & Tsolomitis",
+     "title": "Functional Analysis: An Introduction",
+     "edition": "2004 (AMS Graduate Studies in Mathematics 66)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader who wants a first course built around Hilbert space and the spectral theory of compact and self-adjoint operators; it treats general Banach space theory lightly.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 325 Introduction to Functional Analysis (Spring 2009; department Recent Textbooks list, which gives course numbers only, which names only Milman as author)",
+       "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+      }
+     ]
+    },
+    {
+     "author": "Lang",
+     "title": "Real and Functional Analysis",
+     "edition": "3rd, 1993 (Springer GTM 142)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a reader who wants integration, Banach and Hilbert spaces, spectral theory and calculus on Banach spaces in one abstract treatment; it is dense and short on motivation.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 325 Introduction to Functional Analysis (Spring 2006 and Spring 2007; department Recent Textbooks list, which gives course numbers only)",
+       "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "complex-analysis-2",
+   "uses": [
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "university": "Yale",
+     "course": "Analysis qualifying exam syllabus, Complex Analysis topic (MATH 3100/3150)",
+     "url": "https://math.yale.edu/graduates/qualifying-exams/syllabus-for-analysis-exam"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Complex Analysis (Princeton Lectures in Analysis II)",
+     "university": "Princeton",
+     "course": "MAT 335 Analysis II: Complex Analysis (Fall 2018; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20180915220711/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004194&term=1192"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Complex Analysis (Princeton Lectures in Analysis II)",
+     "university": "Yale",
+     "course": "MATH 315 Intermediate Complex Analysis (Spring 2008 and Spring 2009; department Recent Textbooks list, which gives course numbers only)",
+     "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+    },
+    {
+     "author": "Gamelin",
+     "title": "Complex Analysis",
+     "university": "Yale",
+     "course": "MATH 315 Intermediate Complex Analysis (Spring 2008; department Recent Textbooks list, which gives course numbers only)",
+     "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+    },
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "university": "University of Chicago",
+     "course": "MATH 314 Analysis III: Complex Analysis and Probability (Spring 2011; no required text, one of three standard texts the instructor draws on)",
+     "url": "http://www.math.uchicago.edu/~lawler/m314s11.html"
+    },
+    {
+     "author": "Ahlfors",
+     "title": "Complex Analysis",
+     "university": "University of Chicago",
+     "course": "MATH 314 Analysis III: Complex Analysis and Probability (Spring 2011; no required text, one of three standard texts the instructor draws on)",
+     "url": "http://www.math.uchicago.edu/~lawler/m314s11.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Lang",
+     "title": "Complex Analysis",
+     "edition": "4th, 1999 (Springer GTM 103)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader who wants one book running from a first course to second-course topics such as the Riemann mapping theorem, elliptic functions and the gamma and zeta functions; the writing is terse and uneven.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 315 Intermediate Complex Analysis (Spring 2006 and Spring 2007; department Recent Textbooks list, which gives course numbers only)",
+       "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "MATH 314 Analysis III: Complex Analysis and Probability (Spring 2011; no required text, one of three standard texts the instructor draws on)",
+       "url": "http://www.math.uchicago.edu/~lawler/m314s11.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graduate-algebra",
+   "uses": [
+    {
+     "author": "Dummit & Foote",
+     "title": "Abstract Algebra (parts III to VI)",
+     "university": "Princeton",
+     "course": "MAT 346 Algebra II, advanced undergraduate course on rings, modules, fields and Galois theory (Spring 2017; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20170316000852/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004186&term=1174"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "commutative-algebra",
+   "uses": [
+    {
+     "author": "Atiyah & Macdonald",
+     "title": "Introduction to Commutative Algebra",
+     "university": "Princeton",
+     "course": "MAT 447 Commutative Algebra (Spring 2019; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20181215220602/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012062&term=1194"
+    },
+    {
+     "author": "Reid",
+     "title": "Undergraduate Commutative Algebra",
+     "university": "Princeton",
+     "course": "MAT 447 Commutative Algebra (Spring 2019; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20181215220602/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012062&term=1194"
+    },
+    {
+     "author": "Atiyah & Macdonald",
+     "title": "Introduction to Commutative Algebra",
+     "university": "Yale",
+     "course": "MATH 380 Modern Algebra I (Fall 2021; no required text, named as the main reference for commutative algebra)",
+     "url": "https://web.archive.org/web/20220120165301/https://gauss.math.yale.edu/~il282/MATH380_F2021_info.pdf"
+    },
+    {
+     "author": "Eisenbud",
+     "title": "Commutative Algebra with a View Toward Algebraic Geometry",
+     "university": "Yale",
+     "course": "MATH 380 Modern Algebra I (Fall 2021; no required text, one of five books listed as useful)",
+     "url": "https://web.archive.org/web/20220120165301/https://gauss.math.yale.edu/~il282/MATH380_F2021_info.pdf"
+    },
+    {
+     "author": "Atiyah & Macdonald",
+     "title": "Introduction to Commutative Algebra",
+     "university": "University of Chicago",
+     "course": "First-year graduate algebra, algebraic geometry quarter (Winter 2014; suggested text, no particular text followed)",
+     "url": "https://math.uchicago.edu/~emerton/algebraic-geometry-2014/syllabus.pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "lie-groups",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Knapp",
+     "title": "Lie Groups Beyond an Introduction",
+     "edition": "2nd, 2002",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a reader who wants complete proofs of the structure theory of semisimple Lie groups and algebras; it is long and too heavy for a first pass.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 449 Topics in Algebra: Representation Theory (Fall 2017; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20170916011759/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004205&term=1182"
+      }
+     ]
+    },
+    {
+     "author": "Sepanski",
+     "title": "Compact Lie Groups",
+     "edition": "1st, 2007",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader who wants compact Lie groups, Peter-Weyl and highest weights at a first-year graduate pace; it does not treat non-compact groups or general Lie algebra theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 449 Topics in Algebra: Representation Theory (Fall 2017; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20170916011759/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004205&term=1182"
+      }
+     ]
+    },
+    {
+     "author": "Bump",
+     "title": "Lie Groups",
+     "edition": "2nd, 2013",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a reader who wants compact groups first and then a wide tour of topics in short chapters; it moves quickly and leaves many details to the reader.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 449 Topics in Algebra: Representation Theory (Fall 2018; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20180915220748/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004205&term=1192"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "smooth-manifolds",
+   "uses": [
+    {
+     "author": "Spivak",
+     "title": "A Comprehensive Introduction to Differential Geometry, Volume I",
+     "university": "University of Chicago",
+     "course": "Differential Topology (Weinberger; Winter 2010; suggested text)",
+     "url": "https://math.uchicago.edu/~shmuel/dt.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Milnor",
+     "title": "Topology from the Differentiable Viewpoint",
+     "edition": "revised, 1997 (original 1965)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader who wants Sard's theorem, degree and transversality in under 70 pages; it leaves out differential forms, bundles and most of the general theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "Differential Topology (Weinberger; Winter 2010; suggested text)",
+       "url": "https://math.uchicago.edu/~shmuel/dt.pdf"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "Differential Topology, first-year graduate course (Winter 2016; assumed background and listed reference)",
+       "url": "https://math.uchicago.edu/~dannyc/courses/differential_topology_2016/differential_topology_2016.html"
+      }
+     ]
+    },
+    {
+     "author": "Guillemin & Pollack",
+     "title": "Differential Topology",
+     "edition": "AMS Chelsea reprint, 2010 (original 1974)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a first reading of manifolds through submanifolds of Euclidean space, with transversality and intersection theory done by pictures; it avoids abstract manifolds and bundles.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "Differential Topology (Weinberger; Winter 2010; suggested text)",
+       "url": "https://math.uchicago.edu/~shmuel/dt.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Warner",
+     "title": "Foundations of Differentiable Manifolds and Lie Groups",
+     "edition": "1983",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a reader who wants manifolds, Lie groups, de Rham and Hodge theory proved compactly; it has few examples and is hard as a first text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "Differential Topology, first-year graduate course (Winter 2016; listed reference)",
+       "url": "https://math.uchicago.edu/~dannyc/courses/differential_topology_2016/differential_topology_2016.html"
+      }
+     ]
+    },
+    {
+     "author": "Spivak",
+     "title": "Calculus on Manifolds",
+     "edition": "1965",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a reader coming straight from multivariable analysis who wants forms and Stokes' theorem on manifolds in Euclidean space; it is very brief and stops before abstract manifolds.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 350 Differential Manifolds (Fall 2018; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20180915220724/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012832&term=1192"
+      }
+     ]
+    },
+    {
+     "author": "do Carmo",
+     "title": "Differential Forms and Applications",
+     "edition": "1994",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a first meeting with differential forms, Stokes' theorem and the Gauss-Bonnet theorem in about 100 pages; it covers only a small part of manifold theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 350 Differential Manifolds (Fall 2018; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20180915220724/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012832&term=1192"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "algebraic-topology",
+   "uses": [
+    {
+     "author": "Hatcher",
+     "title": "Algebraic Topology",
+     "university": "Princeton",
+     "course": "MAT 560 Algebraic Topology (Spring 2018; registrar sample reading list, marked recommended)",
+     "url": "https://web.archive.org/web/20180315214723/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012336&term=1184"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "algebraic-geometry",
+   "uses": [
+    {
+     "author": "Shafarevich",
+     "title": "Basic Algebraic Geometry 1: Varieties in Projective Space",
+     "university": "Princeton",
+     "course": "MAT 457 Algebraic Geometry (Spring 2015; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20150127072130/http://registrar.princeton.edu:80/course-offerings/course_details.xml?courseid=011454&term=1154"
+    },
+    {
+     "author": "Hartshorne",
+     "title": "Algebraic Geometry",
+     "university": "University of Chicago",
+     "course": "First-year graduate algebra, algebraic geometry quarter (Winter 2014; suggested text, no particular text followed; Chapter I only)",
+     "url": "https://math.uchicago.edu/~emerton/algebraic-geometry-2014/syllabus.pdf"
+    },
+    {
+     "author": "Mumford",
+     "title": "The Red Book of Varieties and Schemes",
+     "university": "University of Chicago",
+     "course": "First-year graduate algebra, algebraic geometry quarter (Winter 2014; suggested text, no particular text followed; Chapter I only)",
+     "url": "https://math.uchicago.edu/~emerton/algebraic-geometry-2014/syllabus.pdf"
+    },
+    {
+     "author": "Hartshorne",
+     "title": "Algebraic Geometry",
+     "university": "Yale",
+     "course": "MATH 440a/845a Algebraic Geometry (Fall 2014; course text is Reid, Hartshorne named among other good resources, as a graduate text)",
+     "url": "https://web.archive.org/web/20170928180608/http://users.math.yale.edu:80/~djk57/math440/"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Harris",
+     "title": "Algebraic Geometry: A First Course",
+     "edition": "1st, 1992 (Springer GTM 133)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader who wants classical projective varieties taught through a great many worked examples before meeting schemes; it proves less than it shows and has no sheaf or scheme theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 440 (Fall 2008; department Recent Textbooks list, which gives course numbers only)",
+       "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+      },
+      {
+       "university": "Yale",
+       "course": "MATH 440a/845a Algebraic Geometry (Fall 2014; named among other good resources, as a graduate text)",
+       "url": "https://web.archive.org/web/20170928180608/http://users.math.yale.edu:80/~djk57/math440/"
+      }
+     ]
+    },
+    {
+     "author": "Reid",
+     "title": "Undergraduate Algebraic Geometry",
+     "edition": "1st, 1988 (LMS Student Texts 12)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a reader with only basic algebra who wants a short first look at curves, affine varieties and the 27 lines on a cubic surface; it stops well short of sheaves and schemes.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 440a/845a Algebraic Geometry (Fall 2014; course textbook)",
+       "url": "https://web.archive.org/web/20170928180608/http://users.math.yale.edu:80/~djk57/math440/"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "First-year graduate algebra, algebraic geometry quarter (Winter 2014; suggested text, no particular text followed)",
+       "url": "https://math.uchicago.edu/~emerton/algebraic-geometry-2014/syllabus.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "algebraic-number-theory",
+   "uses": [
+    {
+     "author": "Neukirch",
+     "title": "Algebraic Number Theory",
+     "university": "University of Chicago",
+     "course": "Algebraic Number Theory (course page of Ngô Bảo Châu; term not stated)",
+     "url": "https://www.math.uchicago.edu/~ngo/Algebraic%20Number%20Theory/Algebraic%20Number%20Theory%20Course.html"
+    },
+    {
+     "author": "Samuel",
+     "title": "Algebraic Theory of Numbers",
+     "university": "Princeton",
+     "course": "MAT 419 Topics in Number Theory: Algebraic Number Theory (Spring 2017; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20170316000858/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004204&term=1174"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "graduate-probability",
+   "uses": [
+    {
+     "author": "Durrett",
+     "title": "Probability: Theory and Examples",
+     "university": "Princeton",
+     "course": "MAT 486 Random Processes (Fall 2019; one of two course texts)",
+     "url": "https://web.math.princeton.edu/~asly/MAT486/MAT486.html"
+    },
+    {
+     "author": "Billingsley",
+     "title": "Probability and Measure",
+     "university": "University of Chicago",
+     "course": "STAT 381 Measure-Theoretic Probability 1 (Winter 2019; Department of Statistics; recommended reading)",
+     "url": "http://galton.uchicago.edu/~lalley/Courses/381/index.html"
+    },
+    {
+     "author": "Durrett",
+     "title": "Probability: Theory and Examples",
+     "university": "University of Chicago",
+     "course": "STAT 381 Measure-Theoretic Probability 1 (Winter 2019; Department of Statistics; recommended reading)",
+     "url": "http://galton.uchicago.edu/~lalley/Courses/381/index.html"
+    },
+    {
+     "author": "Williams",
+     "title": "Probability with Martingales",
+     "university": "University of Chicago",
+     "course": "STAT 383 Measure-Theoretic Probability 2 (Spring 2018; Department of Statistics; lecture notes are the main text, listed as a standard textbook to consult)",
+     "url": "http://galton.uchicago.edu/~lalley/Courses/383/index.html"
+    },
+    {
+     "author": "Kallenberg",
+     "title": "Foundations of Modern Probability",
+     "university": "University of Chicago",
+     "course": "STAT 385 Brownian Motion and Stochastic Calculus, third quarter of the measure-theoretic probability sequence (Fall 2016; Department of Statistics; recommended reading)",
+     "url": "http://galton.uchicago.edu/~lalley/Courses/385/index.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Koralov & Sinai",
+     "title": "Theory of Probability and Random Processes",
+     "edition": "2nd, 2007",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader who wants measure-theoretic probability and random processes in one compact volume; the exposition is terse and has fewer worked examples than Durrett.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 385 Probability Theory (Fall 2018; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20180915220736/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004199&term=1192"
+      },
+      {
+       "university": "Princeton",
+       "course": "MAT 385 Probability Theory (Fall 2017; course text, chapters 1-10)",
+       "url": "https://web.math.princeton.edu/~asly/MAT385Syllabus.pdf"
+      },
+      {
+       "university": "Princeton",
+       "course": "MAT 486 Random Processes (Fall 2019; one of two course texts)",
+       "url": "https://web.math.princeton.edu/~asly/MAT486/MAT486.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "riemann-surfaces",
+   "uses": [
+    {
+     "author": "Miranda",
+     "title": "Algebraic Curves and Riemann Surfaces",
+     "university": "Princeton",
+     "course": "MAT 531 Introduction to Riemann Surfaces (Spring 2019; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20181215220636/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012510&term=1194"
+    },
+    {
+     "author": "Forster",
+     "title": "Lectures on Riemann Surfaces",
+     "university": "Princeton",
+     "course": "MAT 531 Introduction to Riemann Surfaces (Spring 2019; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20181215220636/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012510&term=1194"
+    },
+    {
+     "author": "Donaldson",
+     "title": "Riemann Surfaces",
+     "university": "Princeton",
+     "course": "MAT 531 Introduction to Riemann Surfaces (Spring 2019; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20181215220636/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012510&term=1194"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "riemannian-geometry",
+   "uses": [
+    {
+     "author": "Milnor",
+     "title": "Morse Theory",
+     "university": "University of Chicago",
+     "course": "Riemannian Geometry (Spring 2019; suggested reference, no required text)",
+     "url": "https://math.uchicago.edu/~dannyc/courses/riem_geo_2019/riem_geo_2019.html"
+    },
+    {
+     "author": "do Carmo",
+     "title": "Riemannian Geometry",
+     "university": "Princeton",
+     "course": "MAT 550 Differential Geometry (Fall 2016; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20160915200650/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012863&term=1172"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Cheeger & Ebin",
+     "title": "Comparison Theorems in Riemannian Geometry",
+     "edition": "AMS Chelsea reprint, 2008 (original 1975)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a reader who already knows basic Riemannian geometry and wants the comparison theorems done carefully; it is terse and has no exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "Riemannian Geometry (Spring 2019; suggested reference, no required text)",
+       "url": "https://math.uchicago.edu/~dannyc/courses/riem_geo_2019/riem_geo_2019.html"
+      }
+     ]
+    },
+    {
+     "author": "Schoen & Yau",
+     "title": "Lectures on Differential Geometry",
+     "edition": "1994",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a reader heading into geometric analysis who wants comparison geometry, harmonic functions and scalar curvature from the research viewpoint; it presumes basic Riemannian geometry.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 550 Differential Geometry (Fall 2016; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20160915200650/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012863&term=1172"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "algebraic-topology-2",
+   "uses": [
+    {
+     "author": "Milnor & Stasheff",
+     "title": "Characteristic Classes",
+     "university": "University of Chicago",
+     "course": "Differential Topology, first-year graduate course (Winter 2016; main text, homework taken from it)",
+     "url": "https://math.uchicago.edu/~dannyc/courses/differential_topology_2016/differential_topology_2016.html"
+    },
+    {
+     "author": "Hatcher",
+     "title": "Algebraic Topology, Chapter 4 (homotopy theory) with the online chapter on spectral sequences",
+     "university": "University of Chicago",
+     "course": "Algebraic Topology, first-year graduate course (Fall 2017; main reference, final homework set from sections 4.1 and 4.2)",
+     "url": "https://math.uchicago.edu/~dannyc/courses/alg_topol_2017/alg_topol_2017.html"
+    },
+    {
+     "author": "May",
+     "title": "A Concise Course in Algebraic Topology",
+     "university": "University of Chicago",
+     "course": "Algebraic Topology, first-year graduate course (Fall 2017; listed as another introductory book)",
+     "url": "https://math.uchicago.edu/~dannyc/courses/alg_topol_2017/alg_topol_2017.html"
+    },
+    {
+     "author": "Bott & Tu",
+     "title": "Differential Forms in Algebraic Topology",
+     "university": "University of Chicago",
+     "course": "Algebraic Topology, first-year graduate course (Fall 2017; listed as another introductory book)",
+     "url": "https://math.uchicago.edu/~dannyc/courses/alg_topol_2017/alg_topol_2017.html"
+    },
+    {
+     "author": "May",
+     "title": "A Concise Course in Algebraic Topology",
+     "university": "University of Chicago",
+     "course": "MATH 317 first-year graduate algebraic topology (Fall 2015; the course text, chapters 1-21 with introductions to 22-25)",
+     "url": "https://math.uchicago.edu/~may/317/General2015(317).pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "algebraic-geometry-2",
+   "uses": [
+    {
+     "author": "Liu",
+     "title": "Algebraic Geometry and Arithmetic Curves",
+     "university": "Princeton",
+     "course": "MAT 457 Algebraic Geometry, introductory course on affine and projective varieties (Spring 2016; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20160216233243/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=011454&term=1164"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "class-field-theory",
+   "uses": [
+    {
+     "author": "Serre",
+     "title": "Local Fields",
+     "university": "Princeton",
+     "course": "MAT 346 Algebra II: Local Fields and the Galois Theory of Local Fields (Spring 2019; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20181215220537/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004186&term=1194"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Artin & Tate",
+     "title": "Class Field Theory",
+     "edition": "AMS Chelsea reprint, 2009 (original 1967)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a reader who knows algebraic number theory and wants the cohomological proofs from the people who shaped them; it is seminar notes with no exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 511 Class Field Theory (Fall 2017; registrar sample reading list)",
+       "url": "https://web.archive.org/web/20170616012428/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=012627&term=1182"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pde-theory",
+   "uses": [
+    {
+     "author": "Evans",
+     "title": "Partial Differential Equations",
+     "university": "Yale",
+     "course": "Analysis qualifying exam syllabus, Partial Differential Equations topic (MATH 4470)",
+     "url": "https://math.yale.edu/graduates/qualifying-exams/syllabus-for-analysis-exam"
+    },
+    {
+     "author": "Evans",
+     "title": "Partial Differential Equations",
+     "university": "University of Chicago",
+     "course": "CAAM 31220 / STAT 31220 Partial Differential Equations (Spring 2023; Committee on Computational and Applied Mathematics)",
+     "url": "https://cam.uchicago.edu/academics/current-students/course-info/caam-courses-for-2022-2023/spring-2023-caam-31220/"
+    },
+    {
+     "author": "Evans",
+     "title": "Partial Differential Equations",
+     "university": "Princeton",
+     "course": "MAT 429 Topics in Analysis: Distribution Theory, PDE and Basic Inequalities of Analysis (Spring 2019; registrar sample reading list, first 5 chapters)",
+     "url": "https://web.archive.org/web/20181215220555/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004203&term=1194"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Folland",
+     "title": "Introduction to Partial Differential Equations",
+     "edition": "2nd, 1995",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader with real analysis who wants the classical linear theory through Fourier analysis and distributions; it has little on nonlinear equations.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 522 Introduction to PDE (Fall 2014; registrar sample reading list, listed after Evans)",
+       "url": "https://web.archive.org/web/20140929103429/http://registrar.princeton.edu:80/course-offerings/course_details.xml?courseid=012178&term=1152"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "harmonic-analysis",
+   "uses": [
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)",
+     "university": "Princeton",
+     "course": "MAT 325 Analysis I: Fourier Series and Partial Differential Equations (Spring 2019; registrar sample reading list)",
+     "url": "https://web.archive.org/web/20181215220526/https://registrar.princeton.edu/course-offerings/course_details.xml?courseid=004193&term=1194"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "stochastic-analysis",
+   "uses": [
+    {
+     "author": "Karatzas & Shreve",
+     "title": "Brownian Motion and Stochastic Calculus",
+     "university": "Princeton",
+     "course": "MAT 486 Random Processes (Fall 2019; assigned reading for the lectures on SDEs, local times and Girsanov)",
+     "url": "https://web.math.princeton.edu/~asly/MAT486/MAT486.html"
+    },
+    {
+     "author": "Karatzas & Shreve",
+     "title": "Brownian Motion and Stochastic Calculus",
+     "university": "University of Chicago",
+     "course": "STAT 385 Brownian Motion and Stochastic Calculus (Fall 2016; Department of Statistics, cross-listed as MATH 385; recommended reading)",
+     "url": "http://galton.uchicago.edu/~lalley/Courses/385/index.html"
+    },
+    {
+     "author": "Revuz & Yor",
+     "title": "Continuous Martingales and Brownian Motion",
+     "university": "University of Chicago",
+     "course": "STAT 385 Brownian Motion and Stochastic Calculus (Fall 2016; Department of Statistics, cross-listed as MATH 385; recommended reading)",
+     "url": "http://galton.uchicago.edu/~lalley/Courses/385/index.html"
+    },
+    {
+     "author": "Øksendal",
+     "title": "Stochastic Differential Equations: An Introduction with Applications",
+     "university": "University of Chicago",
+     "course": "STAT 385 Brownian Motion and Stochastic Calculus (Fall 2016; Department of Statistics, cross-listed as MATH 385; recommended reading)",
+     "url": "http://galton.uchicago.edu/~lalley/Courses/385/index.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Mörters & Peres",
+     "title": "Brownian Motion",
+     "edition": "1st, 2010 (Cambridge Series in Statistical and Probabilistic Mathematics)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader with measure-theoretic probability who wants the path properties of Brownian motion itself, with exercises and a closing chapter on stochastic integration; it is not a full course in stochastic calculus or SDEs.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "MATH/STAT 385 Brownian Motion and Stochastic Calculus (Spring 2010; no required text, the recommended book)",
+       "url": "http://www.math.uchicago.edu/~lawler/m385s10.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "homological-algebra",
+   "uses": [
+    {
+     "author": "Hilton and Stammbach",
+     "title": "A Course in Homological Algebra",
+     "university": "Yale",
+     "course": "MATH 380 Modern Algebra I (Fall 2021; no required text, one of five books listed as useful)",
+     "url": "https://web.archive.org/web/20220120165301/https://gauss.math.yale.edu/~il282/MATH380_F2021_info.pdf"
+    },
+    {
+     "author": "Weibel",
+     "title": "An Introduction to Homological Algebra",
+     "university": "Yale",
+     "course": "MATH 380 Modern Algebra (Fall 2007; department Recent Textbooks list, which gives course numbers only)",
+     "url": "https://web.archive.org/web/20200812181944/https://math.yale.edu/undergrad-programs/recent-textbooks"
+    }
+   ],
+   "new_books": []
+  }
+ ]
+}

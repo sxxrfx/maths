@@ -1,0 +1,737 @@
+[
+ {
+  "id": "proofs",
+  "title": "Proofs & Logic",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Velleman",
+    "title": "How to Prove It: A Structured Approach"
+   },
+   {
+    "author": "Allenby",
+    "title": "Numbers and Proofs"
+   },
+   {
+    "author": "Halmos",
+    "title": "Naive Set Theory"
+   },
+   {
+    "author": "Hammack",
+    "title": "Book of Proof"
+   },
+   {
+    "author": "Houston",
+    "title": "How to Think Like a Mathematician: A Companion to Undergraduate Mathematics"
+   },
+   {
+    "author": "Stewart & Tall",
+    "title": "The Foundations of Mathematics"
+   },
+   {
+    "author": "Lehman, Leighton & Meyer",
+    "title": "Mathematics for Computer Science"
+   }
+  ]
+ },
+ {
+  "id": "la",
+  "title": "Linear Algebra",
+  "already_cited": [
+   "Princeton",
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Axler",
+    "title": "Linear Algebra Done Right"
+   },
+   {
+    "author": "Friedberg, Insel & Spence",
+    "title": "Linear Algebra"
+   },
+   {
+    "author": "Curtis",
+    "title": "Linear Algebra: An Introductory Approach"
+   },
+   {
+    "author": "Hoffman & Kunze",
+    "title": "Linear Algebra"
+   },
+   {
+    "author": "Strang",
+    "title": "Introduction to Linear Algebra"
+   },
+   {
+    "author": "Halmos",
+    "title": "Finite-Dimensional Vector Spaces"
+   },
+   {
+    "author": "Treil",
+    "title": "Linear Algebra Done Wrong"
+   }
+  ]
+ },
+ {
+  "id": "calc",
+  "title": "Calculus",
+  "already_cited": [
+   "Princeton",
+   "University of Chicago"
+  ],
+  "books": [
+   {
+    "author": "Spivak",
+    "title": "Calculus"
+   },
+   {
+    "author": "Rudin",
+    "title": "Principles of Mathematical Analysis"
+   },
+   {
+    "author": "Apostol",
+    "title": "Calculus, Volume 1: One-Variable Calculus, with an Introduction to Linear Algebra"
+   },
+   {
+    "author": "Burkill",
+    "title": "A First Course in Mathematical Analysis"
+   },
+   {
+    "author": "Zorich",
+    "title": "Mathematical Analysis I"
+   },
+   {
+    "author": "Alcock",
+    "title": "How to Think About Analysis"
+   },
+   {
+    "author": "Ross",
+    "title": "Elementary Analysis: The Theory of Calculus"
+   }
+  ]
+ },
+ {
+  "id": "groups",
+  "title": "Group Theory",
+  "already_cited": [
+   "Princeton",
+   "University of Chicago",
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Judson",
+    "title": "Abstract Algebra: Theory and Applications"
+   },
+   {
+    "author": "Dummit & Foote",
+    "title": "Abstract Algebra"
+   },
+   {
+    "author": "Artin",
+    "title": "Algebra"
+   },
+   {
+    "author": "Fraleigh",
+    "title": "A First Course in Abstract Algebra"
+   },
+   {
+    "author": "Armstrong",
+    "title": "Groups and Symmetry"
+   },
+   {
+    "author": "Carter",
+    "title": "Visual Group Theory"
+   },
+   {
+    "author": "Herstein",
+    "title": "Topics in Algebra"
+   }
+  ]
+ },
+ {
+  "id": "real-analysis",
+  "title": "Real Analysis",
+  "already_cited": [
+   "Princeton"
+  ],
+  "books": [
+   {
+    "author": "Abbott",
+    "title": "Understanding Analysis"
+   },
+   {
+    "author": "Rudin",
+    "title": "Principles of Mathematical Analysis"
+   },
+   {
+    "author": "Lebl",
+    "title": "Basic Analysis I: Introduction to Real Analysis, Volume 1"
+   },
+   {
+    "author": "Thomson, Bruckner & Bruckner",
+    "title": "Elementary Real Analysis"
+   },
+   {
+    "author": "Spivak",
+    "title": "Calculus"
+   },
+   {
+    "author": "Zorich",
+    "title": "Mathematical Analysis I"
+   },
+   {
+    "author": "Ross",
+    "title": "Elementary Analysis: The Theory of Calculus"
+   }
+  ]
+ },
+ {
+  "id": "rings",
+  "title": "Rings and Modules",
+  "already_cited": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Dummit & Foote",
+    "title": "Abstract Algebra (chapters 7 to 12)"
+   },
+   {
+    "author": "Artin, M.",
+    "title": "Algebra"
+   },
+   {
+    "author": "Hartley & Hawkes",
+    "title": "Rings, Modules and Linear Algebra"
+   },
+   {
+    "author": "Keating",
+    "title": "A First Course in Module Theory"
+   },
+   {
+    "author": "Fraleigh",
+    "title": "A First Course in Abstract Algebra"
+   },
+   {
+    "author": "Herstein",
+    "title": "Topics in Algebra"
+   }
+  ]
+ },
+ {
+  "id": "multivariable",
+  "title": "Multivariable Calculus",
+  "already_cited": [
+   "Princeton"
+  ],
+  "books": [
+   {
+    "author": "Hubbard & Hubbard",
+    "title": "Vector Calculus, Linear Algebra, and Differential Forms: A Unified Approach"
+   },
+   {
+    "author": "Marsden & Tromba",
+    "title": "Vector Calculus"
+   },
+   {
+    "author": "Jordan & Smith",
+    "title": "Mathematical Techniques: An Introduction for the Engineering, Physical, and Mathematical Sciences"
+   },
+   {
+    "author": "Munkres",
+    "title": "Analysis on Manifolds"
+   },
+   {
+    "author": "Spivak",
+    "title": "Calculus on Manifolds"
+   },
+   {
+    "author": "Gunning",
+    "title": "An Introduction to Analysis"
+   },
+   {
+    "author": "Zorich",
+    "title": "Mathematical Analysis II"
+   }
+  ]
+ },
+ {
+  "id": "ode",
+  "title": "Differential Equations",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Tenenbaum & Pollard",
+    "title": "Ordinary Differential Equations"
+   },
+   {
+    "author": "Strogatz",
+    "title": "Nonlinear Dynamics and Chaos"
+   },
+   {
+    "author": "Boyce & DiPrima",
+    "title": "Elementary Differential Equations and Boundary Value Problems"
+   },
+   {
+    "author": "Edwards & Penney",
+    "title": "Elementary Differential Equations with Boundary Value Problems"
+   },
+   {
+    "author": "Robinson",
+    "title": "An Introduction to Ordinary Differential Equations"
+   },
+   {
+    "author": "Hirsch, Smale & Devaney",
+    "title": "Differential Equations, Dynamical Systems, and an Introduction to Chaos"
+   },
+   {
+    "author": "Collins",
+    "title": "Differential and Integral Equations"
+   }
+  ]
+ },
+ {
+  "id": "number-theory",
+  "title": "Number Theory",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Niven, Zuckerman & Montgomery",
+    "title": "An Introduction to the Theory of Numbers"
+   },
+   {
+    "author": "Davenport",
+    "title": "The Higher Arithmetic"
+   },
+   {
+    "author": "Hardy & Wright",
+    "title": "An Introduction to the Theory of Numbers"
+   },
+   {
+    "author": "Ireland & Rosen",
+    "title": "A Classical Introduction to Modern Number Theory"
+   },
+   {
+    "author": "Burton",
+    "title": "Elementary Number Theory"
+   },
+   {
+    "author": "Baker",
+    "title": "A Concise Introduction to the Theory of Numbers"
+   },
+   {
+    "author": "Stein",
+    "title": "Elementary Number Theory: Primes, Congruences, and Secrets"
+   }
+  ]
+ },
+ {
+  "id": "combinatorics",
+  "title": "Combinatorics",
+  "already_cited": [
+   "University of Chicago"
+  ],
+  "books": [
+   {
+    "author": "Brualdi",
+    "title": "Introductory Combinatorics"
+   },
+   {
+    "author": "West",
+    "title": "Introduction to Graph Theory"
+   },
+   {
+    "author": "Bollobás",
+    "title": "Modern Graph Theory"
+   },
+   {
+    "author": "Bóna",
+    "title": "A Walk Through Combinatorics: An Introduction to Enumeration and Graph Theory"
+   },
+   {
+    "author": "van Lint & Wilson",
+    "title": "A Course in Combinatorics"
+   },
+   {
+    "author": "Stanley",
+    "title": "Algebraic Combinatorics: Walks, Trees, Tableaux, and More"
+   },
+   {
+    "author": "Matoušek & Nešetřil",
+    "title": "Invitation to Discrete Mathematics"
+   }
+  ]
+ },
+ {
+  "id": "complex-analysis",
+  "title": "Complex Analysis",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Ahlfors",
+    "title": "Complex Analysis"
+   },
+   {
+    "author": "Stein & Shakarchi",
+    "title": "Complex Analysis (Princeton Lectures in Analysis II)"
+   },
+   {
+    "author": "Gamelin",
+    "title": "Complex Analysis"
+   },
+   {
+    "author": "Priestley",
+    "title": "Introduction to Complex Analysis"
+   },
+   {
+    "author": "Brown & Churchill",
+    "title": "Complex Variables and Applications"
+   },
+   {
+    "author": "Needham",
+    "title": "Visual Complex Analysis"
+   }
+  ]
+ },
+ {
+  "id": "measure",
+  "title": "Measure and Integration",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Axler",
+    "title": "Measure, Integration & Real Analysis"
+   },
+   {
+    "author": "Royden & Fitzpatrick",
+    "title": "Real Analysis"
+   },
+   {
+    "author": "Stein & Shakarchi",
+    "title": "Real Analysis: Measure Theory, Integration, and Hilbert Spaces (Princeton Lectures in Analysis III)"
+   },
+   {
+    "author": "Rudin",
+    "title": "Real and Complex Analysis"
+   },
+   {
+    "author": "Williams",
+    "title": "Probability with Martingales"
+   },
+   {
+    "author": "Capinski & Kopp",
+    "title": "Measure, Integral and Probability"
+   },
+   {
+    "author": "Bartle",
+    "title": "The Elements of Integration and Lebesgue Measure"
+   }
+  ]
+ },
+ {
+  "id": "topology",
+  "title": "Topology",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Munkres",
+    "title": "Topology"
+   },
+   {
+    "author": "Sutherland",
+    "title": "Introduction to Metric and Topological Spaces"
+   },
+   {
+    "author": "Armstrong",
+    "title": "Basic Topology"
+   },
+   {
+    "author": "Hatcher",
+    "title": "Algebraic Topology (Chapter 1: the fundamental group and covering spaces)"
+   },
+   {
+    "author": "Mendelson",
+    "title": "Introduction to Topology"
+   },
+   {
+    "author": "Jänich",
+    "title": "Topology"
+   },
+   {
+    "author": "Lee",
+    "title": "Introduction to Topological Manifolds"
+   }
+  ]
+ },
+ {
+  "id": "galois",
+  "title": "Fields and Galois Theory",
+  "already_cited": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Dummit & Foote",
+    "title": "Abstract Algebra (chapters 13 and 14)"
+   },
+   {
+    "author": "Stewart",
+    "title": "Galois Theory"
+   },
+   {
+    "author": "Artin, M.",
+    "title": "Algebra (chapters on fields and Galois theory)"
+   },
+   {
+    "author": "Artin, E.",
+    "title": "Galois Theory"
+   },
+   {
+    "author": "Garling",
+    "title": "A Course in Galois Theory"
+   },
+   {
+    "author": "Milne",
+    "title": "Fields and Galois Theory"
+   },
+   {
+    "author": "Rotman",
+    "title": "Galois Theory"
+   }
+  ]
+ },
+ {
+  "id": "probability",
+  "title": "Probability",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Grimmett & Stirzaker",
+    "title": "Probability and Random Processes"
+   },
+   {
+    "author": "Blitzstein & Hwang",
+    "title": "Introduction to Probability"
+   },
+   {
+    "author": "Ross",
+    "title": "A First Course in Probability"
+   },
+   {
+    "author": "Grimmett & Welsh",
+    "title": "Probability: An Introduction"
+   },
+   {
+    "author": "Durrett",
+    "title": "Probability: Theory and Examples"
+   },
+   {
+    "author": "Grinstead & Snell",
+    "title": "Introduction to Probability"
+   },
+   {
+    "author": "Grimmett & Stirzaker",
+    "title": "One Thousand Exercises in Probability"
+   }
+  ]
+ },
+ {
+  "id": "curves-surfaces",
+  "title": "Curves and Surfaces",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "do Carmo",
+    "title": "Differential Geometry of Curves and Surfaces"
+   },
+   {
+    "author": "Kühnel",
+    "title": "Differential Geometry: Curves - Surfaces - Manifolds"
+   },
+   {
+    "author": "Pressley",
+    "title": "Elementary Differential Geometry"
+   },
+   {
+    "author": "O'Neill",
+    "title": "Elementary Differential Geometry"
+   },
+   {
+    "author": "Millman & Parker",
+    "title": "Elements of Differential Geometry"
+   },
+   {
+    "author": "Montiel & Ros",
+    "title": "Curves and Surfaces"
+   }
+  ]
+ },
+ {
+  "id": "differential-topology",
+  "title": "Differential Topology",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Guillemin & Pollack",
+    "title": "Differential Topology"
+   },
+   {
+    "author": "Milnor",
+    "title": "Topology from the Differentiable Viewpoint"
+   },
+   {
+    "author": "Hirsch",
+    "title": "Differential Topology"
+   },
+   {
+    "author": "Lee",
+    "title": "Introduction to Smooth Manifolds"
+   },
+   {
+    "author": "Barden & Thomas",
+    "title": "An Introduction to Differential Manifolds"
+   },
+   {
+    "author": "Tu",
+    "title": "An Introduction to Manifolds"
+   }
+  ]
+ },
+ {
+  "id": "pde-fourier",
+  "title": "PDEs and Fourier Analysis",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Strauss",
+    "title": "Partial Differential Equations: An Introduction"
+   },
+   {
+    "author": "Stein & Shakarchi",
+    "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)"
+   },
+   {
+    "author": "Riley, Hobson & Bence",
+    "title": "Mathematical Methods for Physics and Engineering"
+   },
+   {
+    "author": "Borthwick",
+    "title": "Introduction to Partial Differential Equations"
+   },
+   {
+    "author": "Shearer & Levy",
+    "title": "Partial Differential Equations: An Introduction to Theory and Applications"
+   },
+   {
+    "author": "Salsa",
+    "title": "Partial Differential Equations in Action: From Modelling to Theory"
+   },
+   {
+    "author": "Evans",
+    "title": "Partial Differential Equations"
+   }
+  ]
+ },
+ {
+  "id": "logic",
+  "title": "Mathematical Logic",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Enderton",
+    "title": "A Mathematical Introduction to Logic"
+   },
+   {
+    "author": "Hamilton",
+    "title": "Logic for Mathematicians"
+   },
+   {
+    "author": "van Dalen",
+    "title": "Logic and Structure"
+   },
+   {
+    "author": "Cori & Lascar",
+    "title": "Mathematical Logic: A Course with Exercises (Parts I and II)"
+   },
+   {
+    "author": "Johnstone",
+    "title": "Notes on Logic and Set Theory"
+   },
+   {
+    "author": "Lindström",
+    "title": "Aspects of Incompleteness"
+   },
+   {
+    "author": "Leary & Kristiansen",
+    "title": "A Friendly Introduction to Mathematical Logic"
+   }
+  ]
+ },
+ {
+  "id": "number-fields",
+  "title": "Number Fields",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Marcus",
+    "title": "Number Fields"
+   },
+   {
+    "author": "Stewart & Tall",
+    "title": "Algebraic Number Theory and Fermat's Last Theorem"
+   },
+   {
+    "author": "Samuel",
+    "title": "Algebraic Theory of Numbers"
+   },
+   {
+    "author": "Milne",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Neukirch",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Esmonde & Murty",
+    "title": "Problems in Algebraic Number Theory"
+   }
+  ]
+ },
+ {
+  "id": "algebraic-curves",
+  "title": "Algebraic Geometry: Curves",
+  "already_cited": [],
+  "books": [
+   {
+    "author": "Fulton",
+    "title": "Algebraic Curves: An Introduction to Algebraic Geometry"
+   },
+   {
+    "author": "Reid",
+    "title": "Undergraduate Algebraic Geometry"
+   },
+   {
+    "author": "Kirwan",
+    "title": "Complex Algebraic Curves"
+   },
+   {
+    "author": "Gathmann",
+    "title": "Algebraic Geometry (class notes)"
+   },
+   {
+    "author": "Hartshorne",
+    "title": "Algebraic Geometry (chapters 1 and 4)"
+   },
+   {
+    "author": "Cox, Little & O'Shea",
+    "title": "Ideals, Varieties, and Algorithms"
+   },
+   {
+    "author": "Hulek",
+    "title": "Elementary Algebraic Geometry"
+   }
+  ]
+ }
+]

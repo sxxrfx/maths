@@ -1,0 +1,1083 @@
+{
+ "courses": [
+  {
+   "id": "rings",
+   "books": [
+    {
+     "author": "Dummit & Foote",
+     "title": "Abstract Algebra (chapters 7 to 12)",
+     "edition": "3rd, 2004",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits most learners: encyclopedic, with a huge supply of exercises and worked examples, but long-winded.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Stanford",
+       "course": "Math 120 Groups and Rings (Vakil, Fall 2014)",
+       "url": "https://math.stanford.edu/~vakil/14-120/"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 113 Introduction to Abstract Algebra (Ribet, Fall 2013)",
+       "url": "https://math.berkeley.edu/~ribet/113/"
+      },
+      {
+       "university": "Yale",
+       "course": "Math 350 Introduction to Abstract Algebra (Auel, Fall 2017; syllabus now on the instructor's Dartmouth site)",
+       "url": "https://gauss.dartmouth.edu/~auel/courses/350f17/docs/syllabus.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Artin, M.",
+     "title": "Algebra",
+     "edition": "2nd, 2010",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits readers who like concrete examples and geometry woven into the algebra; terse in places and light on module theory drill.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.702 Algebra II (Spring 2011)",
+       "url": "https://ocw.mit.edu/courses/18-702-algebra-ii-spring-2011/pages/syllabus/"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 123 Algebra II: Rings and Fields (McMullen)",
+       "url": "https://people.math.harvard.edu/~ctm/math123/syl.html"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Groups, Rings and Modules (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A3 Rings and Modules (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202024-25.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-2003-00L Algebra I (Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203291&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Hartley & Hawkes",
+     "title": "Rings, Modules and Linear Algebra",
+     "edition": "1970",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A concise text covering exactly rings, modules over a Euclidean domain and their use in linear algebra; out of print.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Groups, Rings and Modules (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A3 Rings and Modules (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Keating",
+     "title": "A First Course in Module Theory",
+     "edition": "1998",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a first meeting with modules: slow and explicit, but narrow in scope and out of print.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part A A3 Rings and Modules (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Fraleigh",
+     "title": "A First Course in Abstract Algebra",
+     "edition": "7th, 2003",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits learners who want a slower, more elementary route through rings and fields; it barely touches modules.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Groups, Rings and Modules (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Herstein",
+     "title": "Topics in Algebra",
+     "edition": "2nd, 1975",
+     "level": "demanding",
+     "role": "problems",
+     "why": "Best used for its hard, well-chosen problems on rings and fields; the exposition is compact.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Groups, Rings and Modules (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "Rings and modules (Richard E. Borcherds)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj52XDLrmvrFDgwcf6XOm2TEE",
+     "kind": "video"
+    }
+   ],
+   "notes": "No Princeton or Chicago page naming a text for the ring theory course was found; several attributions are to first-algebra courses (Stanford Math 120, Berkeley Math 113, Yale Math 350) that cover groups as well as rings, and some pages date from 2011 to 2017."
+  },
+  {
+   "id": "galois",
+   "books": [
+    {
+     "author": "Dummit & Foote",
+     "title": "Abstract Algebra (chapters 13 and 14)",
+     "edition": "3rd, 2004",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits learners continuing from the same book: thorough, with many computed examples of Galois groups.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Stanford",
+       "course": "Math 121 Galois Theory (Conrad)",
+       "url": "http://virtualmath1.stanford.edu/~conrad/121Page/syllabus.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Stewart",
+     "title": "Galois Theory",
+     "edition": "5th, 2022 (departments cite the 2nd to 4th editions)",
+     "level": "gentle",
+     "role": "main",
+     "why": "Suits self-study: historically motivated and readable, starting over the complex numbers before the general theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Galois Theory (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part B B3.1 Galois Theory (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-2004-00L Algebra II (Spring 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198143&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 114 Second Course in Abstract Algebra (Borcherds, Spring 2003)",
+       "url": "https://math.berkeley.edu/~reb/courses/114/index.html"
+      },
+      {
+       "university": "Yale",
+       "course": "Math 370 Fields and Galois Theory (Auel, Spring 2018; page now on the instructor's Dartmouth site)",
+       "url": "https://math.dartmouth.edu/~auel/courses/370s18/syllabus.html"
+      }
+     ]
+    },
+    {
+     "author": "Artin, M.",
+     "title": "Algebra (chapters on fields and Galois theory)",
+     "edition": "2nd, 2010",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits readers already using Artin for rings; a short, example-led treatment of fields and Galois theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.702 Algebra II (Spring 2011)",
+       "url": "https://ocw.mit.edu/courses/18-702-algebra-ii-spring-2011/pages/syllabus/"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 123 Algebra II: Rings and Fields (McMullen)",
+       "url": "https://people.math.harvard.edu/~ctm/math123/syl.html"
+      }
+     ]
+    },
+    {
+     "author": "Artin, E.",
+     "title": "Galois Theory",
+     "edition": "Dover reprint, 1998",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "A very short classic that derives the theory from linear algebra; elegant but with few examples or exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Galois Theory (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 114 Second Course in Abstract Algebra (Serganova)",
+       "url": "https://math.berkeley.edu/~serganov/114"
+      }
+     ]
+    },
+    {
+     "author": "Garling",
+     "title": "A Course in Galois Theory",
+     "edition": "1986",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A compact lecture-style text with good exercises, close to how British and Swiss courses teach the subject.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part B B3.1 Galois Theory (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-2004-00L Algebra II (Spring 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198143&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Milne",
+     "title": "Fields and Galois Theory",
+     "edition": "v4.60 or later (free course notes)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits readers who want a free, precise and efficient text with exercises and solutions; moves quickly.",
+     "free_url": "https://www.jmilne.org/math/CourseNotes/ft.html",
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "Math 370 Fields and Galois Theory (Auel, Spring 2019; page now on the instructor's Dartmouth site)",
+       "url": "https://math.dartmouth.edu/~auel/courses/370s19/syllabus.html"
+      }
+     ]
+    },
+    {
+     "author": "Rotman",
+     "title": "Galois Theory",
+     "edition": "2nd, 1998",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A short, self-contained book that reviews the needed group and ring theory before proving the main theorems.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part B B3.1 Galois Theory (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "Galois theory (Richard E. Borcherds, from Berkeley Math 250A)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj53Zxu3iRGMYL_89GDMvdkgt",
+     "kind": "video"
+    }
+   ],
+   "notes": "No Princeton or Chicago source was found; the Yale Math 370 pages are the instructor's archived copies hosted at Dartmouth, and the Berkeley Math 114 pages are older offerings."
+  },
+  {
+   "id": "number-theory",
+   "books": [
+    {
+     "author": "Niven, Zuckerman & Montgomery",
+     "title": "An Introduction to the Theory of Numbers",
+     "edition": "5th, 1991",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits learners who want one comprehensive elementary text with many graded exercises; dense and expensive.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.781 Theory of Numbers (Spring 2012, recommended text)",
+       "url": "https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/pages/syllabus/"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 115 Introduction to Number Theory (Vojta, required text)",
+       "url": "https://math.berkeley.edu/~vojta/115.html"
+      }
+     ]
+    },
+    {
+     "author": "Davenport",
+     "title": "The Higher Arithmetic",
+     "edition": "8th, 2008",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a first reading: short, beautifully written prose on congruences, quadratic residues and forms, with few exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.781 Theory of Numbers (Spring 2012, recommended text)",
+       "url": "https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/pages/syllabus/"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Number Theory (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A short option Number Theory (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202024-25.pdf"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 124 Number Theory (Fall 2003, textbook)",
+       "url": "https://abel.math.harvard.edu/archive/124_fall_03/index.html"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 124 Number Theory (Mazur, Fall 2012)",
+       "url": "https://legacy-www.math.harvard.edu/archive/math124_2012/Syllabus.Course.Description.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Hardy & Wright",
+     "title": "An Introduction to the Theory of Numbers",
+     "edition": "6th, 2008",
+     "level": "standard",
+     "role": "reference",
+     "why": "A classic to dip into for breadth and depth across elementary and analytic topics; it has no exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.781 Theory of Numbers (Spring 2012, recommended text)",
+       "url": "https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/pages/syllabus/"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Number Theory (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A short option Number Theory (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202024-25.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3111-72L Number Theory I (Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=202702&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Ireland & Rosen",
+     "title": "A Classical Introduction to Modern Number Theory",
+     "edition": "2nd, 1990",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits readers who know abstract algebra and want to reach reciprocity laws, Gauss sums and the start of algebraic number theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.781 Theory of Numbers (Spring 2012, recommended text)",
+       "url": "https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/pages/syllabus/"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 124 Number Theory (Mazur, Fall 2012)",
+       "url": "https://legacy-www.math.harvard.edu/archive/math124_2012/Syllabus.Course.Description.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3111-72L Number Theory I (Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=202702&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Burton",
+     "title": "Elementary Number Theory",
+     "edition": "7th, 2010",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits beginners with little proof experience: slow, with historical notes and routine exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.781 Theory of Numbers (Spring 2012, recommended text)",
+       "url": "https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Baker",
+     "title": "A Concise Introduction to the Theory of Numbers",
+     "edition": "1984",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "A very brief survey matching the Cambridge course; efficient for revision but too terse to learn from alone.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Number Theory (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Stein",
+     "title": "Elementary Number Theory: Primes, Congruences, and Secrets",
+     "edition": "2009",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits learners who like computing: a free text with a computational slant, ending with elliptic curves.",
+     "free_url": "https://wstein.org/ent/",
+     "used_at": []
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.781 Theory of Numbers (Spring 2012) lecture notes",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/",
+     "kind": "notes"
+    },
+    {
+     "title": "Introduction to number theory (Berkeley Math 115, Richard E. Borcherds)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj53L8sMbzIhhXSAOpuZ1Fov8",
+     "kind": "video"
+    },
+    {
+     "title": "Theory of numbers (Richard E. Borcherds)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj52Qf7lc3HHvHRdIysxEcj1H",
+     "kind": "video"
+    }
+   ],
+   "notes": "MIT lists its books as recommended only (the course follows lecture notes), the ETH course is a more advanced third-year course, and no Princeton, Stanford, Chicago or Yale textbook page was found."
+  },
+  {
+   "id": "number-fields",
+   "books": [
+    {
+     "author": "Marcus",
+     "title": "Number Fields",
+     "edition": "2nd, 2018",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits self-study: develops the theory largely through a large stock of exercises, with concrete number fields throughout.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Number Fields (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part B B3.4 Algebraic Number Theory (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "Stanford",
+       "course": "Math 154 Algebraic Number Theory (Conrad)",
+       "url": "http://virtualmath1.stanford.edu/~conrad/154Page/syllabus.pdf"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 129 Number Fields (Spring 2008, recommended reading)",
+       "url": "https://legacy-www.math.harvard.edu/archive/129_spring_08/index.html"
+      }
+     ]
+    },
+    {
+     "author": "Stewart & Tall",
+     "title": "Algebraic Number Theory and Fermat's Last Theorem",
+     "edition": "4th, 2015 (departments cite the 3rd, 2002)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a first course: gentle, computation-friendly and centred on quadratic fields and class groups.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Number Fields (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part B B3.4 Algebraic Number Theory (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 129 Number Fields (Spring 2008, recommended reading)",
+       "url": "https://legacy-www.math.harvard.edu/archive/129_spring_08/index.html"
+      }
+     ]
+    },
+    {
+     "author": "Samuel",
+     "title": "Algebraic Theory of Numbers",
+     "edition": "Dover reprint, 2008",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A short, clean algebraic development of Dedekind domains, class groups and units; few worked examples.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Stanford",
+       "course": "Math 154 Algebraic Number Theory (Conrad)",
+       "url": "http://virtualmath1.stanford.edu/~conrad/154Page/syllabus.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Milne",
+     "title": "Algebraic Number Theory",
+     "edition": "free course notes, current version on the author's site",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits readers with solid Galois theory who want a free, rigorous text that goes on to local fields.",
+     "free_url": "https://www.jmilne.org/math/CourseNotes/ant.html",
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.785 Number Theory I (Fall 2021, graduate, suggested text)",
+       "url": "https://ocw.mit.edu/courses/18-785-number-theory-i-fall-2021/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Neukirch",
+     "title": "Algebraic Number Theory",
+     "edition": "1999",
+     "level": "demanding",
+     "role": "reference",
+     "why": "The standard graduate reference: deep and elegant, but far beyond a first undergraduate course.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.785 Number Theory I (Fall 2021, graduate, suggested text)",
+       "url": "https://ocw.mit.edu/courses/18-785-number-theory-i-fall-2021/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Esmonde & Murty",
+     "title": "Problems in Algebraic Number Theory",
+     "edition": "2nd, 2005",
+     "level": "standard",
+     "role": "problems",
+     "why": "A problem book with full solutions, useful alongside any of the main texts.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Number Fields (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.785 Number Theory I (Fall 2021) lecture notes by Andrew Sutherland",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-785-number-theory-i-fall-2021/pages/lecture-notes/",
+     "kind": "notes"
+    }
+   ],
+   "notes": "The MIT attribution is to a graduate course (18.785) and the Harvard Math 129 page is from 2008, where the course mainly followed Cassels' Local Fields; Cambridge lists the 1977 edition of Marcus."
+  },
+  {
+   "id": "algebraic-curves",
+   "books": [
+    {
+     "author": "Fulton",
+     "title": "Algebraic Curves: An Introduction to Algebraic Geometry",
+     "edition": "2008 edition (first published 1969)",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits learners with commutative algebra to hand: a purely algebraic route to intersection numbers, Bezout and Riemann-Roch through exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part B B3.3 Algebraic Curves (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "MIT",
+       "course": "18.782 Introduction to Arithmetic Geometry (Fall 2013, reference)",
+       "url": "https://ocw.mit.edu/courses/18-782-introduction-to-arithmetic-geometry-fall-2013/pages/syllabus/"
+      },
+      {
+       "university": "MIT",
+       "course": "18.721 Introduction to Algebraic Geometry (Fall 2021, recommended reference)",
+       "url": "https://math.mit.edu/classes/18.721/Fall2021/syllabus.html"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 137 Algebraic Geometry (Bullery, Spring 2020)",
+       "url": "https://people.math.harvard.edu/~bullery/math137"
+      }
+     ]
+    },
+    {
+     "author": "Reid",
+     "title": "Undergraduate Algebraic Geometry",
+     "edition": "1988",
+     "level": "gentle",
+     "role": "main",
+     "why": "Suits a first look at the subject: short, informal and example-driven, covering conics, cubics and basic varieties.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Algebraic Geometry (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 143 Elementary Algebraic Geometry (Tonkonog, Fall 2018)",
+       "url": "https://math.berkeley.edu/~tonkonog/2018_Math_143.html"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3146-12L Algebraic Geometry (Spring 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=199179&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 137 Algebraic Geometry (Bullery, Spring 2020)",
+       "url": "https://people.math.harvard.edu/~bullery/math137"
+      }
+     ]
+    },
+    {
+     "author": "Kirwan",
+     "title": "Complex Algebraic Curves",
+     "edition": "1992",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits readers who prefer the complex-analytic view: curves as Riemann surfaces, with topology and differentials.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Algebraic Geometry (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part B B3.3 Algebraic Curves (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Gathmann",
+     "title": "Algebraic Geometry (class notes)",
+     "edition": "2021 version",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Free, carefully written notes on varieties and a first look at schemes; more general than a curves-only course.",
+     "free_url": "https://agag-gathmann.math.rptu.de/class/alggeom-2021/alggeom-2021.pdf",
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-3146-12L Algebraic Geometry (Spring 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=199179&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 143 Elementary Algebraic Geometry (Tonkonog, Fall 2018)",
+       "url": "https://math.berkeley.edu/~tonkonog/2018_Math_143.html"
+      }
+     ]
+    },
+    {
+     "author": "Cox, Little & O'Shea",
+     "title": "Ideals, Varieties, and Algorithms",
+     "edition": "3rd, 2007",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits learners who want a computational entry through Groebner bases with minimal prerequisites; says little about curves specifically.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 143 Elementary Algebraic Geometry (Sturmfels, Fall 2015)",
+       "url": "https://math.berkeley.edu/~bernd/math143.html"
+      }
+     ]
+    },
+    {
+     "author": "Hulek",
+     "title": "Elementary Algebraic Geometry",
+     "edition": "2003",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A compact undergraduate text on varieties and curves, including Riemann-Roch for curves.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Algebraic Geometry (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Hartshorne",
+     "title": "Algebraic Geometry (chapters 1 and 4)",
+     "edition": "1977",
+     "level": "demanding",
+     "role": "reference",
+     "why": "The standard graduate reference; chapter 4 on curves is rewarding but assumes much more machinery.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Algebraic Geometry (Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3146-12L Algebraic Geometry (Spring 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=199179&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "Algebraic geometry I: Varieties (Richard E. Borcherds)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj53j51FG6wCbQKjBgpjKa5PX",
+     "kind": "video"
+    },
+    {
+     "title": "Notes for 18.721 Algebraic Geometry by Michael Artin",
+     "provider": "MIT Department of Mathematics",
+     "url": "https://math.mit.edu/classes/18.721/notes/",
+     "kind": "notes"
+    },
+    {
+     "title": "18.782 Introduction to Arithmetic Geometry (Fall 2013) lecture notes",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-782-introduction-to-arithmetic-geometry-fall-2013/",
+     "kind": "notes"
+    }
+   ],
+   "notes": "Fulton's book is free from the author, but the University of Michigan link cited by the course pages did not resolve when checked, so free_url is left null; no Princeton, Stanford, Chicago or Yale source was found."
+  },
+  {
+   "id": "graduate-algebra",
+   "books": [
+    {
+     "author": "Dummit & Foote",
+     "title": "Abstract Algebra (parts III to VI)",
+     "edition": "3rd, 2004",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits readers who want graduate topics explained at undergraduate pace, with abundant exercises; less abstract than Lang.",
+     "free_url": null,
+     "used_at": []
+    },
+    {
+     "author": "Lang",
+     "title": "Algebra",
+     "edition": "Revised 3rd, 2002",
+     "level": "demanding",
+     "role": "main",
+     "why": "The standard graduate reference: comprehensive and categorical, but terse, with hard exercises and few examples.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 250A Groups, Rings, and Fields (Nadler, Fall 2018)",
+       "url": "https://math.berkeley.edu/~nadler/250afall2018"
+      },
+      {
+       "university": "Stanford",
+       "course": "Math 210A Algebra (Conrad, graduate)",
+       "url": "http://virtualmath1.stanford.edu/~conrad/210APage/syllabus.pdf"
+      },
+      {
+       "university": "Stanford",
+       "course": "Math 210B Algebra (Conrad, graduate)",
+       "url": "http://virtualmath1.stanford.edu/~conrad/210BPage/syllabus.pdf"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "Math 325 Graduate Algebra I (2012 syllabus)",
+       "url": "https://math.uchicago.edu/~chonoles/expository-notes/courses/2012/325/syllabus.pdf"
+      },
+      {
+       "university": "Yale",
+       "course": "Graduate algebra qualifying exam syllabus (covers MATH 3400, 3500, 3700, 3800/5000)",
+       "url": "https://math.yale.edu/graduates/qualifying-exams/syllabus-for-the-algebra-exam"
+      }
+     ]
+    },
+    {
+     "author": "Vinberg",
+     "title": "A Course in Algebra",
+     "edition": "2003",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits readers who like geometric and linear-algebraic motivation; friendlier than Lang but covers less commutative algebra.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "Graduate algebra qualifying exam syllabus (covers MATH 3400, 3500, 3700, 3800/5000)",
+       "url": "https://math.yale.edu/graduates/qualifying-exams/syllabus-for-the-algebra-exam"
+      }
+     ]
+    },
+    {
+     "author": "Aluffi",
+     "title": "Algebra: Chapter 0",
+     "edition": "2009",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits self-study: introduces categories from the start in a conversational style, with good exercises.",
+     "free_url": null,
+     "used_at": []
+    },
+    {
+     "author": "Hungerford",
+     "title": "Algebra",
+     "edition": "1974",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A traditional, systematic graduate text that is easier to read than Lang but dry.",
+     "free_url": null,
+     "used_at": []
+    },
+    {
+     "author": "Knapp",
+     "title": "Basic Algebra and Advanced Algebra",
+     "edition": "Digital 2nd, 2016",
+     "level": "standard",
+     "role": "reference",
+     "why": "A free two-volume set with full proofs, useful as a detailed reference alongside a main text.",
+     "free_url": "https://www.math.stonybrook.edu/~aknapp/download.html",
+     "used_at": []
+    }
+   ],
+   "lectures": [
+    {
+     "title": "Group theory (Richard E. Borcherds, first third of Berkeley Math 250A)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj51pjBvvCPipgAT3SYpIiIsJ",
+     "kind": "video"
+    },
+    {
+     "title": "Rings and modules (Richard E. Borcherds)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj52XDLrmvrFDgwcf6XOm2TEE",
+     "kind": "video"
+    },
+    {
+     "title": "Galois theory (Richard E. Borcherds, from Berkeley Math 250A)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj53Zxu3iRGMYL_89GDMvdkgt",
+     "kind": "video"
+    }
+   ],
+   "notes": "Sources were thin: only four departments run a comparable first-year sequence with a findable text, all naming Lang, and no fetched graduate course page named Dummit & Foote as its text; the Chicago syllabus is from 2012 and the Yale source is the qualifying exam syllabus."
+  },
+  {
+   "id": "commutative-algebra",
+   "books": [
+    {
+     "author": "Atiyah & Macdonald",
+     "title": "Introduction to Commutative Algebra",
+     "edition": "1969",
+     "level": "standard",
+     "role": "main",
+     "why": "The standard short text: lean proofs with much of the content in the exercises, so it rewards slow work.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.705 Commutative Algebra (Fall 2008)",
+       "url": "https://ocw.mit.edu/courses/18-705-commutative-algebra-fall-2008/pages/syllabus/"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part B B2.2 Commutative Algebra (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3132-00L Commutative Algebra (Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=202837&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 221 Commutative Algebra (Popa, Fall 2020)",
+       "url": "https://people.math.harvard.edu/~mpopa/221/index.html"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 250B Commutative Algebra (Borcherds)",
+       "url": "https://math.berkeley.edu/~reb/courses/250B/index.html"
+      }
+     ]
+    },
+    {
+     "author": "Reid",
+     "title": "Undergraduate Commutative Algebra",
+     "edition": "1995",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a first pass: informal, with geometric motivation for each algebraic idea; covers less than Atiyah & Macdonald.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.705 Commutative Algebra (Fall 2008)",
+       "url": "https://ocw.mit.edu/courses/18-705-commutative-algebra-fall-2008/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Eisenbud",
+     "title": "Commutative Algebra with a View Toward Algebraic Geometry",
+     "edition": "1995",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits readers heading to algebraic geometry: discursive and very complete, but long.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.705 Commutative Algebra (Fall 2008)",
+       "url": "https://ocw.mit.edu/courses/18-705-commutative-algebra-fall-2008/pages/syllabus/"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part B B2.2 Commutative Algebra (Synopses 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3132-00L Commutative Algebra (Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=202837&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 221 Commutative Algebra (Popa, Fall 2020)",
+       "url": "https://people.math.harvard.edu/~mpopa/221/index.html"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 250B Commutative Algebra (Borcherds)",
+       "url": "https://math.berkeley.edu/~reb/courses/250B/index.html"
+      }
+     ]
+    },
+    {
+     "author": "Matsumura",
+     "title": "Commutative Ring Theory",
+     "edition": "1989",
+     "level": "demanding",
+     "role": "reference",
+     "why": "The reference for the deeper theory (dimension, depth, regular rings) after a first course.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-3132-00L Commutative Algebra (Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=202837&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 221 Commutative Algebra (Popa, Fall 2020)",
+       "url": "https://people.math.harvard.edu/~mpopa/221/index.html"
+      }
+     ]
+    },
+    {
+     "author": "Gathmann",
+     "title": "Commutative Algebra (class notes)",
+     "edition": "2013/14 version",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Free, clear notes covering the Atiyah & Macdonald syllabus with more explanation and geometric pictures.",
+     "free_url": "https://agag-gathmann.math.rptu.de/class/commalg-2013/commalg-2013.pdf",
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-3132-00L Commutative Algebra (Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=202837&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Altman & Kleiman",
+     "title": "A Term of Commutative Algebra",
+     "edition": "2013",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A modern rewrite of the Atiyah & Macdonald material with fuller proofs and solutions to exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.785 Number Theory I (Fall 2021, suggested textbooks list)",
+       "url": "https://ocw.mit.edu/courses/18-785-number-theory-i-fall-2021/pages/syllabus/"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "Commutative algebra (Richard E. Borcherds, Berkeley Math 250B)",
+     "provider": "YouTube: Richard E Borcherds",
+     "url": "https://www.youtube.com/playlist?list=PL8yHsr3EFj53rSexSz7vsYt-3rpHPR3HB",
+     "kind": "video"
+    }
+   ],
+   "notes": "Berkeley names Atiyah & Macdonald only as background reading next to Eisenbud, Altman & Kleiman was seen only on an MIT number theory syllabus, and no Princeton, Stanford, Chicago, Yale or Cambridge source was found."
+  }
+ ]
+}

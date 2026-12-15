@@ -1,0 +1,22 @@
+# Your own store and study work stay on your Mac.
+/data/
+/progress.md
+/notes/
+/problem-sets/
+/tutor-state/
+
+# Book files: only the catalogue is shared.
+/resources/*
+!/resources/catalogue.json
+
+# Build output
+.build/
+/tools/bar/build/
+/tools/cli/target/
+.swiftpm/
+
+# Design scratch for the app (the icon source is kept)
+/tools/bar/design/*
+!/tools/bar/design/icon/
+
+.DS_Store

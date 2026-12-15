@@ -1,0 +1,1077 @@
+{
+ "courses": [
+  {
+   "id": "real-analysis",
+   "books": [
+    {
+     "author": "Abbott",
+     "title": "Understanding Analysis",
+     "edition": "2nd, 2015",
+     "level": "gentle",
+     "role": "main",
+     "why": "Suits a first meeting with proofs about limits and continuity: very readable and well motivated, but it stays on the real line and stops before metric spaces.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Stanford",
+       "course": "MATH 56 Proofs and Modern Mathematics",
+       "url": "http://virtualmath1.stanford.edu/~andras/syllabus_56.pdf"
+      },
+      {
+       "university": "MIT",
+       "course": "18.100P Real Analysis (MIT Libraries course guide, listed among selected textbooks)",
+       "url": "https://libguides.mit.edu/c.php?g=1308840&p=10322673"
+      }
+     ]
+    },
+    {
+     "author": "Rudin",
+     "title": "Principles of Mathematical Analysis",
+     "edition": "3rd, 1976",
+     "level": "demanding",
+     "role": "main",
+     "why": "Suits a learner who already writes proofs comfortably: terse and complete, with hard exercises, and it works in metric spaces from the start.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 215 Analysis in a Single Variable",
+       "url": "https://web.math.princeton.edu/~chang/215.html"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 112 Introductory Real Analysis",
+       "url": "https://people.math.harvard.edu/~lurie/112notes/syllabus.pdf"
+      },
+      {
+       "university": "MIT",
+       "course": "18.100B Real Analysis, Spring 2025 (listed as the other textbook)",
+       "url": "https://ocw.mit.edu/courses/18-100b-real-analysis-spring-2025/pages/syllabus/"
+      },
+      {
+       "university": "Stanford",
+       "course": "MATH 171 Fundamental Concepts of Analysis, Spring 2026 (secondary reference)",
+       "url": "https://hydrodynamical.github.io/files/math171_Spring2026_syllabus.pdf"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 104 Introduction to Analysis, Spring 2025 (additional book)",
+       "url": "https://math.berkeley.edu/~zding.m/Spring%202025%20Math%20104%20Introduction%20to%20Analysis.html"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Analysis II",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis II: Continuity and Differentiability",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Prelims%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Ross",
+     "title": "Elementary Analysis: The Theory of Calculus",
+     "edition": "2nd, 2013",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a learner who wants a slow, careful first course with many routine exercises; it covers less ground than Rudin.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 104 Introduction to Analysis, Spring 2025",
+       "url": "https://math.berkeley.edu/~zding.m/Spring%202025%20Math%20104%20Introduction%20to%20Analysis.html"
+      }
+     ]
+    },
+    {
+     "author": "Lebl",
+     "title": "Basic Analysis I: Introduction to Real Analysis, Volume 1",
+     "edition": "2018 (updated online)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A free, plainly written first analysis text that suits self-study alongside the MIT 18.100A lectures; its exercises are easier than Rudin's.",
+     "free_url": "https://jirka.org/ra/",
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.100A Real Analysis, Fall 2020",
+       "url": "https://ocw.mit.edu/courses/18-100a-real-analysis-fall-2020/pages/syllabus/"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 104 Introduction to Analysis, Spring 2025 (additional book)",
+       "url": "https://math.berkeley.edu/~zding.m/Spring%202025%20Math%20104%20Introduction%20to%20Analysis.html"
+      }
+     ]
+    },
+    {
+     "author": "Thomson, Bruckner & Bruckner",
+     "title": "Elementary Real Analysis",
+     "edition": "2nd, 2008",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A long, free textbook with full explanations and many exercises that sits between Abbott and Rudin in difficulty.",
+     "free_url": "https://classicalrealanalysis.info/com/Elementary-Real-Analysis.php",
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.100B Real Analysis, Spring 2025 (main textbook)",
+       "url": "https://ocw.mit.edu/courses/18-100b-real-analysis-spring-2025/pages/syllabus/"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis I: Sequences and Series",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Prelims%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Spivak",
+     "title": "Calculus",
+     "edition": "3rd, 1994 (4th, 2008)",
+     "level": "standard",
+     "role": "problems",
+     "why": "Suits a learner coming straight from school calculus: it proves calculus rigorously and its problems are the main attraction, some of them very hard.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Analysis I",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis I and Analysis II",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Prelims%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Zorich",
+     "title": "Mathematical Analysis I",
+     "edition": "2nd English ed., 2015",
+     "level": "demanding",
+     "role": "reference",
+     "why": "A thorough European-style analysis course with many applications to physics; it suits a patient reader who wants more depth than a one-term text gives.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1261-07L Analysis I: One Variable",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193931&semkez=2025W&ansicht=ALLE&lang=en"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis II (further reading)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Prelims%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.100A Real Analysis, Fall 2020 (Casey Rodriguez)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-100a-real-analysis-fall-2020/video_galleries/video-lectures/",
+     "kind": "video"
+    },
+    {
+     "title": "18.100B Real Analysis, Spring 2025",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-100b-real-analysis-spring-2025/",
+     "kind": "video"
+    },
+    {
+     "title": "M2: Analysis I - Sequences and Series (lecture notes by Vicky Neale)",
+     "provider": "University of Oxford Mathematical Institute",
+     "url": "https://courses.maths.ox.ac.uk/course/view.php?id=5475",
+     "kind": "notes"
+    }
+   ],
+   "notes": "No Yale page could be fetched; a University of Chicago instructor's archived page for MATH 20500 Analysis in Rn III names Wade, An Introduction to Analysis (https://sites.google.com/bc.edu/dubi-kelmer/previous-teaching/math-20500), which is not in the list; the MIT entry for Abbott is a library guide for the course, not a syllabus."
+  },
+  {
+   "id": "multivariable",
+   "books": [
+    {
+     "author": "Hubbard & Hubbard",
+     "title": "Vector Calculus, Linear Algebra, and Differential Forms: A Unified Approach",
+     "edition": "5th, 2015",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits self-study well: it teaches linear algebra and multivariable calculus together with full proofs and reaches differential forms, but it is very long.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Harvard",
+       "course": "Math 23b Theoretical Linear Algebra and Multivariable Calculus II (Fall 2001 archive)",
+       "url": "https://abel.math.harvard.edu/archive/23a_fall_01/23bsyllabus.html"
+      }
+     ]
+    },
+    {
+     "author": "Marsden & Tromba",
+     "title": "Vector Calculus",
+     "edition": "6th, 2012",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a learner who wants computational fluency with grad, div, curl and the integral theorems before a proof-based treatment.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Vector Calculus",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Jordan & Smith",
+     "title": "Mathematical Techniques: An Introduction for the Engineering, Physical, and Mathematical Sciences",
+     "edition": "4th, 2008",
+     "level": "gentle",
+     "role": "reference",
+     "why": "A methods book with worked examples that suits practice in partial derivatives and multiple integrals; it does not prove theorems.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M5 Multivariable Calculus",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Prelims%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Munkres",
+     "title": "Analysis on Manifolds",
+     "edition": "1991",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who has finished a first analysis course and wants careful proofs of the inverse function theorem, integration and Stokes' theorem.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.101 Analysis II (Analysis and Manifolds), Fall 2005",
+       "url": "https://ocw.mit.edu/courses/18-101-analysis-ii-fall-2005/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Spivak",
+     "title": "Calculus on Manifolds",
+     "edition": "1965",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "A very short, dense route to differential forms and Stokes' theorem; good for a second pass and for its problems, hard as a first text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.101 Analysis II (Analysis and Manifolds), Fall 2005",
+       "url": "https://ocw.mit.edu/courses/18-101-analysis-ii-fall-2005/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Gunning",
+     "title": "An Introduction to Analysis",
+     "edition": "2018",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Written for Princeton's honors sequence that combines linear algebra with multivariable analysis; it suits strong students and moves fast.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 216 Multivariable Analysis and Linear Algebra I, Fall 2026",
+       "url": "https://web.math.princeton.edu/~petero/MA216.html"
+      }
+     ]
+    },
+    {
+     "author": "Zorich",
+     "title": "Mathematical Analysis II",
+     "edition": "2nd English ed., 2016",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Covers several-variable calculus, differential forms and integration on manifolds in depth; best used as a reference next to a shorter main text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1262-07L Analysis II: Several Variables",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198848&semkez=2026S&ansicht=ALLE&lang=en"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.02SC Multivariable Calculus, Fall 2010 (Denis Auroux)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/",
+     "kind": "video"
+    },
+    {
+     "title": "18.101 Analysis II, Fall 2005 (lecture notes)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-101-analysis-ii-fall-2005/pages/lecture-notes/",
+     "kind": "notes"
+    }
+   ],
+   "notes": "The only page found that names Hubbard & Hubbard is an archived Harvard Math 23b syllabus from Fall 2001, so current use there is not confirmed; the Cambridge and Oxford courses are computational first-year courses, not proof-based ones."
+  },
+  {
+   "id": "ode",
+   "books": [
+    {
+     "author": "Tenenbaum & Pollard",
+     "title": "Ordinary Differential Equations",
+     "edition": "Dover reprint, 1985 (first published 1963)",
+     "level": "gentle",
+     "role": "main",
+     "why": "A cheap, very complete book of solution methods with a large number of worked examples; it suits practice but has no modern qualitative theory.",
+     "free_url": null,
+     "used_at": []
+    },
+    {
+     "author": "Strogatz",
+     "title": "Nonlinear Dynamics and Chaos",
+     "edition": "2nd, 2014 (3rd, 2024)",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits a learner who wants geometric intuition for phase portraits, bifurcations and chaos; it is informal and does not prove existence theorems.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.385J Nonlinear Dynamics and Chaos, Fall 2014",
+       "url": "https://ocw.mit.edu/courses/18-385j-nonlinear-dynamics-and-chaos-fall-2014/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Boyce & DiPrima",
+     "title": "Elementary Differential Equations and Boundary Value Problems",
+     "edition": "7th, 2000 as listed (later editions exist)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "The standard methods textbook, suited to a first course in solving equations by hand; it is long and light on proofs.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Differential Equations",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A1 Differential Equations 1 (further reading) and A6 Differential Equations 2",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Edwards & Penney",
+     "title": "Elementary Differential Equations with Boundary Value Problems",
+     "edition": "6th, 2003",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A methods textbook close to Boyce & DiPrima that matches the MIT 18.03 video lectures.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.03 Differential Equations, Spring 2010",
+       "url": "https://ocw.mit.edu/courses/18-03-differential-equations-spring-2010/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Robinson",
+     "title": "An Introduction to Ordinary Differential Equations",
+     "edition": "2004",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A compact text in short chapters that mixes methods with some theory and phase-plane analysis; it suits a mathematics student more than an engineer.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Differential Equations",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Hirsch, Smale & Devaney",
+     "title": "Differential Equations, Dynamical Systems, and an Introduction to Chaos",
+     "edition": "3rd, 2013",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who knows linear algebra and some analysis and wants a proof-based view of linear systems, stability and chaos.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 123 Ordinary Differential Equations, Fall 2018",
+       "url": "https://math.berkeley.edu/~simic/Math123/123.html"
+      }
+     ]
+    },
+    {
+     "author": "Collins",
+     "title": "Differential and Integral Equations",
+     "edition": "2006",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Follows Oxford's second-year course: existence and uniqueness, phase planes and an introduction to PDEs, written for students who have done analysis.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part A A1 Differential Equations 1 (named the best single text)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.03 Differential Equations, Spring 2010 (Arthur Mattuck)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-03-differential-equations-spring-2010/video_galleries/video-lectures/",
+     "kind": "video"
+    },
+    {
+     "title": "Nonlinear Dynamics and Chaos (Steven Strogatz, Cornell University)",
+     "provider": "Cornell MAE on YouTube",
+     "url": "https://www.youtube.com/playlist?list=PLbN57C5Zdl6j_qJA-pARJnKsmROzPnO9V",
+     "kind": "video"
+    },
+    {
+     "title": "18.385J Nonlinear Dynamics and Chaos, Fall 2014 (lecture notes)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-385j-nonlinear-dynamics-and-chaos-fall-2014/pages/lecture-notes/",
+     "kind": "notes"
+    }
+   ],
+   "notes": "No department page was found that names Tenenbaum & Pollard; sources were found for four departments only (MIT, UC Berkeley, Cambridge, Oxford)."
+  },
+  {
+   "id": "complex-analysis",
+   "books": [
+    {
+     "author": "Ahlfors",
+     "title": "Complex Analysis",
+     "edition": "3rd, 1979",
+     "level": "demanding",
+     "role": "main",
+     "why": "The classic rigorous text, suited to a reader with solid real analysis; it is concise and its geometric arguments take effort.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.112 Functions of a Complex Variable, Fall 2008",
+       "url": "https://ocw.mit.edu/courses/18-112-functions-of-a-complex-variable-fall-2008/pages/syllabus/"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Complex Analysis",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A2 Metric Spaces and Complex Analysis (further reading)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-2303-00L Complex Analysis",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193482&semkez=2025W&ansicht=ALLE&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Complex Analysis (Princeton Lectures in Analysis II)",
+     "edition": "2003",
+     "level": "standard",
+     "role": "main",
+     "why": "A modern, well-paced text that reaches the zeta function and conformal maps quickly; the exercises and problems are hard.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-2303-00L Complex Analysis",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193482&semkez=2025W&ansicht=ALLE&lang=en"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 185 Introduction to Complex Analysis, Spring 2020",
+       "url": "https://math.berkeley.edu/~vaintrob/185/syllabus185.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Priestley",
+     "title": "Introduction to Complex Analysis",
+     "edition": "2nd, 2003",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A short, friendly first course with many worked contour integrals; it suits a beginner and covers less theory than Ahlfors.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part A A2 Metric Spaces and Complex Analysis",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Complex Analysis and Complex Methods",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Gamelin",
+     "title": "Complex Analysis",
+     "edition": "2001",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A broad text with short sections and many exercises at mixed levels; it suits a learner who wants more explanation than Ahlfors gives.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 185 Introduction to Complex Analysis, Spring 2020 (supplementary textbook)",
+       "url": "https://math.berkeley.edu/~vaintrob/185/syllabus185.pdf"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 185 Introduction to Complex Analysis, Spring 2023 (additional reading)",
+       "url": "https://math.berkeley.edu/~mjgoodman/teaching/185S23/Syllabus.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-2303-00L Complex Analysis",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193482&semkez=2025W&ansicht=ALLE&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Brown & Churchill",
+     "title": "Complex Variables and Applications",
+     "edition": "9th, 2013",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A computational first course aimed at science and engineering students; good for practice with residues, weak on proofs.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 185 Introduction to Complex Analysis, Spring 2023",
+       "url": "https://math.berkeley.edu/~mjgoodman/teaching/185S23/Syllabus.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Needham",
+     "title": "Visual Complex Analysis",
+     "edition": "1997",
+     "level": "gentle",
+     "role": "reference",
+     "why": "Explains the subject through pictures and geometry; it suits building intuition next to a rigorous main text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Complex Methods",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.112 Functions of a Complex Variable, Fall 2008 (lecture notes, follows Ahlfors)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-112-functions-of-a-complex-variable-fall-2008/pages/lecture-notes/",
+     "kind": "notes"
+    },
+    {
+     "title": "18.04 Complex Variables with Applications, Spring 2018 (lecture notes)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-04-complex-variables-with-applications-spring-2018/pages/lecture-notes/",
+     "kind": "notes"
+    }
+   ],
+   "notes": "Princeton's MAT 335 page returned an access error, so Princeton is not attributed for Stein & Shakarchi; no video lecture series from an official source was confirmed."
+  },
+  {
+   "id": "measure",
+   "books": [
+    {
+     "author": "Axler",
+     "title": "Measure, Integration & Real Analysis",
+     "edition": "2020 (open access)",
+     "level": "standard",
+     "role": "main",
+     "why": "A free, clearly laid out text that suits self-study after a first analysis course; it starts from the Riemann integral's failures and reaches Lp and Hilbert spaces.",
+     "free_url": "https://measure.axler.net/",
+     "used_at": []
+    },
+    {
+     "author": "Royden & Fitzpatrick",
+     "title": "Real Analysis",
+     "edition": "4th, 2010",
+     "level": "standard",
+     "role": "main",
+     "why": "The long-standing standard text: Lebesgue measure on the line first, then general measures; steady pace, with some known errata in the 4th edition.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Harvard",
+       "course": "Math 114 Analysis II: Measure, Integration, and Banach Spaces",
+       "url": "https://www.math.ias.edu/~lurie/114notes/syllabus.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A4 Integration (further reading)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Real Analysis: Measure Theory, Integration, and Hilbert Spaces (Princeton Lectures in Analysis III)",
+     "edition": "2005",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Builds Lebesgue measure on R^d directly and links it to Fourier analysis; the text is clear and the problems are demanding.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Stanford",
+       "course": "MATH 172 Lebesgue Integration and Fourier Analysis, Winter 2014-15",
+       "url": "https://virtualmath1.stanford.edu/~andras/172.html"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A4 Integration",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 114 Analysis II (readings, 2014)",
+       "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/114/14/html/hw.html"
+      }
+     ]
+    },
+    {
+     "author": "Capinski & Kopp",
+     "title": "Measure, Integral and Probability",
+     "edition": "2nd, 2004",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A gentle introduction that motivates measure theory through probability; it suits a first pass and goes less deep than Royden.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part A A4 Integration",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Bartle",
+     "title": "The Elements of Integration and Lebesgue Measure",
+     "edition": "Wiley Classics, 1995",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A short book that develops the abstract integral quickly and cleanly; it suits a learner who wants the core theory in about 200 pages.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-2283-00L Analysis III (Measure Theory)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194339&semkez=2025W&ansicht=ALLE&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "edition": "3rd, 1987",
+     "level": "demanding",
+     "role": "reference",
+     "why": "A graduate-level text that treats abstract measure and integration in its first chapters; elegant, very terse and hard for a first reading.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.125 Measure and Integration, Fall 2003",
+       "url": "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/pages/syllabus/"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-2283-00L Analysis III (Measure Theory)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194339&semkez=2025W&ansicht=ALLE&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Williams",
+     "title": "Probability with Martingales",
+     "edition": "1991",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Teaches measure theory in the service of probability, in a lively style; it suits a learner heading towards probability and skips some proofs of measure-theoretic results.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Probability and Measure",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3601-00L Probability Theory",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194206&semkez=2025W&ansicht=ALLE&lang=en"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.102 Introduction to Functional Analysis, Spring 2021 (Casey Rodriguez; includes the Lebesgue integral)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-102-introduction-to-functional-analysis-spring-2021/video_galleries/lecture-videos/",
+     "kind": "video"
+    },
+    {
+     "title": "Analysis III: Mass und Integral (lecture notes by Michael Struwe, in German)",
+     "provider": "ETH Zurich",
+     "url": "https://people.math.ethz.ch/~struwe/Skripten/AnalysisIII-SS2007-18-4-08.pdf",
+     "kind": "notes"
+    }
+   ],
+   "notes": "No department page was found that names Axler's book; MIT's current 18.125 page names Stroock, Essentials of Integration Theory for Analysis (https://math.mit.edu/classes/18.125/index.html), and the Harvard Math 114 syllabus by Lurie is hosted on an IAS server."
+  },
+  {
+   "id": "pde-fourier",
+   "books": [
+    {
+     "author": "Strauss",
+     "title": "Partial Differential Equations: An Introduction",
+     "edition": "2nd, 2008",
+     "level": "standard",
+     "role": "main",
+     "why": "The usual first PDE text for mathematics students: wave, heat and Laplace equations with Fourier series; explanations are brief and some exercises are hard.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 126 Introduction to Partial Differential Equations, Spring 2019",
+       "url": "https://math.berkeley.edu/~tim.laux/126spring19.html"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A1 Differential Equations 1 (further reading)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)",
+     "edition": "2003",
+     "level": "standard",
+     "role": "main",
+     "why": "A rigorous but friendly account of Fourier series and transforms with applications to PDEs and number theory; it needs only Riemann integration.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.103 Fourier Analysis, Fall 2013",
+       "url": "https://ocw.mit.edu/courses/18-103-fourier-analysis-fall-2013/pages/syllabus/"
+      },
+      {
+       "university": "Stanford",
+       "course": "MATH 172 Lebesgue Integration and Fourier Analysis, Winter 2014-15 (recommended textbook)",
+       "url": "https://virtualmath1.stanford.edu/~andras/172.html"
+      }
+     ]
+    },
+    {
+     "author": "Borthwick",
+     "title": "Introduction to Partial Differential Equations",
+     "edition": "2016",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A recent text that introduces the needed analysis as it goes, including weak solutions; it suits a learner who wants more rigour than Strauss.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 126 Introduction to Partial Differential Equations, Fall 2024",
+       "url": "https://math.berkeley.edu/~zworski/126_24.html"
+      }
+     ]
+    },
+    {
+     "author": "Shearer & Levy",
+     "title": "Partial Differential Equations: An Introduction to Theory and Applications",
+     "edition": "2015",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A readable undergraduate text with clear worked examples; it suits a first pass before or beside Strauss.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 126 Introduction to Partial Differential Equations, Spring 2019 (useful reference)",
+       "url": "https://math.berkeley.edu/~tim.laux/126spring19.html"
+      }
+     ]
+    },
+    {
+     "author": "Riley, Hobson & Bence",
+     "title": "Mathematical Methods for Physics and Engineering",
+     "edition": "3rd, 2006",
+     "level": "gentle",
+     "role": "reference",
+     "why": "A large methods handbook with worked solutions for Fourier series, transforms and separation of variables; no proofs.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Methods",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A6 Differential Equations 2",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Salsa",
+     "title": "Partial Differential Equations in Action: From Modelling to Theory",
+     "edition": "2008 (3rd, 2016)",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Moves from physical modelling to distributions and Sobolev spaces; it suits a learner who already has some measure theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.152 Introduction to Partial Differential Equations, Fall 2011",
+       "url": "https://ocw.mit.edu/courses/18-152-introduction-to-partial-differential-equations-fall-2011/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Evans",
+     "title": "Partial Differential Equations",
+     "edition": "2nd, 2010",
+     "level": "demanding",
+     "role": "reference",
+     "why": "The standard graduate text; chapter 2 is readable after Strauss, the rest needs measure theory and functional analysis.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 126 Introduction to Partial Differential Equations, Spring 2019 (useful reference)",
+       "url": "https://math.berkeley.edu/~tim.laux/126spring19.html"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.152 Introduction to Partial Differential Equations, Fall 2011 (lecture notes)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-152-introduction-to-partial-differential-equations-fall-2011/pages/lecture-notes/",
+     "kind": "notes"
+    },
+    {
+     "title": "18.103 Fourier Analysis, Fall 2013 (course materials)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-103-fourier-analysis-fall-2013/",
+     "kind": "notes"
+    }
+   ],
+   "notes": "Princeton's MAT 325, which is taught from Stein & Shakarchi, could not be confirmed from a fetched official page; the Cambridge and Oxford first courses on this material are methods courses that list applied-mathematics handbooks."
+  },
+  {
+   "id": "probability",
+   "books": [
+    {
+     "author": "Blitzstein & Hwang",
+     "title": "Introduction to Probability",
+     "edition": "2nd, 2019",
+     "level": "gentle",
+     "role": "main",
+     "why": "Suits a calculus-level beginner: it builds intuition through stories and many solved problems, and does not use measure theory.",
+     "free_url": "http://probabilitybook.net",
+     "used_at": [
+      {
+       "university": "Stanford",
+       "course": "STATS 116 Introduction to Probability, Spring 2022 (optional reading beside Ross)",
+       "url": "https://web.stanford.edu/class/stats116/syllabus.html"
+      }
+     ]
+    },
+    {
+     "author": "Grimmett & Stirzaker",
+     "title": "Probability and Random Processes",
+     "edition": "4th, 2020 (Oxford lists the 3rd, 2001)",
+     "level": "demanding",
+     "role": "main",
+     "why": "Covers probability through to Markov chains and martingales at a mathematical level; dense, best after a gentler first course.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part A A8 Probability",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Ross",
+     "title": "A First Course in Probability",
+     "edition": "8th, 2009 as listed (later editions exist)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "The common first textbook for a calculus-based course, with a very large stock of examples and exercises; plain in style.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.600 Probability and Random Variables, Fall 2019",
+       "url": "https://ocw.mit.edu/courses/18-600-probability-and-random-variables-fall-2019/pages/syllabus/"
+      },
+      {
+       "university": "Stanford",
+       "course": "STATS 116 Introduction to Probability, Spring 2022",
+       "url": "https://web.stanford.edu/class/stats116/syllabus.html"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Probability",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M3 Probability",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Prelims%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Grimmett & Welsh",
+     "title": "Probability: An Introduction",
+     "edition": "2nd, 2014",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A short, mathematically minded first course written for Oxford and Cambridge first-years; brisk, with fewer worked examples than Ross.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Probability",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M3 Probability",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Prelims%20Mathematics%20Synopses%202024-25.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A A8 Probability",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Grinstead & Snell",
+     "title": "Introduction to Probability",
+     "edition": "2nd revised, 1997",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A free introductory text with simulations and historical remarks; it suits a beginner who wants a second explanation.",
+     "free_url": "https://math.dartmouth.edu/~prob/prob/prob.pdf",
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.600 Probability and Random Variables, Fall 2019 (free optional text)",
+       "url": "https://ocw.mit.edu/courses/18-600-probability-and-random-variables-fall-2019/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Grimmett & Stirzaker",
+     "title": "One Thousand Exercises in Probability",
+     "edition": "2001 (3rd, 2020)",
+     "level": "standard",
+     "role": "problems",
+     "why": "Problems with full solutions that follow Probability and Random Processes; it suits self-checking.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part A A8 Probability",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202023-24_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Durrett",
+     "title": "Probability: Theory and Examples",
+     "edition": "5th, 2019",
+     "level": "demanding",
+     "role": "reference",
+     "why": "The standard measure-theoretic text, free from the author; it suits the step after measure theory and is too hard for a first course.",
+     "free_url": "https://sites.math.duke.edu/~rtd/PTE/pte.html",
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Probability and Measure",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3601-00L Probability Theory",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=194206&semkez=2025W&ansicht=ALLE&lang=en"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "Statistics 110: Probability (Joe Blitzstein)",
+     "provider": "Harvard University on YouTube",
+     "url": "https://www.youtube.com/playlist?list=PL2SOU6wwxB0uwwH80KTQ6ht66KWxbzTIo",
+     "kind": "video"
+    },
+    {
+     "title": "18.600 Probability and Random Variables, Fall 2019 (lecture notes)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-600-probability-and-random-variables-fall-2019/pages/lecture-notes/",
+     "kind": "notes"
+    }
+   ],
+   "notes": "Harvard's Stat 110 site, which uses Blitzstein & Hwang, refused automated access (HTTP 403), so Harvard is not attributed; the Stanford page is from the Statistics department."
+  }
+ ]
+}

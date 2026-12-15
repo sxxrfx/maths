@@ -1,0 +1,1158 @@
+{
+ "courses": [
+  {
+   "id": "proofs",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Halbeisen & Krapf",
+     "title": "Gödel's Theorems and Zermelo's Axioms: A Firm Foundation of Mathematics",
+     "edition": "1st, 2020 (2nd, 2025)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "A rigorous development of first-order logic and axiomatic set theory; far more formal than Velleman or Hammack, so it suits a reader who wants the logical foundations rather than proof-writing practice.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1032-00L Grundstrukturen (Basic Structures), first-year course on logic, sets and proof-writing, Spring 2024 (L. Halbeisen): the logic and set-theory parts of the lectures are taken from this book (chapters 1-3, 13-14)",
+       "url": "https://metaphor.ethz.ch/x/2024/fs/401-1032-00L/"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-1032-00L Grundstrukturen (Basic Structures), first-year course on logic, sets and proof-writing, Spring 2023 (R. Pink): one of the listed references",
+       "url": "https://metaphor.ethz.ch/x/2023/fs/401-1032-00L/"
+      }
+     ]
+    },
+    {
+     "author": "Schichl & Steinbauer",
+     "title": "Einführung in das mathematische Arbeiten",
+     "edition": "2nd, 2012 (German)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A German-language bridge from school to university mathematics (logic, sets, proof techniques, number systems); the closest ETH-named counterpart to Velleman or Houston, for readers of German only.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1032-00L Grundstrukturen (Basic Structures), first-year course on logic, sets and proof-writing, Spring 2023 (R. Pink): one of the listed references",
+       "url": "https://metaphor.ethz.ch/x/2023/fs/401-1032-00L/"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-1151-00L Linear Algebra I, Autumn 2025 (P. Biran): recommended as a general introduction to studying mathematics",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193115&semkez=2025W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Aigner & Ziegler",
+     "title": "Proofs from THE BOOK",
+     "edition": "6th, 2018",
+     "level": "standard",
+     "role": "reference",
+     "why": "A collection of especially elegant proofs from number theory, geometry, analysis and combinatorics; good reading for seeing what finished proofs look like, not a how-to text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1032-00L Grundstrukturen (Basic Structures), first-year course on logic, sets and proof-writing, Spring 2023 (R. Pink): one of the listed references",
+       "url": "https://metaphor.ethz.ch/x/2023/fs/401-1032-00L/"
+      }
+     ]
+    },
+    {
+     "author": "Engel",
+     "title": "Problem-Solving Strategies",
+     "edition": "1998",
+     "level": "demanding",
+     "role": "problems",
+     "why": "A large bank of olympiad-style problems organised by proof technique (invariants, extremal principle, induction); hard practice for readers who already know the basic proof methods.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1032-00L Grundstrukturen (Basic Structures), first-year course on logic, sets and proof-writing, Spring 2023 (R. Pink): one of the listed references",
+       "url": "https://metaphor.ethz.ch/x/2023/fs/401-1032-00L/"
+      }
+     ]
+    },
+    {
+     "author": "Rosen",
+     "title": "Discrete Mathematics and Its Applications",
+     "edition": "8th, 2019",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Teaches logic, proof techniques, sets and induction as the opening part of a broad discrete-mathematics course, with very many routine exercises; less focused on proof-writing itself than Velleman or Hammack.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 55 Discrete Mathematics, department course outline, term not stated: the one textbook (weeks 1-2 are logic and proof techniques; the rest is discrete mathematics)",
+       "url": "https://math.berkeley.edu/courses/overview/lowerdivcourses/math55"
+      }
+     ]
+    },
+    {
+     "author": "Cupillari",
+     "title": "The Nuts and Bolts of Proofs",
+     "edition": "3rd, 2005",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A short introduction to the basic proof techniques built around worked examples; it was the required text of Berkeley's dedicated transition-to-proofs course.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 74 Transition to Upper Division Mathematics, Fall 2006 (S. Armstrong), syllabus: required text (archive copy; the live page is gone)",
+       "url": "https://web.archive.org/web/20100128004520/http://math.berkeley.edu:80/~sarm/math74/files/syllabus74.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "la",
+   "uses": [
+    {
+     "author": "Friedberg, Insel & Spence",
+     "title": "Linear Algebra",
+     "university": "ETH Zurich",
+     "course": "401-1151-00L Linear Algebra I, Autumn 2025 (P. Biran), recommended alongside the lecture notes",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193115&semkez=2025W&ansicht=KATALOGDATEN&lang=en"
+    },
+    {
+     "author": "Hoffman & Kunze",
+     "title": "Linear Algebra",
+     "university": "ETH Zurich",
+     "course": "401-1151-00L Linear Algebra I, Autumn 2025 (P. Biran), recommended alongside the lecture notes",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193115&semkez=2025W&ansicht=KATALOGDATEN&lang=en"
+    },
+    {
+     "author": "Axler",
+     "title": "Linear Algebra Done Right",
+     "university": "ETH Zurich",
+     "course": "401-1151-00L Linear Algebra I, Autumn 2025 (P. Biran), recommended alongside the lecture notes",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193115&semkez=2025W&ansicht=KATALOGDATEN&lang=en"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Fischer",
+     "title": "Lineare Algebra",
+     "edition": "18th, 2014 (German)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "The standard German first-year text for mathematics students: abstract vector spaces from the start, concise proofs. Only useful to readers of German.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1151-00L Linear Algebra I, Autumn 2025 (P. Biran), recommended alongside the lecture notes",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193115&semkez=2025W&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-1151-00L Linear Algebra I, Autumn 2024 (S. Zerbes), recommended alongside the lecture notes",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=182128&semkez=2024W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Jänich",
+     "title": "Linear Algebra",
+     "edition": "1994 (English translation; German 10th ed. 2004)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A short, conversational first course with self-test questions after each chapter; easier than Hoffman & Kunze and covers less.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1151-00L Linear Algebra I, Autumn 2025 (P. Biran), recommended alongside the lecture notes",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=193115&semkez=2025W&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-1151-00L Linear Algebra I, Autumn 2024 (S. Zerbes), recommended alongside the lecture notes (German edition)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=182128&semkez=2024W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Greub",
+     "title": "Linear Algebra",
+     "edition": "4th, 1975",
+     "level": "demanding",
+     "role": "reference",
+     "why": "A thorough, abstract graduate-style treatment (duality, multilinear algebra) for readers who want more than a first course; much drier than Axler.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1151-00L Linear Algebra I, Autumn 2026 (L. Halbeisen), recommended alongside the lecture notes",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203093&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "multivariable",
+   "uses": [
+    {
+     "author": "Stewart",
+     "title": "Multivariable Calculus: Early Transcendentals",
+     "university": "UC Berkeley",
+     "course": "Math 53 Multivariable Calculus, department course outline, term not stated: the one textbook (the page words it 'Stewart, Multiple Variable Calculus' and says a UC Berkeley paperback edition is available)",
+     "url": "https://math.berkeley.edu/courses/overview/lowerdivcourses/math53"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "ode",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Arnold",
+     "title": "Ordinary Differential Equations",
+     "edition": "3rd, 1992 (English translation)",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "A geometric treatment (phase flows, vector fields, stability) for readers who already know the computational methods; much more conceptual than Boyce & DiPrima.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-3340-76L Ordinary Differential Equations, Autumn 2026 (L. Kobel-Keller), a student seminar limited to 18 participants, literature list (cited by its German title, Gewöhnliche Differentialgleichungen)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=207158&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "measure",
+   "uses": [
+    {
+     "author": "Royden & Fitzpatrick",
+     "title": "Real Analysis",
+     "university": "UC Berkeley",
+     "course": "Math 202A Introduction to Topology and Analysis (first-year graduate), Fall 2016 (M. Christ), course announcement: recommended for supplementary or alternative reading (the page names 'Real Analysis by H. Royden')",
+     "url": "https://math.berkeley.edu/~mchrist/Courses/202Aannounce.pdf"
+    },
+    {
+     "author": "Rudin",
+     "title": "Real and Complex Analysis",
+     "university": "UC Berkeley",
+     "course": "Math 202A Introduction to Topology and Analysis (first-year graduate), Fall 2016 (M. Christ), course announcement: recommended for supplementary or alternative reading",
+     "url": "https://math.berkeley.edu/~mchrist/Courses/202Aannounce.pdf"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Real Analysis: Measure Theory, Integration, and Hilbert Spaces (Princeton Lectures in Analysis III)",
+     "university": "UC Berkeley",
+     "course": "Math 202A Introduction to Topology and Analysis (first-year graduate), Fall 2016 (M. Christ), course announcement: recommended for supplementary or alternative reading",
+     "url": "https://math.berkeley.edu/~mchrist/Courses/202Aannounce.pdf"
+    },
+    {
+     "author": "Axler",
+     "title": "Measure, Integration & Real Analysis",
+     "university": "UC Berkeley",
+     "course": "Math 202A Introduction to Topology and Analysis (first-year graduate), Fall 2024 (M. Rieffel), course page: one of several recommended texts",
+     "url": "https://math.berkeley.edu/~rieffel/202AannF24.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Folland",
+     "title": "Real Analysis: Modern Techniques and Their Applications",
+     "edition": "2nd, 1999",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "A compact graduate text that treats abstract measure theory, point-set topology and the start of functional analysis together; terser and more general than Royden or Axler, with harder exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 202A Introduction to Topology and Analysis (first-year graduate), Fall 2016 (M. Christ), course announcement: the required text (the course is based on chapters 0-4)",
+       "url": "https://math.berkeley.edu/~mchrist/Courses/202Aannounce.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Lang",
+     "title": "Real and Functional Analysis",
+     "edition": "3rd, 1993",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Develops integration for functions with values in Banach spaces alongside general topology and functional analysis; suits a reader who wants measure theory inside a wider graduate analysis course, not a first gentle account.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 202A Introduction to Topology and Analysis (first-year graduate), Fall 2024 (M. Rieffel), course page: one of several recommended texts, the one the instructor says is closest to his lectures",
+       "url": "https://math.berkeley.edu/~rieffel/202AannF24.html"
+      }
+     ]
+    },
+    {
+     "author": "Bass",
+     "title": "Real Analysis for Graduate Students",
+     "edition": "self-published; version not stated on the course page",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Written to prepare graduate students for analysis qualifying exams: measure, integration, some topology and functional analysis in short chapters. The course page says it is free online; the link was not opened in this pass.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 202A Introduction to Topology and Analysis (first-year graduate), Fall 2024 (M. Rieffel), course page: one of several recommended texts",
+       "url": "https://math.berkeley.edu/~rieffel/202AannF24.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "curves-surfaces",
+   "uses": [
+    {
+     "author": "Pressley",
+     "title": "Elementary Differential Geometry",
+     "university": "University of Oxford",
+     "course": "B3.2 Geometry of Surfaces, Part B (third year), Michaelmas 2026-27, reading list (chapters 4-8 and 10-11)",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "do Carmo",
+     "title": "Differential Geometry of Curves and Surfaces",
+     "university": "University of Oxford",
+     "course": "B3.2 Geometry of Surfaces, Part B (third year), Michaelmas 2026-27, reading list",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "O'Neill",
+     "title": "Elementary Differential Geometry",
+     "university": "University of Oxford",
+     "course": "B3.2 Geometry of Surfaces, Part B (third year), Michaelmas 2026-27, further reading",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "McCleary",
+     "title": "Geometry from a Differentiable Viewpoint",
+     "edition": "1st, 1994 (2nd, 2013)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader who wants the history of non-Euclidean geometry woven into the theory of curves and surfaces; slower and more motivated than do Carmo, with fewer hard exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "B3.2 Geometry of Surfaces, Part B (third year), Michaelmas 2026-27, further reading",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Kirwan",
+     "title": "Complex Algebraic Curves",
+     "edition": "1992",
+     "level": "standard",
+     "role": "reference",
+     "why": "For the Riemann-surface side of surface theory (branched covers, Riemann-Hurwitz); Oxford names only chapter 5.2, so it is a supplement, not a main text for this course.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "B3.2 Geometry of Surfaces, Part B (third year), Michaelmas 2026-27, reading list (chapter 5.2 only)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "differential-topology",
+   "uses": [
+    {
+     "author": "Barden & Thomas",
+     "title": "An Introduction to Differential Manifolds",
+     "university": "University of Oxford",
+     "course": "C3.3 Differentiable Manifolds, Part C (fourth year), Michaelmas 2026-27, reading list (Oxford's only manifolds course; it covers de Rham theory and degree but not transversality)",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "pde-fourier",
+   "uses": [
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)",
+     "university": "ETH Zurich",
+     "course": "401-2464-00L Analysis IV (Fourier Theory and Hilbert Spaces), Spring 2026 (M. Iacobelli): 'the course will not follow a specific text; the material can be found in' this book",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198581&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+    },
+    {
+     "author": "Evans",
+     "title": "Partial Differential Equations",
+     "university": "ETH Zurich",
+     "course": "401-3351-00L Partial Differential Equations, Autumn 2026 (J. Serra), literature list",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=206718&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+    },
+    {
+     "author": "Strauss",
+     "title": "Partial Differential Equations: An Introduction",
+     "university": "ETH Zurich",
+     "course": "401-3351-00L Partial Differential Equations, Autumn 2026 (J. Serra), literature list",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=206718&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Pinchover & Rubinstein",
+     "title": "An Introduction to Partial Differential Equations",
+     "edition": "2005",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "An undergraduate text at about the level of Strauss with more worked examples on characteristics, separation of variables and Green's functions.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-3351-00L Partial Differential Equations, Autumn 2026 (J. Serra), literature list",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=206718&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "John",
+     "title": "Partial Differential Equations",
+     "edition": "4th, 1982",
+     "level": "demanding",
+     "role": "reference",
+     "why": "A compact classic covering the wave, Laplace and heat equations by classical methods; terser than Strauss and assumes solid multivariable analysis.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-3351-00L Partial Differential Equations, Autumn 2026 (J. Serra), literature list",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=206718&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "logic",
+   "uses": [],
+   "new_books": [
+    {
+     "author": "Halbeisen & Krapf",
+     "title": "Gödel's Theorems and Zermelo's Axioms: A Firm Foundation of Mathematics",
+     "edition": "2nd, 2025",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Takes a reader from first-order logic through the completeness and incompleteness theorems to ZFC in one volume, with full proofs; more self-contained than Enderton on the set-theory side.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-3030-75L Student Seminar: Gödel's Theorems (Die Gödel'schen Sätze), Spring 2026 (L. Halbeisen): the seminar follows this book",
+       "url": "https://people.math.ethz.ch/~halorenz/4students/LogikGT/Themen26.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "number-fields",
+   "uses": [
+    {
+     "author": "Neukirch",
+     "title": "Algebraic Number Theory",
+     "university": "ETH Zurich",
+     "course": "401-3111-72L Number Theory I, Autumn 2023 (R. Pink), an introduction to number fields; the only book in the literature field",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=171670&semkez=2023W&ansicht=KATALOGDATEN&lang=en"
+    },
+    {
+     "author": "Neukirch",
+     "title": "Algebraic Number Theory",
+     "university": "ETH Zurich",
+     "course": "401-3111-72L Number Theory I, Autumn 2022 (S. Zerbes), an introduction to number fields; literature list",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=164919&semkez=2022W&ansicht=KATALOGDATEN&lang=en"
+    },
+    {
+     "author": "Stewart & Tall",
+     "title": "Algebraic Number Theory and Fermat's Last Theorem",
+     "university": "ETH Zurich",
+     "course": "401-3111-72L Number Theory I, Autumn 2022 (S. Zerbes), an introduction to number fields; literature list",
+     "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=164919&semkez=2022W&ansicht=KATALOGDATEN&lang=en"
+    },
+    {
+     "author": "Neukirch",
+     "title": "Algebraic Number Theory",
+     "university": "UC Berkeley",
+     "course": "Math 254A Number Theory (graduate algebraic number theory), Fall 2001 (K. Kedlaya), instructor's course page (archive copy; the live site has an expired certificate): recommended text, which the lectures mostly follow (not made 'required' only because of its price)",
+     "url": "https://web.archive.org/web/20191119021818/https://kskedlaya.org/math254a.html"
+    },
+    {
+     "author": "Marcus",
+     "title": "Number Fields",
+     "university": "UC Berkeley",
+     "course": "Math 254A Number Theory (graduate algebraic number theory), Fall 2001 (K. Kedlaya), instructor's course page (archive copy; the live site has an expired certificate): one of several other books 'worth looking at' ('lots of examples')",
+     "url": "https://web.archive.org/web/20191119021818/https://kskedlaya.org/math254a.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Lang",
+     "title": "Algebraic Number Theory",
+     "edition": "2nd, 1994",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "A terse graduate text covering both the algebraic theory and the analytic side (zeta functions, density theorems); harder going than Marcus or Samuel, with few examples.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 254A Number Theory (graduate algebraic number theory; B. Osserman), term not stated on the page (archive copy captured in 2007): required text",
+       "url": "https://web.archive.org/web/20070630182257/http://math.berkeley.edu/~osserman/classes/254A/"
+      }
+     ]
+    },
+    {
+     "author": "Cox",
+     "title": "Primes of the Form x^2 + ny^2: Fermat, Class Field Theory, and Complex Multiplication",
+     "edition": "1st, 1989 (2nd, 2013)",
+     "level": "standard",
+     "role": "reference",
+     "why": "Motivates algebraic number theory through one concrete classical question and leads up to class field theory; good companion reading for examples and history, not a systematic course text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 254A Number Theory (graduate algebraic number theory; B. Osserman), term not stated on the page (archive copy captured in 2007): recommended reading",
+       "url": "https://web.archive.org/web/20070630182257/http://math.berkeley.edu/~osserman/classes/254A/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functional-analysis",
+   "uses": [
+    {
+     "author": "Lang",
+     "title": "Real and Functional Analysis",
+     "university": "UC Berkeley",
+     "course": "Math 202B Introduction to Topology and Analysis II (first-year graduate; about half functional analysis: Hahn-Banach, weak topologies, Krein-Milman, Hilbert spaces, operators), Spring 2025 (M. Rieffel), course page: one of several recommended texts, the one the instructor says is closest to his lectures",
+     "url": "https://math.berkeley.edu/~rieffel/202BannS25.html"
+    },
+    {
+     "author": "Lax",
+     "title": "Functional Analysis",
+     "university": "MIT",
+     "course": "18.102 Introduction to Functional Analysis (advanced undergraduate), Spring 2014 (R. Melrose), instructor's course page: one of several references, called 'a good over-all reference, a little more advanced than this course'",
+     "url": "https://math.mit.edu/~rbm/18-102-S14/18-102-S14.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Pedersen",
+     "title": "Analysis Now",
+     "edition": "1989",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "A dense graduate text that runs from general topology through Banach and Hilbert spaces to spectral theory and unbounded operators; more operator-theoretic than Brezis and much terser than Kreyszig.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 202B Introduction to Topology and Analysis II (first-year graduate; about half functional analysis: Hahn-Banach, weak topologies, Krein-Milman, Hilbert spaces, operators), Spring 2025 (M. Rieffel), course page: one of several recommended texts",
+       "url": "https://math.berkeley.edu/~rieffel/202BannS25.html"
+      }
+     ]
+    },
+    {
+     "author": "Debnath & Mikusiński",
+     "title": "Introduction to Hilbert Spaces with Applications",
+     "edition": "3rd, 2005",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Builds the Lebesgue integral without measure theory and then treats Hilbert spaces and operators with applications; a slower route to Hilbert space than Conway or Rudin, and it does not cover general Banach-space theory in depth.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.102 Introduction to Functional Analysis (advanced undergraduate), instructor's course page (R. Melrose; the address says Fall 2007, term not stated on the page): the textbook, followed fairly closely (first four chapters)",
+       "url": "https://math.mit.edu/~rbm/18.102-F07.html"
+      },
+      {
+       "university": "MIT",
+       "course": "18.102 Introduction to Functional Analysis (advanced undergraduate), Spring 2014 (R. Melrose), instructor's course page: one of several references, the source of the approach to integration",
+       "url": "https://math.mit.edu/~rbm/18-102-S14/18-102-S14.html"
+      }
+     ]
+    },
+    {
+     "author": "Simmons",
+     "title": "Introduction to Topology and Modern Analysis",
+     "edition": "1963",
+     "level": "gentle",
+     "role": "reference",
+     "why": "A leisurely, very readable account of metric and topological spaces, Banach and Hilbert spaces and Banach algebras; useful background for a reader who finds the standard functional analysis texts too quick.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.102 Introduction to Functional Analysis (advanced undergraduate), Spring 2014 (R. Melrose), instructor's course page: one of several references, called 'a nice reference for Hilbert spaces'",
+       "url": "https://math.mit.edu/~rbm/18-102-S14/18-102-S14.html"
+      }
+     ]
+    },
+    {
+     "author": "Halmos",
+     "title": "A Hilbert Space Problem Book",
+     "edition": "2nd, 1982",
+     "level": "demanding",
+     "role": "problems",
+     "why": "Teaches Hilbert space and operator theory entirely through problems with hints and full solutions; a supplement for practice, not a first text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.102 Introduction to Functional Analysis (advanced undergraduate), Spring 2014 (R. Melrose), instructor's course page: one of several references ('you might like to look at')",
+       "url": "https://math.mit.edu/~rbm/18-102-S14/18-102-S14.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "complex-analysis-2",
+   "uses": [
+    {
+     "author": "Ahlfors",
+     "title": "Complex Analysis",
+     "university": "University of Oxford",
+     "course": "C4.8 Complex Analysis: Conformal Maps and Geometry, Part C (fourth year), Michaelmas, archived reading-list page (linked from the 2021-22 course; breadcrumb says 2020-21), suggested ('a very good advanced textbook'; chapters 5-6 partly covered)",
+     "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=47827"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Ahlfors",
+     "title": "Conformal Invariants: Topics in Geometric Function Theory",
+     "edition": "1973 (AMS Chelsea reprint 2010)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "A short, dense monograph on extremal length, capacity and harmonic measure; for readers continuing from Ahlfors's textbook into geometric function theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C4.8 Complex Analysis: Conformal Maps and Geometry, Part C (fourth year), Michaelmas, archived reading-list page (linked from the 2021-22 course; breadcrumb says 2020-21), suggested (topics from chapters 1-6)",
+       "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=47827"
+      }
+     ]
+    },
+    {
+     "author": "Duren",
+     "title": "Univalent Functions",
+     "edition": "1983",
+     "level": "demanding",
+     "role": "reference",
+     "why": "The standard account of univalent functions (area theorem, Koebe, coefficient problems); Oxford calls it excellent and uses the first three chapters.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C4.8 Complex Analysis: Conformal Maps and Geometry, Part C (fourth year), Michaelmas, archived reading-list page (linked from the 2021-22 course; breadcrumb says 2020-21), suggested (first three chapters)",
+       "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=47827"
+      }
+     ]
+    },
+    {
+     "author": "Pommerenke",
+     "title": "Boundary Behaviour of Conformal Maps",
+     "edition": "1992",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Research-level treatment of how conformal maps behave at the boundary (prime ends, distortion); for readers going beyond the Riemann mapping theorem.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C4.8 Complex Analysis: Conformal Maps and Geometry, Part C (fourth year), Michaelmas, archived reading-list page (linked from the 2021-22 course; breadcrumb says 2020-21), suggested (chapters 1, 4 and 8)",
+       "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=47827"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "commutative-algebra",
+   "uses": [
+    {
+     "author": "Atiyah & Macdonald",
+     "title": "Introduction to Commutative Algebra",
+     "university": "University of Cambridge",
+     "course": "Part III Commutative Algebra (M24: Michaelmas, 24 lectures), Dr N. J. Williams, current Part III Guide to Courses (page headed 2026-2027), main text ('we will largely be following')",
+     "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/GtC/Algebra/commutativealgebra_williams.pdf"
+    },
+    {
+     "author": "Altman & Kleiman",
+     "title": "A Term of Commutative Algebra",
+     "university": "University of Cambridge",
+     "course": "Part III Commutative Algebra (M24: Michaelmas, 24 lectures), Dr N. J. Williams, current Part III Guide to Courses (page headed 2026-2027), literature list",
+     "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/GtC/Algebra/commutativealgebra_williams.pdf"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "smooth-manifolds",
+   "uses": [
+    {
+     "author": "Spivak",
+     "title": "Calculus on Manifolds",
+     "university": "University of Oxford",
+     "course": "C3.3 Differentiable Manifolds, Part C (fourth year), Michaelmas 2026-27, reading list",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "Spivak",
+     "title": "A Comprehensive Introduction to Differential Geometry, Volume I",
+     "university": "University of Oxford",
+     "course": "C3.3 Differentiable Manifolds, Part C (fourth year), Michaelmas 2026-27, reading list",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "Warner",
+     "title": "Foundations of Differentiable Manifolds and Lie Groups",
+     "university": "University of Oxford",
+     "course": "C3.3 Differentiable Manifolds, Part C (fourth year), Michaelmas 2026-27, reading list",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Boothby",
+     "title": "An Introduction to Differentiable Manifolds and Riemannian Geometry",
+     "edition": "2nd, 1986 (revised 2003)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a student coming straight from multivariable analysis: it moves slowly, works many examples, and reaches Riemannian metrics; less comprehensive than Lee but easier to read cover to cover.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C3.3 Differentiable Manifolds, Part C (fourth year), Michaelmas 2026-27, reading list",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Barden & Thomas",
+     "title": "An Introduction to Differential Manifolds",
+     "edition": "2003",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A short British-style text sized for a one-term fourth-year course (manifolds, forms, de Rham cohomology, degree); terser than Lee or Tu and with fewer examples.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C3.3 Differentiable Manifolds, Part C (fourth year), Michaelmas 2026-27, reading list",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Berger & Gostiaux",
+     "title": "Differential Geometry: Manifolds, Curves, and Surfaces",
+     "edition": "1988 (English translation)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "For readers who like a rigorous French-school treatment with full proofs of the analytic foundations; denser than Boothby or Tu. Oxford names chapters 0-3 and 5-7.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C3.3 Differentiable Manifolds, Part C (fourth year), Michaelmas 2026-27, reading list (chapters 0-3, 5-7)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graduate-probability",
+   "uses": [
+    {
+     "author": "Williams",
+     "title": "Probability with Martingales",
+     "university": "University of Oxford",
+     "course": "B8.1 Probability, Measure and Martingales, Part B (third year), Michaelmas 2026-27, reading list (the only book on it besides the lecture notes)",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "Durrett",
+     "title": "Probability: Theory and Examples",
+     "university": "University of Oxford",
+     "course": "B8.1 Probability, Measure and Martingales, Part B (third year), Michaelmas 2026-27, further reading",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "Durrett",
+     "title": "Probability: Theory and Examples",
+     "university": "UC Berkeley",
+     "course": "STAT 205A = MATH 218A Probability Theory (first-year graduate, cross-listed between Statistics and Mathematics), Fall 2016 (D. Aldous), course page on the Statistics host: required text (4th edition)",
+     "url": "https://www.stat.berkeley.edu/~aldous/205A/index.html"
+    },
+    {
+     "author": "Durrett",
+     "title": "Probability: Theory and Examples",
+     "university": "UC Berkeley",
+     "course": "MATH 218A = STAT 205A Probability Theory (first-year graduate, cross-listed between Mathematics and Statistics), Fall 2017 (N. Sun), instructor's course page: main reference (4th edition); readings from it are mandatory",
+     "url": "https://math.mit.edu/~nsun/f17s205a.html"
+    },
+    {
+     "author": "Billingsley",
+     "title": "Probability and Measure",
+     "university": "UC Berkeley",
+     "course": "STAT 205A = MATH 218A Probability Theory (first-year graduate, cross-listed between Statistics and Mathematics), Fall 2016 (D. Aldous), course page on the Statistics host: second listed book, recommended for students who have not done measure theory (3rd edition)",
+     "url": "https://www.stat.berkeley.edu/~aldous/205A/index.html"
+    },
+    {
+     "author": "Williams",
+     "title": "Probability with Martingales",
+     "university": "UC Berkeley",
+     "course": "STAT 205A = MATH 218A Probability Theory (first-year graduate, cross-listed between Statistics and Mathematics), Fall 2016 (D. Aldous), course page on the Statistics host: one of several other books the instructor comments on",
+     "url": "https://www.stat.berkeley.edu/~aldous/205A/index.html"
+    },
+    {
+     "author": "Dudley",
+     "title": "Real Analysis and Probability",
+     "university": "UC Berkeley",
+     "course": "MATH 218A = STAT 205A Probability Theory (first-year graduate, cross-listed between Mathematics and Statistics), Fall 2017 (N. Sun), instructor's course page: one of several additional references",
+     "url": "https://math.mit.edu/~nsun/f17s205a.html"
+    },
+    {
+     "author": "Kallenberg",
+     "title": "Foundations of Modern Probability",
+     "university": "UC Berkeley",
+     "course": "MATH 218A = STAT 205A Probability Theory (first-year graduate, cross-listed between Mathematics and Statistics), Fall 2017 (N. Sun), instructor's course page: one of several additional references",
+     "url": "https://math.mit.edu/~nsun/f17s205a.html"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Capinski & Kopp",
+     "title": "Measure, Integral and Probability",
+     "edition": "2nd, 2004",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a reader meeting measure theory for the first time: it builds Lebesgue measure and integration slowly with probability examples, but stops well short of martingale theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "B8.1 Probability, Measure and Martingales, Part B (third year), Michaelmas 2026-27, further reading",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Brzezniak & Zastawniak",
+     "title": "Basic Stochastic Processes: A Course Through Exercises",
+     "edition": "1999",
+     "level": "gentle",
+     "role": "problems",
+     "why": "A worked-exercise book on conditional expectation, discrete martingales and Markov chains; Oxford calls it more elementary than Williams and a possible complementary first reading.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "B8.1 Probability, Measure and Martingales, Part B (third year), Michaelmas 2026-27, further reading",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Neveu",
+     "title": "Discrete-Parameter Martingales",
+     "edition": "1975",
+     "level": "demanding",
+     "role": "reference",
+     "why": "The classical research-level monograph on discrete-time martingales; for readers who want the full theory beyond what Williams or Durrett prove.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "B8.1 Probability, Measure and Martingales, Part B (third year), Michaelmas 2026-27, further reading",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/3.%20Part%20B/Part%20B%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Chung",
+     "title": "A Course in Probability Theory",
+     "edition": "3rd, 2001",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A slower, more detailed account of the classical limit theorems; the Berkeley instructor calls it more leisurely than Durrett and more focused than Billingsley.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "STAT 205A = MATH 218A Probability Theory (first-year graduate, cross-listed between Statistics and Mathematics), Fall 2016 (D. Aldous), course page on the Statistics host: one of several other books the instructor comments on",
+       "url": "https://www.stat.berkeley.edu/~aldous/205A/index.html"
+      }
+     ]
+    },
+    {
+     "author": "Khoshnevisan",
+     "title": "Probability",
+     "edition": "2007",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A concise one-volume account of measure-theoretic probability through martingales and Brownian motion; the Berkeley instructor calls it a well-written concise account of the key topics of the year-long course.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "STAT 205A = MATH 218A Probability Theory (first-year graduate, cross-listed between Statistics and Mathematics), Fall 2016 (D. Aldous), course page on the Statistics host: one of several other books the instructor comments on",
+       "url": "https://www.stat.berkeley.edu/~aldous/205A/index.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "riemannian-geometry",
+   "uses": [
+    {
+     "author": "Gallot, Hulin & Lafontaine",
+     "title": "Riemannian Geometry",
+     "university": "University of Cambridge",
+     "course": "Part III Riemannian Geometry (L24: Lent, 24 lectures), A. Kovalev, current Part III Guide to Courses (page headed 2026-2027), literature list",
+     "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/GtC/Differential%20Geometry%20and%20Topology/Riemannian-Geometry_Kovalev.pdf"
+    },
+    {
+     "author": "do Carmo",
+     "title": "Riemannian Geometry",
+     "university": "University of Cambridge",
+     "course": "Part III Riemannian Geometry (L24: Lent, 24 lectures), A. Kovalev, current Part III Guide to Courses (page headed 2026-2027), literature list ('the first few chapters provide a good introductory reading')",
+     "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/GtC/Differential%20Geometry%20and%20Topology/Riemannian-Geometry_Kovalev.pdf"
+    },
+    {
+     "author": "Petersen",
+     "title": "Riemannian Geometry",
+     "university": "University of Cambridge",
+     "course": "Part III Riemannian Geometry (L24: Lent, 24 lectures), A. Kovalev, current Part III Guide to Courses (page headed 2026-2027), literature list",
+     "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/GtC/Differential%20Geometry%20and%20Topology/Riemannian-Geometry_Kovalev.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Chavel",
+     "title": "Riemannian Geometry: A Modern Introduction",
+     "edition": "1st, 1993 (2nd, 2006)",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a reader with an analytic bent: it stresses volume comparison, isoperimetric inequalities and the Laplacian more than do Carmo does, and assumes more maturity.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part III Riemannian Geometry (L24: Lent, 24 lectures), A. Kovalev, current Part III Guide to Courses (page headed 2026-2027), literature list",
+       "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/GtC/Differential%20Geometry%20and%20Topology/Riemannian-Geometry_Kovalev.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Besse",
+     "title": "Einstein Manifolds",
+     "edition": "1987",
+     "level": "demanding",
+     "role": "reference",
+     "why": "An encyclopaedic research monograph on Ricci curvature, holonomy and Einstein metrics; a reference for the later parts of a second course, not a first text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part III Riemannian Geometry (L24: Lent, 24 lectures), A. Kovalev, current Part III Guide to Courses (page headed 2026-2027), literature list",
+       "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/GtC/Differential%20Geometry%20and%20Topology/Riemannian-Geometry_Kovalev.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "algebraic-geometry-2",
+   "uses": [
+    {
+     "author": "Hartshorne",
+     "title": "Algebraic Geometry, chapters II-V",
+     "university": "University of Oxford",
+     "course": "C2.6 Introduction to Schemes, Part C (fourth year), Hilary 2026-27, reading list (named as 'Algebraic Geometry', no chapters given)",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "Vakil",
+     "title": "The Rising Sea: Foundations of Algebraic Geometry (parts V-VI)",
+     "university": "University of Oxford",
+     "course": "C2.6 Introduction to Schemes, Part C (fourth year), Hilary 2026-27, reading list (named as 'Foundations of Algebraic Geometry', online notes, no parts given)",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "Liu",
+     "title": "Algebraic Geometry and Arithmetic Curves",
+     "university": "University of Oxford",
+     "course": "C2.6 Introduction to Schemes, Part C (fourth year), Hilary 2026-27, further reading",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Eisenbud & Harris",
+     "title": "The Geometry of Schemes",
+     "edition": "2000",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a reader who wants geometric pictures and many examples of schemes before the cohomological machinery; much gentler than Hartshorne but it does not cover sheaf cohomology.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C2.6 Introduction to Schemes, Part C (fourth year), Hilary 2026-27, further reading",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Mumford",
+     "title": "The Red Book of Varieties and Schemes",
+     "edition": "2nd expanded, 1999",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Mumford's lecture notes explaining why schemes are defined as they are, starting from varieties; more motivated and shorter than Hartshorne, with few exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C2.6 Introduction to Schemes, Part C (fourth year), Hilary 2026-27, further reading",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Ellingsrud & Ottem",
+     "title": "Introduction to Schemes",
+     "edition": "online notes in progress (2023 version cited)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "A modern, example-rich first course on schemes and coherent sheaf cohomology written for master's students; more explicit than Hartshorne.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C2.6 Introduction to Schemes, Part C (fourth year), Hilary 2026-27, reading list",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "analytic-number-theory",
+   "uses": [
+    {
+     "author": "Davenport",
+     "title": "Multiplicative Number Theory",
+     "university": "UC Berkeley",
+     "course": "Math 191 Experimental Courses in Mathematics: Analytic Number Theory (upper-division, prerequisite Math 185), Spring 2023 (R. Zhang), instructor's course page: the textbook (3rd edition), most of which is covered. A one-off experimental course; Berkeley has no regular analytic number theory course",
+     "url": "https://sites.google.com/view/ruixiang-zhang/home/teaching/math191_spring2023"
+    }
+   ],
+   "new_books": []
+  },
+  {
+   "id": "harmonic-analysis",
+   "uses": [
+    {
+     "author": "Duoandikoetxea",
+     "title": "Fourier Analysis",
+     "university": "University of Oxford",
+     "course": "C4.7 Fourier Analysis, Part C (fourth year), Michaelmas 2026-27, reading course on the Fourier transform, tempered distributions and Sobolev spaces; reading list ('recommended in addition to the lecture notes')",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    },
+    {
+     "author": "Stein & Shakarchi",
+     "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)",
+     "university": "University of Oxford",
+     "course": "C4.7 Fourier Analysis, Part C (fourth year), Michaelmas 2026-27, reading course on the Fourier transform, tempered distributions and Sobolev spaces; reading list ('recommended in addition to the lecture notes')",
+     "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+    }
+   ],
+   "new_books": [
+    {
+     "author": "Strichartz",
+     "title": "A Guide to Distribution Theory and Fourier Transforms",
+     "edition": "1994 (reprinted 2003)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "An informal, computation-first introduction to distributions and the Fourier transform; suits a reader who wants intuition before the functional-analytic details.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C4.7 Fourier Analysis, Part C (fourth year), Michaelmas 2026-27, reading course on the Fourier transform, tempered distributions and Sobolev spaces; reading list ('recommended in addition to the lecture notes')",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Körner",
+     "title": "Fourier Analysis",
+     "edition": "1988",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "A collection of short, vivid chapters on classical Fourier series and transforms and their applications; easy to dip into, not a systematic route to singular integrals.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C4.7 Fourier Analysis, Part C (fourth year), Michaelmas 2026-27, reading course on the Fourier transform, tempered distributions and Sobolev spaces; reading list ('recommended in addition to the lecture notes')",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Lieb & Loss",
+     "title": "Analysis",
+     "edition": "2nd, 2001",
+     "level": "standard",
+     "role": "reference",
+     "why": "A graduate analysis text built around inequalities, the Fourier transform, distributions and Sobolev spaces; useful as the real-variable toolkit for harmonic analysis and PDE.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "C4.7 Fourier Analysis, Part C (fourth year), Michaelmas 2026-27, reading course on the Fourier transform, tempered distributions and Sobolev spaces; reading list ('recommended in addition to the lecture notes')",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/104293/mod_folder/content/0/4.%20Part%20C/Part%20C%20Mathematics%20Synopses%202026-2027.pdf"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1146 @@
+{
+  "courses": [
+    {
+      "id": "topology",
+      "books": [
+        {
+          "author": "Munkres",
+          "title": "Topology",
+          "edition": "2nd, 2000",
+          "level": "standard",
+          "role": "main",
+          "why": "The default first topology text: complete, careful proofs and many exercises, with the fundamental group and covering spaces in the second half; long, so it rewards steady work rather than skimming.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.901 Introduction to Topology",
+              "url": "https://ocw.mit.edu/courses/18-901-introduction-to-topology-fall-2004/pages/syllabus/"
+            },
+            {
+              "university": "Harvard",
+              "course": "Math 131 Topology",
+              "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/131/13/html/syl.html"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 142 Elementary Algebraic Topology",
+              "url": "https://math.berkeley.edu/~pkoroteev/142.html"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part IB Analysis and Topology",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "A5 Topology (listed under its first-edition title, Topology: A First Course)",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=46582"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-2554-00L Topology",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=197853&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Sutherland",
+          "title": "Introduction to Metric and Topological Spaces",
+          "edition": "2nd, 2009",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Short and friendly, starting from metric spaces; suits a learner coming straight from real analysis, but it stops before the fundamental group.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "University of Cambridge",
+              "course": "Part IB Analysis and Topology",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "A5 Topology",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=46582"
+            }
+          ]
+        },
+        {
+          "author": "Mendelson",
+          "title": "Introduction to Topology",
+          "edition": "3rd, 1975 (Dover reprint 1990)",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "A thin, inexpensive first pass over metric spaces, topological spaces, connectedness and compactness; good for a quick start, too brief to be the only book.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "University of Oxford",
+              "course": "A5 Topology (further reading)",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=46582"
+            }
+          ]
+        },
+        {
+          "author": "Armstrong",
+          "title": "Basic Topology",
+          "edition": "1983",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Geometric and example-led, moving quickly from point-set ideas to surfaces, the fundamental group and simplicial homology; good for intuition, lighter on point-set detail than Munkres.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 142 Elementary Algebraic Topology",
+              "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part II Algebraic Topology",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            }
+          ]
+        },
+        {
+          "author": "Jänich",
+          "title": "Topology",
+          "edition": "English translation, 1984 (German original: Topologie)",
+          "level": "standard",
+          "role": "alternative",
+          "why": "A conversational overview that explains why each idea matters, with many pictures; excellent for motivation, but it has few exercises.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-2554-00L Topology (main reference, German edition)",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=197853&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Lee",
+          "title": "Introduction to Topological Manifolds",
+          "edition": "2nd, 2011",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "Point-set topology taught with manifolds in view, then surfaces, the fundamental group and covering spaces; the best bridge to the later geometry courses, but denser than Munkres.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "University of Cambridge",
+              "course": "Part IB Analysis and Topology",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            }
+          ]
+        },
+        {
+          "author": "Hatcher",
+          "title": "Algebraic Topology (Chapter 1: the fundamental group and covering spaces)",
+          "edition": "2002",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Use Chapter 1 for the fundamental-group part of the course once the point-set material is solid; geometric and rich in examples, but informal in style.",
+          "free_url": "https://pi.math.cornell.edu/~hatcher/AT/ATpage.html",
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-2554-00L Topology",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=197853&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 142 Elementary Algebraic Topology (additional source)",
+              "url": "https://math.berkeley.edu/~pkoroteev/142.html"
+            }
+          ]
+        }
+      ],
+      "lectures": [
+        {
+          "title": "18.901 Introduction to Topology (Fall 2004): lecture notes and problem sets",
+          "provider": "MIT OpenCourseWare",
+          "url": "https://ocw.mit.edu/courses/18-901-introduction-to-topology-fall-2004/",
+          "kind": "notes"
+        },
+        {
+          "title": "Topology & Geometry by Dr Tadashi Tokieda",
+          "provider": "AIMS South Africa (YouTube)",
+          "url": "https://www.youtube.com/playlist?list=PLTBqohhFNBE_09L0i-lf3fYXF5woAbrzJ",
+          "kind": "video"
+        },
+        {
+          "title": "Topology notes (introductory point-set topology) by Allen Hatcher",
+          "provider": "Allen Hatcher, Cornell University (author's site)",
+          "url": "https://pi.math.cornell.edu/~hatcher/Top/TopNotes.pdf",
+          "kind": "notes"
+        }
+      ],
+      "notes": "The Oxford source is the 2020-21 A5 reading list (later years hide the list behind a login); Berkeley has no pure point-set course, so its evidence comes from Math 142; Princeton pages refused automated fetches and Stanford, Chicago and Yale pages naming a text were not found."
+    },
+    {
+      "id": "curves-surfaces",
+      "books": [
+        {
+          "author": "do Carmo",
+          "title": "Differential Geometry of Curves and Surfaces",
+          "edition": "Revised and updated 2nd, 2016 (Dover)",
+          "level": "standard",
+          "role": "main",
+          "why": "The standard text, named by almost every department checked: thorough on local theory and strong on global theorems, with exercises that can be hard and computations that are sometimes heavy.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.950 Differential Geometry (listed as a useful source)",
+              "url": "https://ocw.mit.edu/courses/18-950-differential-geometry-fall-2008/pages/syllabus/"
+            },
+            {
+              "university": "Harvard",
+              "course": "Math 136 Differential Geometry (reading suggestion)",
+              "url": "https://people.math.harvard.edu/~knill/teaching/math136_2025/handouts/syllabus.pdf"
+            },
+            {
+              "university": "Stanford",
+              "course": "Math 143 Differential Geometry",
+              "url": "https://web.stanford.edu/~wojciech/cgi-bin/143.php?content=d"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 140 Differential Geometry (recommended)",
+              "url": "https://math.berkeley.edu/~hutching/teach/140-2019"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part II Differential Geometry",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-3531-00L Differential Geometry I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203420&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Kühnel",
+          "title": "Differential Geometry: Curves - Surfaces - Manifolds",
+          "edition": "3rd, 2015 (AMS)",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Compact and modern, and it continues into Riemannian manifolds, so it joins this course to the next one; terser than do Carmo.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.950 Differential Geometry (required text)",
+              "url": "https://ocw.mit.edu/courses/18-950-differential-geometry-fall-2008/pages/syllabus/"
+            },
+            {
+              "university": "Harvard",
+              "course": "Math 136 Differential Geometry (reading suggestion)",
+              "url": "https://people.math.harvard.edu/~knill/teaching/math136_2025/handouts/syllabus.pdf"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-3531-00L Differential Geometry I (German edition)",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203420&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Pressley",
+          "title": "Elementary Differential Geometry",
+          "edition": "2nd, 2010",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "The gentlest route: short chapters, many worked examples and full solutions, which suits self-study; it covers less global theory.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.950 Differential Geometry (listed as a useful source)",
+              "url": "https://ocw.mit.edu/courses/18-950-differential-geometry-fall-2008/pages/syllabus/"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part II Differential Geometry",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            }
+          ]
+        },
+        {
+          "author": "O'Neill",
+          "title": "Elementary Differential Geometry",
+          "edition": "Revised 2nd, 2006",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Introduces differential forms and moving frames early and explains them slowly; good preparation for manifolds, at the cost of a less classical presentation.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "University of Cambridge",
+              "course": "Part II Differential Geometry",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            }
+          ]
+        },
+        {
+          "author": "Millman & Parker",
+          "title": "Elements of Differential Geometry",
+          "edition": "1977",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Berkeley's usual text: a linear-algebra-based treatment of curves and surfaces that ends with a first look at manifolds; clear but dated and hard to find.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 140 Metric Differential Geometry",
+              "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+            }
+          ]
+        },
+        {
+          "author": "Montiel & Ros",
+          "title": "Curves and Surfaces",
+          "edition": "2nd, 2009 (AMS)",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "Emphasises global theorems with complete, rigorous proofs; for a learner with strong analysis who wants more depth than do Carmo.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-3531-00L Differential Geometry I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203420&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        }
+      ],
+      "lectures": [
+        {
+          "title": "18.950 Differential Geometry (Fall 2008): lecture notes",
+          "provider": "MIT OpenCourseWare",
+          "url": "https://ocw.mit.edu/courses/18-950-differential-geometry-fall-2008/",
+          "kind": "notes"
+        },
+        {
+          "title": "Differential Geometry I (Autumn 2024) lecture notes by Urs Lang",
+          "provider": "ETH Zurich (lecturer's page)",
+          "url": "https://people.math.ethz.ch/~lang/",
+          "kind": "notes"
+        },
+        {
+          "title": "Differential Geometry - Claudio Arezzo - Lecture 01",
+          "provider": "ICTP Postgraduate Diploma lectures (YouTube)",
+          "url": "https://www.youtube.com/watch?v=tKnBj7B2PSg",
+          "kind": "video"
+        }
+      ],
+      "notes": "The Arezzo video URL came from a YouTube search result and the uploading channel was not confirmed; Oxford's B3.2 Geometry of Surfaces page names only lecture notes (its reading list needs a login)."
+    },
+    {
+      "id": "differential-topology",
+      "books": [
+        {
+          "author": "Guillemin & Pollack",
+          "title": "Differential Topology",
+          "edition": "1974 (AMS Chelsea reprint, 2010)",
+          "level": "standard",
+          "role": "main",
+          "why": "The usual undergraduate text: manifolds inside Euclidean space, transversality, intersection theory and degree, built around exercises that carry real content; some proofs are left sketchy.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "Stanford",
+              "course": "Math 147 Differential Topology (supplementary reference)",
+              "url": "https://web.stanford.edu/class/math147/cgi-bin/147.php"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 141 Elementary Differential Topology",
+              "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part II Differential Geometry",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-3531-00L Differential Geometry I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203420&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Milnor",
+          "title": "Topology from the Differentiable Viewpoint",
+          "edition": "Revised reprint, 1997",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Sixty-odd pages covering Sard's theorem, degree and the Pontryagin construction with famous clarity; ideal to read alongside or before Guillemin & Pollack, but it has few exercises.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "Stanford",
+              "course": "Math 147 Differential Topology (main text)",
+              "url": "https://web.stanford.edu/class/math147/cgi-bin/147.php"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part II Differential Geometry",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 214 Differential Topology (recommended)",
+              "url": "https://math.berkeley.edu/~hutching/teach/214-2025/index.html"
+            }
+          ]
+        },
+        {
+          "author": "Tu",
+          "title": "An Introduction to Manifolds",
+          "edition": "2nd, 2011",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "A slow, careful first book on abstract manifolds, differential forms and de Rham cohomology with hints and solutions; less geometric than Guillemin & Pollack and it does not cover transversality.",
+          "free_url": null,
+          "used_at": []
+        },
+        {
+          "author": "Barden & Thomas",
+          "title": "An Introduction to Differential Manifolds",
+          "edition": "2003",
+          "level": "standard",
+          "role": "alternative",
+          "why": "A compact course text taking manifolds from the definition to de Rham cohomology and degree; brisk and economical, with fewer examples.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-3531-00L Differential Geometry I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203420&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Hirsch",
+          "title": "Differential Topology",
+          "edition": "1976 (Graduate Texts in Mathematics 33)",
+          "level": "demanding",
+          "role": "reference",
+          "why": "The graduate treatment of transversality, function spaces, Morse theory and cobordism; read it after Guillemin & Pollack for full proofs.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-3531-00L Differential Geometry I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203420&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            },
+            {
+              "university": "MIT",
+              "course": "18.965 Geometry of Manifolds",
+              "url": "https://ocw.mit.edu/courses/18-965-geometry-of-manifolds-fall-2004/pages/syllabus/"
+            }
+          ]
+        },
+        {
+          "author": "Lee",
+          "title": "Introduction to Smooth Manifolds",
+          "edition": "2nd, 2013",
+          "level": "demanding",
+          "role": "reference",
+          "why": "The encyclopaedic reference for anything Guillemin & Pollack state loosely; too long to be the first book for this course.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-3531-00L Differential Geometry I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203420&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 214 Differential Topology (main text)",
+              "url": "https://math.berkeley.edu/~hutching/teach/214-2025/index.html"
+            }
+          ]
+        }
+      ],
+      "lectures": [
+        {
+          "title": "Differential Topology: John Milnor's lectures (the lectures behind Topology from the Differentiable Viewpoint)",
+          "provider": "YouTube",
+          "url": "https://www.youtube.com/playlist?list=PLelIK3uylPMFHC6Xny11XFXgwwtv9_PO3",
+          "kind": "video"
+        },
+        {
+          "title": "Differential Geometry I (Autumn 2024) lecture notes by Urs Lang (second half: manifolds, mapping degree, differential forms)",
+          "provider": "ETH Zurich (lecturer's page)",
+          "url": "https://people.math.ethz.ch/~lang/",
+          "kind": "notes"
+        }
+      ],
+      "notes": "Cambridge and ETH teach this material inside a combined differential geometry course rather than a separate one; Harvard Math 132 is reported to follow Guillemin & Pollack but no official Harvard page naming it could be fetched, so Harvard is not attributed; the Milnor playlist came from a YouTube search result and its channel was not confirmed."
+    },
+    {
+      "id": "smooth-manifolds",
+      "books": [
+        {
+          "author": "Lee",
+          "title": "Introduction to Smooth Manifolds",
+          "edition": "2nd, 2013",
+          "level": "standard",
+          "role": "main",
+          "why": "The default graduate text: every definition and proof written out in full with a large stock of exercises; its length (700 pages) is the main difficulty.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 214 Differential Topology (main text)",
+              "url": "https://math.berkeley.edu/~hutching/teach/214-2025/index.html"
+            },
+            {
+              "university": "Harvard",
+              "course": "Math 230a Differential Geometry",
+              "url": "https://people.math.harvard.edu/~tcollins/Math230a.html"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part III Differential Geometry",
+              "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/2020-21%20Guide/Part%20III%20Guide%20to%20Courses%202020-21.pdf"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-3531-00L Differential Geometry I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203420&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Tu",
+          "title": "An Introduction to Manifolds",
+          "edition": "2nd, 2011",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Covers the core of Lee in half the pages with hints and solutions; suits a first pass or a learner with less topology, but it omits much (for example most of Lie theory and Frobenius).",
+          "free_url": null,
+          "used_at": []
+        },
+        {
+          "author": "Spivak",
+          "title": "A Comprehensive Introduction to Differential Geometry, Volume I",
+          "edition": "3rd, 1999",
+          "level": "standard",
+          "role": "alternative",
+          "why": "A leisurely, opinionated account of manifolds, forms and integration with excellent exercises; strong on motivation, with idiosyncratic notation.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 214 Differential Topology (recommended)",
+              "url": "https://math.berkeley.edu/~hutching/teach/214-2025/index.html"
+            }
+          ]
+        },
+        {
+          "author": "Taubes",
+          "title": "Differential Geometry: Bundles, Connections, Metrics and Curvature",
+          "edition": "2011",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "Harvard's choice: short chapters that reach vector bundles, connections and curvature quickly, aimed at geometry and physics; terse and light on exercises.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "Harvard",
+              "course": "Math 230a Differential Geometry (textbook)",
+              "url": "https://people.math.harvard.edu/~spicard/230a/230a.html"
+            }
+          ]
+        },
+        {
+          "author": "Nicolaescu",
+          "title": "Lectures on the Geometry of Manifolds",
+          "edition": "2nd, 2007 (updated version free on the author's site)",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "A broad, fast text that goes from manifolds through Riemannian geometry to characteristic classes and elliptic operators; best for a learner who already knows the basics.",
+          "free_url": "https://www3.nd.edu/~lnicolae/Lectures.pdf",
+          "used_at": [
+            {
+              "university": "University of Cambridge",
+              "course": "Part III Differential Geometry",
+              "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/2020-21%20Guide/Part%20III%20Guide%20to%20Courses%202020-21.pdf"
+            }
+          ]
+        },
+        {
+          "author": "Bott & Tu",
+          "title": "Differential Forms in Algebraic Topology",
+          "edition": "1982 (Graduate Texts in Mathematics 82)",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Read the first chapter alongside the differential-forms part of the course for de Rham cohomology done by direct computation; it assumes the manifold basics.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 214 Differential Topology (recommended)",
+              "url": "https://math.berkeley.edu/~hutching/teach/214-2025/index.html"
+            },
+            {
+              "university": "MIT",
+              "course": "18.965 Geometry of Manifolds",
+              "url": "https://ocw.mit.edu/courses/18-965-geometry-of-manifolds-fall-2004/pages/syllabus/"
+            }
+          ]
+        }
+      ],
+      "lectures": [
+        {
+          "title": "Differentiable Manifolds: lecture notes by Nigel Hitchin (2014)",
+          "provider": "University of Oxford (lecturer's page)",
+          "url": "https://people.maths.ox.ac.uk/hitchin/files/LectureNotes/Differentiable_manifolds/manifolds2014.pdf",
+          "kind": "notes"
+        },
+        {
+          "title": "Lectures on the Geometric Anatomy of Theoretical Physics, Frederic Schuller (manifolds start at Lec 06: Topological manifolds and manifold bundles)",
+          "provider": "YouTube",
+          "url": "https://www.youtube.com/watch?v=ZGtoNH702Hw",
+          "kind": "video"
+        },
+        {
+          "title": "18.965 Geometry of Manifolds (Fall 2004): lecture notes",
+          "provider": "MIT OpenCourseWare",
+          "url": "https://ocw.mit.edu/courses/18-965-geometry-of-manifolds-fall-2004/",
+          "kind": "notes"
+        }
+      ],
+      "notes": "Oxford's C3.3 Differentiable Manifolds page names only the Lotay and Hitchin lecture notes (its book list needs a login); the Harvard page naming Lee gives no term (an autumn offering by T. Collins); the Schuller link is one lecture of the series, taken from a YouTube search result, not a playlist."
+    },
+    {
+      "id": "algebraic-topology",
+      "books": [
+        {
+          "author": "Hatcher",
+          "title": "Algebraic Topology",
+          "edition": "2002",
+          "level": "standard",
+          "role": "main",
+          "why": "The text nearly every department names: geometric, full of examples and exercises, and free; its informal style and reliance on Delta-complexes and CW complexes can feel loose on first reading.",
+          "free_url": "https://pi.math.cornell.edu/~hatcher/AT/ATpage.html",
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.905 Algebraic Topology I",
+              "url": "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/pages/syllabus/"
+            },
+            {
+              "university": "Stanford",
+              "course": "Math 215B (graduate algebraic topology, Winter 2012; main textbook)",
+              "url": "https://web.stanford.edu/class/math215b/"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 215A Algebraic Topology (main textbook)",
+              "url": "https://math.berkeley.edu/~hutching/teach/215a-2017"
+            },
+            {
+              "university": "University of Chicago",
+              "course": "Math 317 Geometry/Topology I: Algebraic Topology",
+              "url": "https://math.uchicago.edu/~chonoles/expository-notes/courses/2012/317/syllabus.pdf"
+            },
+            {
+              "university": "Yale",
+              "course": "Algebraic Topology qualifying exam syllabus",
+              "url": "https://math.yale.edu/graduates/qualifying-exams/syllabus-for-the-algebraic-topology-exam"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part III Algebraic Topology",
+              "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/2020-21%20Guide/Part%20III%20Guide%20to%20Courses%202020-21.pdf"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "C3.1 Algebraic Topology",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=47994"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-3001-61L Algebraic Topology I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203671&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Bredon",
+          "title": "Topology and Geometry",
+          "edition": "1993 (Graduate Texts in Mathematics 139)",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "The most common second choice: more formal than Hatcher and tied closely to smooth manifolds and differential forms; dense, and best with some manifold background.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.905 Algebraic Topology I",
+              "url": "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/pages/syllabus/"
+            },
+            {
+              "university": "Stanford",
+              "course": "Math 215B (graduate algebraic topology, Winter 2012; alternative reference)",
+              "url": "https://web.stanford.edu/class/math215b/"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 215A Algebraic Topology",
+              "url": "https://math.berkeley.edu/~hutching/teach/215a-2017"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "C3.1 Algebraic Topology",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=47994"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-3001-61L Algebraic Topology I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203671&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Massey",
+          "title": "A Basic Course in Algebraic Topology",
+          "edition": "1991 (Graduate Texts in Mathematics 127)",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "A slower, classical treatment of surfaces, the fundamental group, covering spaces and singular homology; good if Hatcher feels too fast, less wide in coverage.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "University of Cambridge",
+              "course": "Part II Algebraic Topology",
+              "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "C3.1 Algebraic Topology (further reading)",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=47994"
+            }
+          ]
+        },
+        {
+          "author": "Munkres",
+          "title": "Elements of Algebraic Topology",
+          "edition": "1984",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Homology and cohomology only, developed carefully from simplicial complexes with every detail supplied; it has no fundamental group or homotopy theory.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.905 Algebraic Topology I",
+              "url": "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/pages/syllabus/"
+            },
+            {
+              "university": "University of Chicago",
+              "course": "Math 317 Geometry/Topology I: Algebraic Topology (other texts)",
+              "url": "https://math.uchicago.edu/~chonoles/expository-notes/courses/2012/317/syllabus.pdf"
+            }
+          ]
+        },
+        {
+          "author": "Miller",
+          "title": "Lectures on Algebraic Topology",
+          "edition": "2021",
+          "level": "standard",
+          "role": "alternative",
+          "why": "The lecture notes of MIT's 18.905 and 18.906 turned into a book: concise, categorical and modern, a good free complement to Hatcher with fewer pictures and examples.",
+          "free_url": "https://math.mit.edu/~hrm/papers/lectures-905-906.pdf",
+          "used_at": []
+        },
+        {
+          "author": "tom Dieck",
+          "title": "Algebraic Topology",
+          "edition": "2008 (EMS Textbooks in Mathematics)",
+          "level": "demanding",
+          "role": "reference",
+          "why": "A comprehensive, homotopy-first reference with full proofs; too condensed for a first reading.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-3001-61L Algebraic Topology I",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203671&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "May",
+          "title": "A Concise Course in Algebraic Topology",
+          "edition": "1999",
+          "level": "demanding",
+          "role": "reference",
+          "why": "A very compressed, category-theoretic view of the whole subject; useful for seeing the structure after learning the material elsewhere, hard as a first text.",
+          "free_url": "https://www.math.uchicago.edu/~may/CONCISE/ConciseRevised.pdf",
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.905 Algebraic Topology I",
+              "url": "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/pages/syllabus/"
+            },
+            {
+              "university": "University of Chicago",
+              "course": "Math 317 Geometry/Topology I: Algebraic Topology (other texts)",
+              "url": "https://math.uchicago.edu/~chonoles/expository-notes/courses/2012/317/syllabus.pdf"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part III Algebraic Topology",
+              "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/2020-21%20Guide/Part%20III%20Guide%20to%20Courses%202020-21.pdf"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "C3.1 Algebraic Topology (further reading)",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=47994"
+            }
+          ]
+        }
+      ],
+      "lectures": [
+        {
+          "title": "18.905 Algebraic Topology I (Fall 2016): lecture notes by Haynes Miller",
+          "provider": "MIT OpenCourseWare",
+          "url": "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/",
+          "kind": "notes"
+        },
+        {
+          "title": "Algebraic Topology I - Pierre Albin (first-year graduate course, UIUC)",
+          "provider": "YouTube",
+          "url": "https://www.youtube.com/playlist?list=PLjuyMEhIbRmBixjg0ZeRvWBQx_KMGC5Tv",
+          "kind": "video"
+        }
+      ],
+      "notes": "Yale's source is the department's qualifying-exam syllabus, not a course page; Harvard Math 231a syllabi (reported to use Miller and Hatcher) returned HTTP 403, so Harvard is not attributed; the Stanford, Chicago and Oxford pages are from 2012, 2012 and 2020-21."
+    },
+    {
+      "id": "riemannian-geometry",
+      "books": [
+        {
+          "author": "do Carmo",
+          "title": "Riemannian Geometry",
+          "edition": "1992 (translated by F. Flaherty)",
+          "level": "standard",
+          "role": "main",
+          "why": "The classic course text, named by all four departments found: short chapters with good exercises that reach comparison theorems and the sphere theorem; it uses older notation and avoids differential forms.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.965 Geometry of Manifolds I (Fall 2017 text)",
+              "url": "https://math.mit.edu/classes/18.965/2017FA/syllabus.pdf"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 240 Riemannian Geometry (recommended)",
+              "url": "https://math.berkeley.edu/~sosun/RG2018f.html"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "C3.11 Riemannian Geometry",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=48388"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-3532-08L Differential Geometry II",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198651&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Lee",
+          "title": "Introduction to Riemannian Manifolds",
+          "edition": "2nd, 2018 (1st edition titled Riemannian Manifolds: An Introduction to Curvature)",
+          "level": "standard",
+          "role": "alternative",
+          "why": "The most readable modern text and the natural sequel to Lee's Smooth Manifolds: careful and well motivated, though it covers fewer advanced topics than do Carmo or Petersen.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 240 Riemannian Geometry (required text, 1st edition)",
+              "url": "https://math.berkeley.edu/~sosun/RG2018f.html"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "C3.11 Riemannian Geometry (1st edition)",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=48388"
+            }
+          ]
+        },
+        {
+          "author": "Boothby",
+          "title": "An Introduction to Differentiable Manifolds and Riemannian Geometry",
+          "edition": "Revised 2nd, 2003",
+          "level": "gentle",
+          "role": "alternative",
+          "why": "Starts from the definition of a manifold and reaches curvature slowly with many examples; suits a learner whose manifold background is thin, and stops early.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "University of Oxford",
+              "course": "C3.11 Riemannian Geometry",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=48388"
+            }
+          ]
+        },
+        {
+          "author": "Gallot, Hulin & Lafontaine",
+          "title": "Riemannian Geometry",
+          "edition": "3rd, 2004",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "Example-driven and fast, with many exercises that have solutions; best as a second book alongside do Carmo or Lee.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 240 Riemannian Geometry (recommended)",
+              "url": "https://math.berkeley.edu/~sosun/RG2018f.html"
+            },
+            {
+              "university": "University of Oxford",
+              "course": "C3.11 Riemannian Geometry",
+              "url": "https://courses.maths.ox.ac.uk/mod/page/view.php?id=48388"
+            },
+            {
+              "university": "ETH Zurich",
+              "course": "401-3532-08L Differential Geometry II",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198651&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Petersen",
+          "title": "Riemannian Geometry",
+          "edition": "3rd, 2016",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "A research-oriented text with broad coverage of comparison geometry and the Bochner technique; its notation is unusual and it is hard as a first book.",
+          "free_url": null,
+          "used_at": []
+        },
+        {
+          "author": "O'Neill",
+          "title": "Semi-Riemannian Geometry: With Applications to Relativity",
+          "edition": "1983",
+          "level": "standard",
+          "role": "reference",
+          "why": "Clear, precise foundations that also cover Lorentzian metrics; the one to pick if general relativity is the goal.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-3532-08L Differential Geometry II",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=198651&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+            }
+          ]
+        },
+        {
+          "author": "Milnor",
+          "title": "Morse Theory",
+          "edition": "1963 (Annals of Mathematics Studies 51)",
+          "level": "demanding",
+          "role": "reference",
+          "why": "Part II is a famous thirty-page rapid course in Riemannian geometry, and the rest shows geodesics being used to study topology; short on exercises.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 240 Riemannian Geometry (recommended)",
+              "url": "https://math.berkeley.edu/~sosun/RG2018f.html"
+            }
+          ]
+        }
+      ],
+      "lectures": [],
+      "notes": "No lecture series could be verified for this course; Berkeley's Fall 2021 Math 240 syllabus is reported to require Lee and Petersen but that PDF was not fetched, so Petersen is unattributed; the Oxford list is from 2020-21 and the Berkeley page from Fall 2018."
+    },
+    {
+      "id": "algebraic-topology-2",
+      "books": [
+        {
+          "author": "May",
+          "title": "A Concise Course in Algebraic Topology",
+          "edition": "1999",
+          "level": "demanding",
+          "role": "main",
+          "why": "A compressed, categorical account of homotopy theory, fibrations, cofibrations and generalised cohomology; it suits a second pass by someone who has finished Hatcher, and it has very few worked examples.",
+          "free_url": "https://www.math.uchicago.edu/~may/CONCISE/ConciseRevised.pdf",
+          "used_at": [
+            {
+              "university": "Harvard",
+              "course": "Math 231br Advanced Algebraic Topology (Spring 2014)",
+              "url": "https://gereonq.folk.ntnu.no/Math231b/231b-Syllabus.pdf"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part III Algebraic Topology",
+              "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/2020-21%20Guide/Part%20III%20Guide%20to%20Courses%202020-21.pdf"
+            }
+          ]
+        },
+        {
+          "author": "Bott & Tu",
+          "title": "Differential Forms in Algebraic Topology",
+          "edition": "1982 (Graduate Texts in Mathematics 82)",
+          "level": "standard",
+          "role": "main",
+          "why": "Teaches Poincare duality, the Thom isomorphism, spectral sequences and characteristic classes through differential forms and explicit computation; the friendliest route into spectral sequences, though it works over the reals for most of the book.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "ETH Zurich",
+              "course": "401-3570-26L Differential Forms in Algebraic Topology (seminar on the book)",
+              "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=202041&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part III Algebraic Topology",
+              "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/2020-21%20Guide/Part%20III%20Guide%20to%20Courses%202020-21.pdf"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 215B Algebraic Topology (Spring 2004)",
+              "url": "https://math.berkeley.edu/~hutching/teach/215b-2004/index.html"
+            },
+            {
+              "university": "MIT",
+              "course": "18.965 Geometry of Manifolds (Fall 2004)",
+              "url": "https://ocw.mit.edu/courses/18-965-geometry-of-manifolds-fall-2004/pages/syllabus/"
+            }
+          ]
+        },
+        {
+          "author": "Hatcher",
+          "title": "Algebraic Topology, Chapter 4 (homotopy theory) with the online chapter on spectral sequences",
+          "edition": "2002; spectral sequences chapter online only",
+          "level": "standard",
+          "role": "alternative",
+          "why": "Continues in the same geometric style as the first course: higher homotopy groups, fibrations, Postnikov towers and Steenrod squares, plus a free draft chapter on the Serre spectral sequence.",
+          "free_url": "https://pi.math.cornell.edu/~hatcher/AT/ATpage.html",
+          "used_at": [
+            {
+              "university": "MIT",
+              "course": "18.906 Algebraic Topology II",
+              "url": "https://ocw.mit.edu/courses/18-906-algebraic-topology-ii-spring-2020/pages/references/"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 215B Algebraic Topology (Spring 2011)",
+              "url": "https://math.berkeley.edu/~hutching/teach/215b-2011/index.html"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part III Homotopy Theory",
+              "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/2020-21%20Guide/Part%20III%20Guide%20to%20Courses%202020-21.pdf"
+            }
+          ]
+        },
+        {
+          "author": "Mosher & Tangora",
+          "title": "Cohomology Operations and Applications in Homotopy Theory",
+          "edition": "1968 (Dover reprint, 2008)",
+          "level": "standard",
+          "role": "alternative",
+          "why": "A short, cheap book that goes straight to Steenrod squares, the Serre spectral sequence and computing homotopy groups of spheres; terse, but every chapter is a usable lecture.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "Harvard",
+              "course": "Math 231br Advanced Algebraic Topology (Spring 2014)",
+              "url": "https://gereonq.folk.ntnu.no/Math231b/231b-Syllabus.pdf"
+            },
+            {
+              "university": "University of Cambridge",
+              "course": "Part III Homotopy Theory",
+              "url": "https://www.maths.cam.ac.uk/postgrad/part-iii/files/misc/2020-21%20Guide/Part%20III%20Guide%20to%20Courses%202020-21.pdf"
+            }
+          ]
+        },
+        {
+          "author": "Milnor & Stasheff",
+          "title": "Characteristic Classes",
+          "edition": "1974 (Annals of Mathematics Studies 76)",
+          "level": "standard",
+          "role": "reference",
+          "why": "The standard source for vector bundles, Stiefel-Whitney, Chern and Pontryagin classes and cobordism; beautifully written, with exercises but no solutions.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "Harvard",
+              "course": "Math 231br Advanced Algebraic Topology (Spring 2014)",
+              "url": "https://gereonq.folk.ntnu.no/Math231b/231b-Syllabus.pdf"
+            },
+            {
+              "university": "UC Berkeley",
+              "course": "Math 215B Algebraic Topology (Spring 2011)",
+              "url": "https://math.berkeley.edu/~hutching/teach/215b-2011/index.html"
+            }
+          ]
+        },
+        {
+          "author": "McCleary",
+          "title": "A User's Guide to Spectral Sequences",
+          "edition": "2nd, 2001",
+          "level": "demanding",
+          "role": "reference",
+          "why": "The reference for how spectral sequences are built and used, with many worked computations; to consult, not to read cover to cover.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 215B Algebraic Topology (Spring 2011)",
+              "url": "https://math.berkeley.edu/~hutching/teach/215b-2011/index.html"
+            }
+          ]
+        },
+        {
+          "author": "Fomenko & Fuchs",
+          "title": "Homotopical Topology",
+          "edition": "2nd, 2016 (Graduate Texts in Mathematics 273)",
+          "level": "demanding",
+          "role": "alternative",
+          "why": "One volume covering homotopy, homology, spectral sequences, cohomology operations and K-theory with many pictures and exercises; lively but quick, and it assumes maturity.",
+          "free_url": null,
+          "used_at": [
+            {
+              "university": "UC Berkeley",
+              "course": "Math 215B Algebraic Topology (Spring 2024)",
+              "url": "https://math.berkeley.edu/~giventh/24215.html"
+            }
+          ]
+        }
+      ],
+      "lectures": [
+        {
+          "title": "18.906 Algebraic Topology II (Spring 2020): lecture notes by Haynes Miller",
+          "provider": "MIT OpenCourseWare",
+          "url": "https://ocw.mit.edu/courses/18-906-algebraic-topology-ii-spring-2020/",
+          "kind": "notes"
+        },
+        {
+          "title": "Spectral Sequences: online chapter of Algebraic Topology by Allen Hatcher",
+          "provider": "Allen Hatcher, Cornell University (author's site)",
+          "url": "https://pi.math.cornell.edu/~hatcher/AT/ATch5.pdf",
+          "kind": "notes"
+        }
+      ],
+      "notes": "The Harvard Math 231br syllabus is hosted on the instructor's personal site, not harvard.edu; MIT 18.906 has no required text and its evidence is the course's references page; the Cambridge and MIT entries for Bott & Tu and the Cambridge entry for May come from first graduate courses (Part III Algebraic Topology, 18.965), not second courses."
+    }
+  ]
+}

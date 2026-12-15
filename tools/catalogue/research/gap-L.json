@@ -1,0 +1,751 @@
+[
+ {
+  "id": "proofs",
+  "title": "Proofs & Logic",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Velleman",
+    "title": "How to Prove It: A Structured Approach"
+   },
+   {
+    "author": "Sally",
+    "title": "Tools of the Trade: Introduction to Advanced Mathematics"
+   },
+   {
+    "author": "Hammack",
+    "title": "Book of Proof"
+   },
+   {
+    "author": "Allenby",
+    "title": "Numbers and Proofs"
+   },
+   {
+    "author": "Halmos",
+    "title": "Naive Set Theory"
+   },
+   {
+    "author": "Schichl & Steinbauer",
+    "title": "Einführung in das mathematische Arbeiten"
+   },
+   {
+    "author": "Houston",
+    "title": "How to Think Like a Mathematician: A Companion to Undergraduate Mathematics"
+   },
+   {
+    "author": "Stewart & Tall",
+    "title": "The Foundations of Mathematics"
+   },
+   {
+    "author": "Lehman, Leighton & Meyer",
+    "title": "Mathematics for Computer Science"
+   },
+   {
+    "author": "Solow",
+    "title": "How to Read and Do Proofs: An Introduction to Mathematical Thought Processes"
+   },
+   {
+    "author": "Aigner & Ziegler",
+    "title": "Proofs from THE BOOK"
+   },
+   {
+    "author": "Engel",
+    "title": "Problem-Solving Strategies"
+   },
+   {
+    "author": "Cupillari",
+    "title": "The Nuts and Bolts of Proofs"
+   }
+  ],
+  "phase": 1,
+  "phase_title": "Foundations"
+ },
+ {
+  "id": "calc",
+  "title": "Calculus",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Spivak",
+    "title": "Calculus"
+   },
+   {
+    "author": "Rudin",
+    "title": "Principles of Mathematical Analysis"
+   },
+   {
+    "author": "Apostol",
+    "title": "Calculus, Volume 1: One-Variable Calculus, with an Introduction to Linear Algebra"
+   },
+   {
+    "author": "Burkill",
+    "title": "A First Course in Mathematical Analysis"
+   },
+   {
+    "author": "Zorich",
+    "title": "Mathematical Analysis I"
+   },
+   {
+    "author": "Stewart",
+    "title": "Single Variable Calculus: Concepts and Contexts"
+   },
+   {
+    "author": "Alcock",
+    "title": "How to Think About Analysis"
+   },
+   {
+    "author": "Ross",
+    "title": "Elementary Analysis: The Theory of Calculus"
+   },
+   {
+    "author": "Strang & Herman",
+    "title": "Calculus, Volumes 1 and 2 (OpenStax)"
+   },
+   {
+    "author": "Boelkins",
+    "title": "Active Calculus"
+   }
+  ],
+  "phase": 1,
+  "phase_title": "Foundations"
+ },
+ {
+  "id": "ode",
+  "title": "Differential Equations",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Tenenbaum & Pollard",
+    "title": "Ordinary Differential Equations"
+   },
+   {
+    "author": "Strogatz",
+    "title": "Nonlinear Dynamics and Chaos"
+   },
+   {
+    "author": "Boyce & DiPrima",
+    "title": "Elementary Differential Equations and Boundary Value Problems"
+   },
+   {
+    "author": "Edwards & Penney",
+    "title": "Elementary Differential Equations with Boundary Value Problems"
+   },
+   {
+    "author": "Hirsch, Smale & Devaney",
+    "title": "Differential Equations, Dynamical Systems, and an Introduction to Chaos"
+   },
+   {
+    "author": "Robinson",
+    "title": "An Introduction to Ordinary Differential Equations"
+   },
+   {
+    "author": "Collins",
+    "title": "Differential and Integral Equations"
+   },
+   {
+    "author": "Polking, Boggess & Arnold",
+    "title": "Differential Equations"
+   },
+   {
+    "author": "Birkhoff & Rota",
+    "title": "Ordinary Differential Equations"
+   },
+   {
+    "author": "Simmons & Krantz",
+    "title": "Differential Equations: Theory, Technique, and Practice"
+   }
+  ],
+  "phase": 2,
+  "phase_title": "Undergraduate core"
+ },
+ {
+  "id": "differential-topology",
+  "title": "Differential Topology",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Guillemin & Pollack",
+    "title": "Differential Topology"
+   },
+   {
+    "author": "Milnor",
+    "title": "Topology from the Differentiable Viewpoint"
+   },
+   {
+    "author": "Hirsch",
+    "title": "Differential Topology"
+   },
+   {
+    "author": "Lee",
+    "title": "Introduction to Smooth Manifolds"
+   },
+   {
+    "author": "Barden & Thomas",
+    "title": "An Introduction to Differential Manifolds"
+   },
+   {
+    "author": "Tu",
+    "title": "An Introduction to Manifolds"
+   }
+  ],
+  "phase": 3,
+  "phase_title": "Upper undergraduate"
+ },
+ {
+  "id": "logic",
+  "title": "Mathematical Logic",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Enderton",
+    "title": "A Mathematical Introduction to Logic"
+   },
+   {
+    "author": "Hamilton",
+    "title": "Logic for Mathematicians"
+   },
+   {
+    "author": "Shoenfield",
+    "title": "Mathematical Logic"
+   },
+   {
+    "author": "van Dalen",
+    "title": "Logic and Structure"
+   },
+   {
+    "author": "Cori & Lascar",
+    "title": "Mathematical Logic: A Course with Exercises (Parts I and II)"
+   },
+   {
+    "author": "Johnstone",
+    "title": "Notes on Logic and Set Theory"
+   },
+   {
+    "author": "Lindström",
+    "title": "Aspects of Incompleteness"
+   },
+   {
+    "author": "Leary & Kristiansen",
+    "title": "A Friendly Introduction to Mathematical Logic"
+   }
+  ],
+  "phase": 3,
+  "phase_title": "Upper undergraduate"
+ },
+ {
+  "id": "lie-groups",
+  "title": "Lie Groups and Lie Algebras",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Hall",
+    "title": "Lie Groups, Lie Algebras, and Representations: An Elementary Introduction"
+   },
+   {
+    "author": "Fulton and Harris",
+    "title": "Representation Theory: A First Course"
+   },
+   {
+    "author": "Humphreys",
+    "title": "Introduction to Lie Algebras and Representation Theory"
+   },
+   {
+    "author": "Erdmann and Wildon",
+    "title": "Introduction to Lie Algebras"
+   },
+   {
+    "author": "Bröcker and tom Dieck",
+    "title": "Representations of Compact Lie Groups"
+   },
+   {
+    "author": "Varadarajan",
+    "title": "Lie Groups, Lie Algebras, and Their Representations"
+   },
+   {
+    "author": "Kirillov Jr.",
+    "title": "An Introduction to Lie Groups and Lie Algebras"
+   },
+   {
+    "author": "Knapp",
+    "title": "Lie Groups Beyond an Introduction"
+   },
+   {
+    "author": "Sepanski",
+    "title": "Compact Lie Groups"
+   },
+   {
+    "author": "Bump",
+    "title": "Lie Groups"
+   }
+  ],
+  "phase": 4,
+  "phase_title": "Graduate core"
+ },
+ {
+  "id": "smooth-manifolds",
+  "title": "Smooth Manifolds",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Lee",
+    "title": "Introduction to Smooth Manifolds"
+   },
+   {
+    "author": "Spivak",
+    "title": "A Comprehensive Introduction to Differential Geometry, Volume I"
+   },
+   {
+    "author": "Bott & Tu",
+    "title": "Differential Forms in Algebraic Topology"
+   },
+   {
+    "author": "Milnor",
+    "title": "Topology from the Differentiable Viewpoint"
+   },
+   {
+    "author": "Guillemin & Pollack",
+    "title": "Differential Topology"
+   },
+   {
+    "author": "Warner",
+    "title": "Foundations of Differentiable Manifolds and Lie Groups"
+   },
+   {
+    "author": "Spivak",
+    "title": "Calculus on Manifolds"
+   },
+   {
+    "author": "Taubes",
+    "title": "Differential Geometry: Bundles, Connections, Metrics and Curvature"
+   },
+   {
+    "author": "Nicolaescu",
+    "title": "Lectures on the Geometry of Manifolds"
+   },
+   {
+    "author": "do Carmo",
+    "title": "Differential Forms and Applications"
+   },
+   {
+    "author": "Cohen",
+    "title": "Bundles, Manifolds, and Homotopy (book draft)"
+   },
+   {
+    "author": "Dundas",
+    "title": "A Short Course in Differential Topology"
+   },
+   {
+    "author": "Boothby",
+    "title": "An Introduction to Differentiable Manifolds and Riemannian Geometry"
+   },
+   {
+    "author": "Barden & Thomas",
+    "title": "An Introduction to Differential Manifolds"
+   },
+   {
+    "author": "Berger & Gostiaux",
+    "title": "Differential Geometry: Manifolds, Curves, and Surfaces"
+   },
+   {
+    "author": "Tu",
+    "title": "An Introduction to Manifolds"
+   }
+  ],
+  "phase": 4,
+  "phase_title": "Graduate core"
+ },
+ {
+  "id": "algebraic-number-theory",
+  "title": "Algebraic Number Theory",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Neukirch",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Milne",
+    "title": "Algebraic Number Theory (course notes)"
+   },
+   {
+    "author": "Cassels and Fröhlich (eds.)",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Marcus",
+    "title": "Number Fields"
+   },
+   {
+    "author": "Lang",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Samuel",
+    "title": "Algebraic Theory of Numbers"
+   },
+   {
+    "author": "Stewart and Tall",
+    "title": "Algebraic Number Theory and Fermat's Last Theorem"
+   },
+   {
+    "author": "Serre",
+    "title": "Local Fields"
+   },
+   {
+    "author": "Neukirch",
+    "title": "Class Field Theory: The Bonn Lectures"
+   }
+  ],
+  "phase": 4,
+  "phase_title": "Graduate core"
+ },
+ {
+  "id": "riemann-surfaces",
+  "title": "Riemann Surfaces",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Forster",
+    "title": "Lectures on Riemann Surfaces"
+   },
+   {
+    "author": "Farkas & Kra",
+    "title": "Riemann Surfaces"
+   },
+   {
+    "author": "Beardon",
+    "title": "A Primer on Riemann Surfaces"
+   },
+   {
+    "author": "Jones & Singerman",
+    "title": "Complex Functions: An Algebraic and Geometric Viewpoint"
+   },
+   {
+    "author": "Miranda",
+    "title": "Algebraic Curves and Riemann Surfaces"
+   },
+   {
+    "author": "Donaldson",
+    "title": "Riemann Surfaces"
+   },
+   {
+    "author": "Jost",
+    "title": "Compact Riemann Surfaces: An Introduction to Contemporary Mathematics"
+   }
+  ],
+  "phase": 5,
+  "phase_title": "Advanced graduate"
+ },
+ {
+  "id": "riemannian-geometry",
+  "title": "Riemannian Geometry",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "do Carmo",
+    "title": "Riemannian Geometry"
+   },
+   {
+    "author": "Gallot, Hulin & Lafontaine",
+    "title": "Riemannian Geometry"
+   },
+   {
+    "author": "Taubes",
+    "title": "Differential Geometry: Bundles, Connections, Metrics and Curvature"
+   },
+   {
+    "author": "Lee",
+    "title": "Introduction to Riemannian Manifolds"
+   },
+   {
+    "author": "Boothby",
+    "title": "An Introduction to Differentiable Manifolds and Riemannian Geometry"
+   },
+   {
+    "author": "Milnor",
+    "title": "Morse Theory"
+   },
+   {
+    "author": "Petersen",
+    "title": "Riemannian Geometry"
+   },
+   {
+    "author": "O'Neill",
+    "title": "Semi-Riemannian Geometry: With Applications to Relativity"
+   },
+   {
+    "author": "Cheeger & Ebin",
+    "title": "Comparison Theorems in Riemannian Geometry"
+   },
+   {
+    "author": "Schoen & Yau",
+    "title": "Lectures on Differential Geometry"
+   },
+   {
+    "author": "Lee",
+    "title": "Manifolds and Differential Geometry"
+   },
+   {
+    "author": "Kobayashi & Nomizu",
+    "title": "Foundations of Differential Geometry"
+   },
+   {
+    "author": "Chavel",
+    "title": "Riemannian Geometry: A Modern Introduction"
+   },
+   {
+    "author": "Besse",
+    "title": "Einstein Manifolds"
+   }
+  ],
+  "phase": 5,
+  "phase_title": "Advanced graduate"
+ },
+ {
+  "id": "algebraic-topology-2",
+  "title": "Advanced Algebraic Topology",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "May",
+    "title": "A Concise Course in Algebraic Topology"
+   },
+   {
+    "author": "Bott & Tu",
+    "title": "Differential Forms in Algebraic Topology"
+   },
+   {
+    "author": "Hatcher",
+    "title": "Algebraic Topology, Chapter 4 (homotopy theory) with the online chapter on spectral sequences"
+   },
+   {
+    "author": "Milnor & Stasheff",
+    "title": "Characteristic Classes"
+   },
+   {
+    "author": "Mosher & Tangora",
+    "title": "Cohomology Operations and Applications in Homotopy Theory"
+   },
+   {
+    "author": "McCleary",
+    "title": "A User's Guide to Spectral Sequences"
+   },
+   {
+    "author": "Fomenko & Fuchs",
+    "title": "Homotopical Topology"
+   }
+  ],
+  "phase": 5,
+  "phase_title": "Advanced graduate"
+ },
+ {
+  "id": "algebraic-geometry-2",
+  "title": "Algebraic Geometry II",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Hartshorne",
+    "title": "Algebraic Geometry, chapters II-V"
+   },
+   {
+    "author": "Liu",
+    "title": "Algebraic Geometry and Arithmetic Curves"
+   },
+   {
+    "author": "Vakil",
+    "title": "The Rising Sea: Foundations of Algebraic Geometry (parts V-VI)"
+   },
+   {
+    "author": "Beauville",
+    "title": "Complex Algebraic Surfaces"
+   },
+   {
+    "author": "Shafarevich",
+    "title": "Basic Algebraic Geometry 2: Schemes and Complex Manifolds"
+   },
+   {
+    "author": "Eisenbud & Harris",
+    "title": "The Geometry of Schemes"
+   },
+   {
+    "author": "Mumford",
+    "title": "The Red Book of Varieties and Schemes"
+   },
+   {
+    "author": "Ellingsrud & Ottem",
+    "title": "Introduction to Schemes"
+   },
+   {
+    "author": "Görtz and Wedhorn",
+    "title": "Algebraic Geometry II: Cohomology of Schemes"
+   }
+  ],
+  "phase": 5,
+  "phase_title": "Advanced graduate"
+ },
+ {
+  "id": "class-field-theory",
+  "title": "Class Field Theory",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Milne",
+    "title": "Class Field Theory (course notes)"
+   },
+   {
+    "author": "Neukirch",
+    "title": "Algebraic Number Theory, chapters IV-VI"
+   },
+   {
+    "author": "Cassels and Fröhlich (eds.)",
+    "title": "Algebraic Number Theory"
+   },
+   {
+    "author": "Serre",
+    "title": "Local Fields"
+   },
+   {
+    "author": "Neukirch",
+    "title": "Class Field Theory: The Bonn Lectures"
+   },
+   {
+    "author": "Childress",
+    "title": "Class Field Theory"
+   },
+   {
+    "author": "Cox",
+    "title": "Primes of the Form x^2 + ny^2: Fermat, Class Field Theory, and Complex Multiplication"
+   },
+   {
+    "author": "Artin & Tate",
+    "title": "Class Field Theory"
+   }
+  ],
+  "phase": 5,
+  "phase_title": "Advanced graduate"
+ },
+ {
+  "id": "harmonic-analysis",
+  "title": "Harmonic Analysis",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Stein",
+    "title": "Singular Integrals and Differentiability Properties of Functions"
+   },
+   {
+    "author": "Grafakos",
+    "title": "Classical Fourier Analysis"
+   },
+   {
+    "author": "Stein & Shakarchi",
+    "title": "Fourier Analysis: An Introduction (Princeton Lectures in Analysis I)"
+   },
+   {
+    "author": "Duoandikoetxea",
+    "title": "Fourier Analysis"
+   },
+   {
+    "author": "Muscalu & Schlag",
+    "title": "Classical and Multilinear Harmonic Analysis (2 volumes)"
+   },
+   {
+    "author": "Stein",
+    "title": "Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory Integrals"
+   },
+   {
+    "author": "Katznelson",
+    "title": "An Introduction to Harmonic Analysis"
+   },
+   {
+    "author": "Strichartz",
+    "title": "A Guide to Distribution Theory and Fourier Transforms"
+   },
+   {
+    "author": "Körner",
+    "title": "Fourier Analysis"
+   },
+   {
+    "author": "Lieb & Loss",
+    "title": "Analysis"
+   }
+  ],
+  "phase": 5,
+  "phase_title": "Advanced graduate"
+ },
+ {
+  "id": "stochastic-analysis",
+  "title": "Stochastic Analysis",
+  "find_for": [
+   "Yale"
+  ],
+  "books": [
+   {
+    "author": "Karatzas & Shreve",
+    "title": "Brownian Motion and Stochastic Calculus"
+   },
+   {
+    "author": "Revuz & Yor",
+    "title": "Continuous Martingales and Brownian Motion"
+   },
+   {
+    "author": "Le Gall",
+    "title": "Brownian Motion, Martingales, and Stochastic Calculus"
+   },
+   {
+    "author": "Øksendal",
+    "title": "Stochastic Differential Equations: An Introduction with Applications"
+   },
+   {
+    "author": "Rogers & Williams",
+    "title": "Diffusions, Markov Processes and Martingales (2 volumes)"
+   },
+   {
+    "author": "Steele",
+    "title": "Stochastic Calculus and Financial Applications"
+   },
+   {
+    "author": "Bass",
+    "title": "Stochastic Processes"
+   },
+   {
+    "author": "Mörters & Peres",
+    "title": "Brownian Motion"
+   },
+   {
+    "author": "Durrett",
+    "title": "Stochastic Calculus"
+   }
+  ],
+  "phase": 5,
+  "phase_title": "Advanced graduate"
+ }
+]

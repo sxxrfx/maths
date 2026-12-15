@@ -1,0 +1,1124 @@
+{
+ "courses": [
+  {
+   "id": "proofs",
+   "books": [
+    {
+     "author": "Velleman",
+     "title": "How to Prove It: A Structured Approach",
+     "edition": "3rd, 2019",
+     "level": "gentle",
+     "role": "main",
+     "why": "Suits a first-time proof writer working alone: it teaches logic, quantifiers and proof strategies step by step with many exercises, but it is slow if you already write proofs.",
+     "free_url": null,
+     "used_at": []
+    },
+    {
+     "author": "Hammack",
+     "title": "Book of Proof",
+     "edition": "3rd, 2018 (edition 3.4, 2025)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a beginner who wants a short, friendly and free text on sets, logic, proof techniques, relations, functions and cardinality; it has less on proof strategy than Velleman.",
+     "free_url": "https://richardhammack.github.io/BookOfProof/",
+     "used_at": [
+      {
+       "university": "Harvard",
+       "course": "Math 101 Sets, Groups, and Real Analysis, Spring 2024 (official course textbook)",
+       "url": "https://shmckean.github.io/teaching/sp24-101syllabus.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Houston",
+     "title": "How to Think Like a Mathematician: A Companion to Undergraduate Mathematics",
+     "edition": "1st, 2009",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a school leaver starting a degree: it explains how to read definitions, theorems and proofs and how to write mathematics, but it has less formal logic than Velleman.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Prelims Introduction to University Mathematics (reading list, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Stewart & Tall",
+     "title": "The Foundations of Mathematics",
+     "edition": "2nd, 2015 (Cambridge lists the 1977 edition)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants proof technique tied to building the number systems from sets and logic; it is more conceptual and has fewer drill exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Numbers and Sets (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Allenby",
+     "title": "Numbers and Proofs",
+     "edition": "1st, 1997",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who prefers to learn proof through elementary number theory, with worked examples of good and bad proofs; it covers little logic or set theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Numbers and Sets (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims Introduction to University Mathematics (further reading, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Lehman, Leighton & Meyer",
+     "title": "Mathematics for Computer Science",
+     "edition": "course text, free PDF (2010 version on OCW)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who likes discrete mathematics: it teaches proofs, induction, number theory, graphs and counting with many problems, but it is long and aimed at computer science.",
+     "free_url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/pages/readings/",
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "6.042J / 18.062J Mathematics for Computer Science, Fall 2010",
+       "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/pages/syllabus/"
+      }
+     ]
+    },
+    {
+     "author": "Halmos",
+     "title": "Naive Set Theory",
+     "edition": "1st, 1960 (Springer reprint 1974)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a learner who can already write proofs and wants the set theory every mathematician uses in about 100 terse pages; it has almost no exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Harvard",
+       "course": "Math 101 Sets, Groups and Knots, Fall 2022 (required text)",
+       "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/101/22/html/syl.html"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 101 Sets, Groups and Topology, Fall 2017 (optional text)",
+       "url": "https://people.math.harvard.edu/~bullery/math101/101syllabus.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "6.042J Mathematics for Computer Science, Fall 2010 (Tom Leighton)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/video_galleries/video-lectures/",
+     "kind": "video"
+    }
+   ],
+   "notes": "No page at the ten departments was found that names Velleman; Stanford's proofs course (MATH 56) teaches from Axler and Abbott instead of a proofs book, and the Harvard Spring 2024 syllabus is on the instructor's own site."
+  },
+  {
+   "id": "la",
+   "books": [
+    {
+     "author": "Axler",
+     "title": "Linear Algebra Done Right",
+     "edition": "4th, 2024",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits a learner who can write basic proofs and wants a clean, determinant-free route to vector spaces, eigenvalues and inner products; it has little computation or applications.",
+     "free_url": "https://linear.axler.net/",
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.700 Linear Algebra, Fall 2013",
+       "url": "https://ocw.mit.edu/courses/18-700-linear-algebra-fall-2013/pages/syllabus/"
+      },
+      {
+       "university": "Stanford",
+       "course": "MATH 113 Linear Algebra and Matrix Theory, Autumn 2018",
+       "url": "https://theory.stanford.edu/~jvondrak/MATH113-2018/MATH113.html"
+      },
+      {
+       "university": "Stanford",
+       "course": "MATH 56 Proofs and Modern Mathematics",
+       "url": "https://math.stanford.edu/~andras/syllabus_56.pdf"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 110 Linear Algebra (department selected text)",
+       "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 121 Linear Algebra and Applications, Fall 2014",
+       "url": "https://legacy-www.math.harvard.edu/archive/math121_2014/SyllabusII.pdf"
+      },
+      {
+       "university": "Yale",
+       "course": "MATH 340 Advanced Linear Algebra, Spring 2025 (reference alongside the instructor's notes)",
+       "url": "https://mqtrinh.github.io/math/teaching/yale/math-340/yale_math-340_s-25_syllabus.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Friedberg, Insel & Spence",
+     "title": "Linear Algebra",
+     "edition": "5th, 2019 (the pages cite the 4th, 2003)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants proofs and matrix computation side by side, with determinants early and many routine exercises; it is longer and drier than Axler.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 110 Linear Algebra, Spring 2014 (one of the two usual texts)",
+       "url": "https://math.berkeley.edu/~ribet/110/s14/"
+      },
+      {
+       "university": "Yale",
+       "course": "Math 225 Linear Algebra and Matrix Theory, Spring 2017",
+       "url": "https://math.dartmouth.edu/~auel/courses/225s17/docs/syllabus.pdf"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 121 Linear Algebra and Applications, Spring 2004",
+       "url": "https://abel.math.harvard.edu/archive/121_spring_04/practicalities.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Strang",
+     "title": "Introduction to Linear Algebra",
+     "edition": "5th, 2016 (6th, 2023)",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a learner who wants matrix intuition, computation and applications before or beside the abstract theory; it proves little.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M1 Linear Algebra I (reading list, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Curtis",
+     "title": "Linear Algebra: An Introductory Approach",
+     "edition": "4th, 1984",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants a traditional proof-based course that starts from systems of equations and reaches canonical forms and bilinear forms; the style is older and plainer.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Linear Algebra (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M1 Linear Algebra I and II (reading lists, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Hoffman & Kunze",
+     "title": "Linear Algebra",
+     "edition": "2nd, 1971",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a strong learner who wants the full classical theory over general fields, including canonical forms and modules over polynomial rings; it is dense and has hard exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 217 Honors Linear Algebra, Spring 2002",
+       "url": "https://web.math.princeton.edu/~nelson/217.html"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Linear Algebra (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Halmos",
+     "title": "Finite-Dimensional Vector Spaces",
+     "edition": "2nd, 1958 (Springer reprint 1974)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a learner heading to functional analysis who wants linear algebra told in the language of operators; it is terse and its exercises are few.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Linear Algebra (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Treil",
+     "title": "Linear Algebra Done Wrong",
+     "edition": "free online text (2017 version)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants a free, rigorous first course that keeps matrices and determinants in view; it is less polished than Axler.",
+     "free_url": "https://www.math.brown.edu/streil/papers/LADW/LADW.html",
+     "used_at": [
+      {
+       "university": "Yale",
+       "course": "MATH 340 Advanced Linear Algebra, Spring 2025 (reference alongside the instructor's notes)",
+       "url": "https://mqtrinh.github.io/math/teaching/yale/math-340/yale_math-340_s-25_syllabus.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.06 Linear Algebra, Spring 2010 video lectures (Gilbert Strang)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/video_galleries/video-lectures/",
+     "kind": "video"
+    },
+    {
+     "title": "Linear Algebra Done Right videos (Sheldon Axler, to accompany the book)",
+     "provider": "Sheldon Axler (author's site)",
+     "url": "https://linear.axler.net/LADRvideos.html",
+     "kind": "video"
+    }
+   ],
+   "notes": "The Yale Math 225 syllabus is hosted on the instructor's later Dartmouth site and the Yale MATH 340 syllabus on the instructor's own site; the Princeton evidence is from 2002; ETH Zurich's Linear Algebra I (401-1151-00L) recommends Stammbach and Greub, which are not in this list."
+  },
+  {
+   "id": "calc",
+   "books": [
+    {
+     "author": "Spivak",
+     "title": "Calculus",
+     "edition": "4th, 2008",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits a learner who wants single-variable calculus rebuilt from the axioms of the real numbers with full proofs; the text is clear but the problems are long and hard.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "Math 161 Honors Calculus I (Calegari syllabus)",
+       "url": "https://math.uchicago.edu/~fcale/Calculus/Syllabus.pdf"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Analysis I (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis I and Analysis II (reading lists, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Apostol",
+     "title": "Calculus, Volume 1: One-Variable Calculus, with an Introduction to Linear Algebra",
+     "edition": "2nd, 1967",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants rigorous calculus in a systematic order (integration before differentiation) with more routine practice than Spivak; the style is formal and dry.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.014 Calculus with Theory, Fall 2010",
+       "url": "https://ocw.mit.edu/courses/18-014-calculus-with-theory-fall-2010/pages/syllabus/"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Analysis I (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Alcock",
+     "title": "How to Think About Analysis",
+     "edition": "1st, 2014",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a learner meeting epsilon arguments for the first time: it explains how to read definitions and proofs about sequences, series, continuity and derivatives, but it is a companion with few problems.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis I: Sequences and Series (reading list, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Ross",
+     "title": "Elementary Analysis: The Theory of Calculus",
+     "edition": "2nd, 2013",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a learner who knows computational calculus and wants a slow, careful first pass through sequences, continuity, derivatives and integrals; it goes less deep than Spivak.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 104 Introduction to Analysis (frequently used textbook)",
+       "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+      }
+     ]
+    },
+    {
+     "author": "Burkill",
+     "title": "A First Course in Mathematical Analysis",
+     "edition": "1st, 1962 (paperback 1978)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants a short, exact account of single-variable analysis in under 200 pages; it is brisk and gives little motivation.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Analysis I (appropriate books, marked as particularly well suited, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis I: Sequences and Series (reading list, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Zorich",
+     "title": "Mathematical Analysis I",
+     "edition": "2nd English edition, 2015",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a strong learner who wants a thorough European-style course with many applications to physics and hard problems; it is long and moves to abstraction early.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-1261-07L Analysis I: One Variable (literature, Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203950&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis II: Continuity and Differentiability (further reading, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Rudin",
+     "title": "Principles of Mathematical Analysis",
+     "edition": "3rd, 1976",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a learner who has finished a first rigorous course and wants the compact standard reference in the setting of metric spaces; the proofs are terse and unmotivated.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Princeton",
+       "course": "MAT 215 Analysis in a Single Variable",
+       "url": "https://web.math.princeton.edu/~chang/215.html"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math H104 Honors Introduction to Analysis (frequently used textbook)",
+       "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M2 Analysis II and Analysis III (reading lists, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.014 Calculus with Theory, Fall 2010 (course notes and exams)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-014-calculus-with-theory-fall-2010/",
+     "kind": "notes"
+    },
+    {
+     "title": "M2: Analysis I - Sequences and Series (lecture notes by Vicky Neale and Hilary Priestley)",
+     "provider": "University of Oxford Mathematical Institute",
+     "url": "https://courses.maths.ox.ac.uk/course/view.php?id=5475",
+     "kind": "notes"
+    },
+    {
+     "title": "18.100A Real Analysis, Fall 2020 video lectures (Casey Rodriguez)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-100a-real-analysis-fall-2020/video_galleries/video-lectures/",
+     "kind": "video"
+    }
+   ],
+   "notes": "No source was found for Harvard, Stanford or Yale; the ETH Zurich course lists mainly German texts (Amann and Escher, Forster, Königsberger) with Zorich as the English one, and the Chicago and Princeton pages are instructor syllabi without a stated year."
+  },
+  {
+   "id": "groups",
+   "books": [
+    {
+     "author": "Judson",
+     "title": "Abstract Algebra: Theory and Applications",
+     "edition": "annual edition (2025 edition PDF)",
+     "level": "gentle",
+     "role": "main",
+     "why": "Suits a self-learner who wants a free, readable first course on groups (then rings and fields) with many exercises and applications to coding and cryptography; it does not go as deep as Artin or Dummit and Foote.",
+     "free_url": "https://judsonbooks.org/abstract-algebra-theory-and-applications/",
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.703 Modern Algebra, Spring 2013 (readings)",
+       "url": "https://ocw.mit.edu/courses/18-703-modern-algebra-spring-2013/pages/readings/"
+      }
+     ]
+    },
+    {
+     "author": "Armstrong",
+     "title": "Groups and Symmetry",
+     "edition": "1st, 1988",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants group theory motivated by geometry and symmetry in short chapters, up to the Sylow theorems; it covers groups only, with no rings or fields.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Groups (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M1 Groups and Group Actions (reading list, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Carter",
+     "title": "Visual Group Theory",
+     "edition": "1st, 2009",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a learner who wants pictures first: Cayley diagrams make subgroups, quotients and actions visible, but the proofs are informal and it is a companion to a main text.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IA Groups (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M1 Groups and Group Actions (further reading, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Fraleigh",
+     "title": "A First Course in Abstract Algebra",
+     "edition": "7th, 2003 (8th, 2020, with Brand)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants a steady standard course with many examples and graded exercises on groups, rings and fields; it is wordy and avoids harder topics.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 113 Introduction to Abstract Algebra (frequently used textbook)",
+       "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M1 Groups and Group Actions (further reading, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 101 Sets, Groups and Knots, Fall 2022 (required text)",
+       "url": "https://people.math.harvard.edu/~ctm/home/text/class/harvard/101/22/html/syl.html"
+      }
+     ]
+    },
+    {
+     "author": "Artin",
+     "title": "Algebra",
+     "edition": "2nd, 2010",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a learner with solid linear algebra who wants groups taught through matrices, symmetry and group actions; it leaves gaps for the reader and has hard exercises.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.701 Algebra I, Fall 2010",
+       "url": "https://ocw.mit.edu/courses/18-701-algebra-i-fall-2010/pages/syllabus/"
+      },
+      {
+       "university": "Princeton",
+       "course": "MAT 345 Algebra I, Fall 2012",
+       "url": "https://academicweb.nd.edu/~craicu/345Fall12/handouts/syllabus.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-2003-00L Algebra I (literature, Autumn 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=203291&semkez=2026W&ansicht=KATALOGDATEN&lang=en"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 122 Algebra I: Theory of Groups and Vector Spaces, Fall 2003",
+       "url": "https://abel.math.harvard.edu/archive/122_fall_03/index.html"
+      }
+     ]
+    },
+    {
+     "author": "Dummit & Foote",
+     "title": "Abstract Algebra",
+     "edition": "3rd, 2004",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a learner who wants one complete book with every standard theorem and a very large supply of exercises; chapters 1 to 6 cover group theory, and it is long and dense for a first read.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Harvard",
+       "course": "Math 122 Algebra I: Theory of Groups and Vector Spaces, Fall 2023",
+       "url": "https://people.math.harvard.edu/~elkies/M122.23/index.html"
+      },
+      {
+       "university": "Stanford",
+       "course": "Math 120 Groups and Rings, Fall 2014",
+       "url": "https://math.stanford.edu/~vakil/14-120/"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 113 Introduction to Abstract Algebra, Fall 2013",
+       "url": "https://math.berkeley.edu/~ribet/113/"
+      },
+      {
+       "university": "Yale",
+       "course": "Math 350 Introduction to Abstract Algebra, Fall 2017",
+       "url": "https://math.dartmouth.edu/~auel/courses/350f17/docs/syllabus.pdf"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "Math 25700, Section 33, Autumn 2017 (chapters 1 to 4)",
+       "url": "https://jackgshotton.webspace.durham.ac.uk/math-25700-section-33-autumn-2017/"
+      }
+     ]
+    },
+    {
+     "author": "Herstein",
+     "title": "Topics in Algebra",
+     "edition": "2nd, 1975",
+     "level": "demanding",
+     "role": "problems",
+     "why": "Suits a strong learner who wants to learn by solving hard, well-known problems; the exposition is short and the notation is dated.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math H113 Honors Introduction to Abstract Algebra (frequently used textbook)",
+       "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.703 Modern Algebra, Spring 2013 lecture notes",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-703-modern-algebra-spring-2013/pages/lecture-notes/",
+     "kind": "notes"
+    },
+    {
+     "title": "M1: Groups and Group Actions (lecture notes by Richard Earl)",
+     "provider": "University of Oxford Mathematical Institute",
+     "url": "https://courses.maths.ox.ac.uk/course/view.php?id=5485",
+     "kind": "notes"
+    }
+   ],
+   "notes": "The Princeton, Yale and Chicago syllabi are copies on the instructors' later sites at other universities, not on the departments' own servers."
+  },
+  {
+   "id": "combinatorics",
+   "books": [
+    {
+     "author": "Brualdi",
+     "title": "Introductory Combinatorics",
+     "edition": "5th, 2009",
+     "level": "gentle",
+     "role": "main",
+     "why": "Suits a learner new to the subject who wants counting, pigeonhole, inclusion-exclusion, recurrences, generating functions and some graph theory explained slowly with many exercises; it is light on deeper theory.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 172 Combinatorics (Corteel course page, textbook)",
+       "url": "https://math.berkeley.edu/~corteel/Math172.html"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "Math 28400 Honors Combinatorics and Probability, Spring 2005 (suggested introductory text)",
+       "url": "https://classes.cs.uchicago.edu/archive/2005/spring/27400-1/info/info.html"
+      }
+     ]
+    },
+    {
+     "author": "Bóna",
+     "title": "A Walk Through Combinatorics: An Introduction to Enumeration and Graph Theory",
+     "edition": "3rd, 2011 (5th, 2023)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who writes proofs and wants a broad proof-based tour of enumeration and graph theory with solved exercises; some chapters are brief.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.314 Combinatorial Analysis, Fall 2014",
+       "url": "https://ocw.mit.edu/courses/18-314-combinatorial-analysis-fall-2014/pages/syllabus/"
+      },
+      {
+       "university": "MIT",
+       "course": "18.211 Combinatorial Analysis, Fall 2021 (recommended textbook)",
+       "url": "https://math.mit.edu/~fgotti/docs/Courses/C.%20Combinatorial%20Analysis/SyllabusCA/Syllabus%20(Combinatorial%20Analysis).pdf"
+      }
+     ]
+    },
+    {
+     "author": "Matoušek & Nešetřil",
+     "title": "Invitation to Discrete Mathematics",
+     "edition": "2nd, 2008",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who enjoys clever arguments: it gives several proofs of key results in counting, graphs and probability, with good hints, but less routine drill.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Chicago",
+       "course": "Math 28400 Honors Combinatorics and Probability, Spring 2005 (printed text)",
+       "url": "https://classes.cs.uchicago.edu/archive/2005/spring/27400-1/info/info.html"
+      }
+     ]
+    },
+    {
+     "author": "van Lint & Wilson",
+     "title": "A Course in Combinatorics",
+     "edition": "2nd, 2001",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a strong learner who wants a wide survey including designs, codes and extremal problems in short dense chapters; it assumes algebra and moves fast.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "Stanford",
+       "course": "Math 108 Introduction to Combinatorics and its Applications, Winter 2015",
+       "url": "https://web.stanford.edu/class/math108/"
+      },
+      {
+       "university": "University of Chicago",
+       "course": "Math 28400 Honors Combinatorics and Probability, Spring 2005 (recommended advanced text)",
+       "url": "https://classes.cs.uchicago.edu/archive/2005/spring/27400-1/info/info.html"
+      }
+     ]
+    },
+    {
+     "author": "Stanley",
+     "title": "Algebraic Combinatorics: Walks, Trees, Tableaux, and More",
+     "edition": "2nd, 2018",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a learner with linear algebra who wants to see it used to count walks, trees and tableaux; it is a specialised second course, and the free version on the author's page lacks the exercises.",
+     "free_url": "https://math.mit.edu/~rstan/algcomb/",
+     "used_at": [
+      {
+       "university": "MIT",
+       "course": "18.212 Algebraic Combinatorics, Spring 2019",
+       "url": "https://ocw.mit.edu/courses/18-212-algebraic-combinatorics-spring-2019/pages/syllabus/"
+      },
+      {
+       "university": "MIT",
+       "course": "18.211 Combinatorial Analysis, Fall 2021 (further reading)",
+       "url": "https://math.mit.edu/~fgotti/docs/Courses/C.%20Combinatorial%20Analysis/SyllabusCA/Syllabus%20(Combinatorial%20Analysis).pdf"
+      }
+     ]
+    },
+    {
+     "author": "West",
+     "title": "Introduction to Graph Theory",
+     "edition": "2nd, 2001",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants the graph theory half of combinatorics in full, with careful proofs and a very large set of exercises; it does not cover enumeration.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part A ASO Graph Theory (reading list, 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202024-25.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part B B8.5 Graph Theory (further reading, 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Graph Theory (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "ETH Zurich",
+       "course": "401-3052-10L Graph Theory (literature, Spring 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=197875&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Bollobás",
+     "title": "Modern Graph Theory",
+     "edition": "1st, 1998",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a strong learner who wants extremal, probabilistic and algebraic graph theory at the level of a final-year course; it is terse and the exercises are hard.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part B B8.5 Graph Theory (reading list, 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Graph Theory (appropriate books, marked as particularly well suited, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "MIT",
+       "course": "18.211 Combinatorial Analysis, Fall 2021 (further reading)",
+       "url": "https://math.mit.edu/~fgotti/docs/Courses/C.%20Combinatorial%20Analysis/SyllabusCA/Syllabus%20(Combinatorial%20Analysis).pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "18.212 Algebraic Combinatorics, Spring 2019 lecture notes",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/18-212-algebraic-combinatorics-spring-2019/pages/lecture-notes/",
+     "kind": "notes"
+    },
+    {
+     "title": "6.042J Mathematics for Computer Science, Fall 2010 video lectures (graph theory and counting lectures)",
+     "provider": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/video_galleries/video-lectures/",
+     "kind": "video"
+    }
+   ],
+   "notes": "Cambridge, Oxford and ETH Zurich have no general undergraduate combinatorics course with a book list, so their evidence is from graph theory courses (which also list Diestel, Graph Theory); the Berkeley page gives no term and the Chicago page is from 2005."
+  },
+  {
+   "id": "logic",
+   "books": [
+    {
+     "author": "Enderton",
+     "title": "A Mathematical Introduction to Logic",
+     "edition": "2nd, 2001",
+     "level": "standard",
+     "role": "main",
+     "why": "Suits a learner with some proof experience who wants the standard careful route through propositional and first-order logic, completeness, compactness and incompleteness; the notation is heavy and the pace is slow at first.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part B B1.1 Logic (reading list, 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "UC Berkeley",
+       "course": "Math 125A Mathematical Logic, Fall 2013 (one of three textbooks)",
+       "url": "https://math.berkeley.edu/~antonio/math125A/"
+      },
+      {
+       "university": "Stanford",
+       "course": "PHIL 151 First-Order Logic, Winter 2009 (Philosophy Department)",
+       "url": "https://cs.stanford.edu/~epacuit/classes/phil151-w09/phil151syl.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Hamilton",
+     "title": "Logic for Mathematicians",
+     "edition": "revised edition, 1988",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a learner who wants a short, plain first account of propositional and predicate calculus up to a sketch of incompleteness; it treats model theory and computability only lightly.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part B B1.1 Logic (reading list, 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Logic and Set Theory (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Leary & Kristiansen",
+     "title": "A Friendly Introduction to Mathematical Logic",
+     "edition": "2nd, 2015",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a self-learner who wants a free, conversational text that reaches completeness and both incompleteness theorems; it covers less model theory than Enderton.",
+     "free_url": "https://milneopentextbooks.org/a-friendly-introduction-to-mathematical-logic/",
+     "used_at": []
+    },
+    {
+     "author": "van Dalen",
+     "title": "Logic and Structure",
+     "edition": "5th, 2013",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who prefers natural deduction and wants a compact text that also covers model theory and intuitionistic logic; it is terse and has few worked examples.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Logic and Set Theory (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Cori & Lascar",
+     "title": "Mathematical Logic: A Course with Exercises (Parts I and II)",
+     "edition": "English edition, 2000-2001",
+     "level": "standard",
+     "role": "problems",
+     "why": "Suits a learner who wants to practise: every chapter has many exercises with full solutions, covering predicate calculus, completeness, recursion theory and incompleteness; the text itself is formal.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Part B B1.1 Logic (reading list and further reading, 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/inline-files/Part%20B%20Mathematics%20Synopses%202024-25_0.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Johnstone",
+     "title": "Notes on Logic and Set Theory",
+     "edition": "1st, 1987",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a strong learner who wants the whole of logic and set theory in about 100 pages in the style of a lecture course; it is very condensed and leaves much to the reader.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part II Logic and Set Theory (appropriate books, marked as particularly well suited, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Lindström",
+     "title": "Aspects of Incompleteness",
+     "edition": "Lecture Notes in Logic 10, 1997 (2nd, 2003)",
+     "level": "demanding",
+     "role": "reference",
+     "why": "Suits a learner who already knows first-order logic and wants a deep study of Gödel's incompleteness theorems and provability; it is a specialised monograph, not a first text.",
+     "free_url": "https://projecteuclid.org/eBooks/lecture-notes-in-logic/aspects-of-incompleteness/toc/lnl/1235416274",
+     "used_at": [
+      {
+       "university": "Harvard",
+       "course": "Math 141b Mathematical Logic II, Spring 2019",
+       "url": "https://people.math.harvard.edu/~wboney/spring19/141b-syllabus.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "B1.1 Logic (2025-26) course page with lecture notes",
+     "provider": "University of Oxford Mathematical Institute",
+     "url": "https://courses.maths.ox.ac.uk/course/view.php?id=6077",
+     "kind": "notes"
+    }
+   ],
+   "notes": "No book list was found for the first logic course at MIT, Harvard (Math 141a), Princeton, Chicago, Yale or ETH Zurich; the Stanford evidence is a Philosophy Department course from 2009 and the Harvard evidence is for the second logic course."
+  },
+  {
+   "id": "classical-geometry",
+   "books": [
+    {
+     "author": "Stillwell",
+     "title": "The Four Pillars of Geometry",
+     "edition": "1st, 2005",
+     "level": "gentle",
+     "role": "main",
+     "why": "Suits a learner who wants one short book comparing four approaches (straightedge and compass, linear algebra, projective, transformation groups) and ending with hyperbolic geometry; it is a survey and does not go deep in any one.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 130 The Classical Geometries, Fall 2016",
+       "url": "https://math.berkeley.edu/~conway/Teaching/old/fall2016-130/syllabus.pdf"
+      },
+      {
+       "university": "Harvard",
+       "course": "Math 130 Classical Geometry (course page headed Spring 2013, listed under resources)",
+       "url": "https://web.math.ucsb.edu/~cottonclay/math130.html"
+      }
+     ]
+    },
+    {
+     "author": "Roe",
+     "title": "Elementary Geometry",
+     "edition": "1st, 1993",
+     "level": "gentle",
+     "role": "alternative",
+     "why": "Suits a first-year learner who wants Euclidean geometry done with vectors and coordinates, then conics, isometries and a first look at curves and surfaces; it has little projective or hyperbolic geometry.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Oxford",
+       "course": "Prelims M4 Geometry (reading list, 2025-26)",
+       "url": "https://courses.maths.ox.ac.uk/pluginfile.php/116794/mod_resource/content/2/Prelims%20Mathematics%20Synopses%202025-26.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Rees",
+     "title": "Notes on Geometry",
+     "edition": "1st, 1983 (corrected printing 1988)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who knows linear algebra and group theory and wants Euclidean, projective and hyperbolic geometry treated through their transformation groups in about 100 pages; it is terse.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "UC Berkeley",
+       "course": "Math 130 The Classical Geometries (frequently used textbook)",
+       "url": "https://math.berkeley.edu/courses/frequently-used-textbooks"
+      },
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Geometry (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Reid & Szendrői",
+     "title": "Geometry and Topology",
+     "edition": "1st, 2005",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants Euclidean, spherical, hyperbolic, affine and projective geometry set side by side with a first taste of topology and transformation groups; the pace is quick.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Geometry (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      },
+      {
+       "university": "University of Oxford",
+       "course": "Part A ASO Projective Geometry (reading list, chapter 5, 2024-25)",
+       "url": "https://www.maths.ox.ac.uk/system/files/attachments/Part%20A%20Mathematics%20Synopses%202024-25.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Anderson",
+     "title": "Hyperbolic Geometry",
+     "edition": "2nd, 2005",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants a slow, self-contained study of the hyperbolic plane through the upper half-plane and disc models, with solutions to exercises; it covers hyperbolic geometry only.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Geometry (appropriate books, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    },
+    {
+     "author": "Coxeter",
+     "title": "Projective Geometry",
+     "edition": "2nd, 1974 (Springer reprint 2003)",
+     "level": "standard",
+     "role": "alternative",
+     "why": "Suits a learner who wants classical synthetic projective geometry (Desargues, Pappus, conics, polarities) built from axioms; it uses almost no coordinates and its style is old-fashioned.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "ETH Zurich",
+       "course": "401-2534-00L Geometry (literature, Spring 2026)",
+       "url": "https://www.vvz.ethz.ch/Vorlesungsverzeichnis/lerneinheit.view?lerneinheitId=199789&semkez=2026S&ansicht=KATALOGDATEN&lang=en"
+      }
+     ]
+    },
+    {
+     "author": "Wilson",
+     "title": "Curved Spaces: From Classical Geometries to Elementary Differential Geometry",
+     "edition": "1st, 2008",
+     "level": "demanding",
+     "role": "alternative",
+     "why": "Suits a strong learner who wants Euclidean, spherical and hyperbolic geometry treated through metrics and geodesics as a bridge to differential geometry; it assumes analysis and is demanding.",
+     "free_url": null,
+     "used_at": [
+      {
+       "university": "University of Cambridge",
+       "course": "Part IB Geometry (appropriate books, marked as particularly well suited, Schedules 2026-27)",
+       "url": "https://www.maths.cam.ac.uk/undergrad/files/schedules.pdf"
+      }
+     ]
+    }
+   ],
+   "lectures": [
+    {
+     "title": "Projective Geometry lecture notes, chapter 1 (Nigel Hitchin; the notes named first on the Oxford ASO Projective Geometry reading list)",
+     "provider": "University of Oxford Mathematical Institute",
+     "url": "https://people.maths.ox.ac.uk/hitchin/files/LectureNotes/Projective_geometry/Chapter_1_Projective_geometry.pdf",
+     "kind": "notes"
+    }
+   ],
+   "notes": "No comparable course with a book list was found at MIT, Princeton, Stanford, Chicago or Yale; the Berkeley Fall 2016 syllabus address redirects to the instructor's own site and the Harvard page is on the instructor's later UC Santa Barbara site."
+  }
+ ]
+}
