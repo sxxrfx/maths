@@ -318,6 +318,18 @@ private struct SchedulePane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
             SettingsCard(title: "Weekly plan") {
+                SettingsRow(label: "Days a week", detail: daysDetail) {
+                    Picker("Days a week", selection: Binding(
+                        get: { studyDays },
+                        set: { store.perform(["schedule", "days", String($0)]) }
+                    )) {
+                        ForEach(3...7, id: \.self) { Text("\($0)").tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("3: Mon, Wed, Fri. 4: Mon to Thu. 5: Mon to Fri. 6: Mon to Sat. 7: every day.")
+                }
                 Grid(alignment: .leading, horizontalSpacing: Space.s, verticalSpacing: Space.s) {
                     GridRow {
                         Text("")
@@ -367,6 +379,20 @@ private struct SchedulePane: View {
     }
 
     private var subjects: [SubjectInfo] { store.subjectInfo.filter { $0.status == "active" } }
+
+    /// The weekdays with at least one block, in week order.
+    private var studyWeekdays: [String] {
+        let used = Set(store.weekPlan.map(\.day))
+        return Self.days.filter(used.contains)
+    }
+
+    private var studyDays: Int { studyWeekdays.count }
+
+    private var daysDetail: String {
+        let names = studyWeekdays.map(\.capitalized).joined(separator: ", ")
+        return (names.isEmpty ? "No study days yet." : "\(names).")
+            + " A shorter week keeps the days it drops and brings them back when it grows."
+    }
 
     private func slot(_ day: String, _ block: Int) -> ScheduleSlot? {
         store.weekPlan.first { $0.day == day && $0.block == block }

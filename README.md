@@ -84,7 +84,7 @@ layout is now focus
 | Read and finish sections | `maths unit read <subject> <label>`, `maths unit done <subject> <label>` |
 | Set and grade exercises | `maths exercise add <subject> <unit> 1 2 3 --difficulty medium`, `maths exercise mark <subject> <unit> 2 unaided\|hint\|unsolved` |
 | Tests | `maths test add`, `maths test result`, `maths test sync` (schedules what the rules call for), `maths rules` |
-| Move days | `maths day skip\|move\|push <date>`, `maths day extra`, `maths schedule set wed 3 groups` |
+| Move days | `maths day skip\|move\|push <date>`, `maths day extra`, `maths schedule set wed 3 groups`, `maths schedule days 4` |
 | Lectures | `maths video add`, `maths video done <id>` |
 | Curriculum and books | `maths course list`, `maths resource list --course <id>`, `maths resource file <id> <path>` |
 | The app | `maths app show`, `maths app set <key> <value>`, `maths app open calendar` |

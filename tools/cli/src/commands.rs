@@ -390,6 +390,14 @@ pub enum ScheduleCommand {
         day: Day,
         block: i64,
     },
+    /// Study on 3 to 7 days a week: 3 is Mon, Wed and Fri; 4 is Mon to Thu; 5 is Mon to
+    /// Fri; 6 adds Sat; 7 is every day. The week's days keep their blocks in order: a
+    /// shorter week sets the last ones aside, and a longer one brings them back, then
+    /// repeats the week from Monday.
+    Days {
+        #[arg(value_parser = clap::value_parser!(u8).range(3..=7))]
+        count: u8,
+    },
 }
 
 pub fn log(conn: &Connection, args: LogArgs, today: NaiveDate) -> Result<Output> {
@@ -1203,5 +1211,193 @@ pub fn schedule(conn: &Connection, command: ScheduleCommand) -> Result<Output> {
                 json!({ "day": name(day), "block": block }),
             ))
         }
+        ScheduleCommand::Days { count } => study_days(conn, count),
+    }
+}
+
+/// Where the days a shorter week set aside are kept, to come back in a longer one.
+const SPARE_DAYS_KEY: &str = "schedule.spare";
+
+/// One study day's blocks: block number, subject (none for review) and kind.
+type DayPlan = Vec<(i64, Option<String>, String)>;
+
+/// The weekdays a week of `count` study days uses.
+fn study_weekdays(count: u8) -> &'static [Day] {
+    match count {
+        ..=3 => &[Day::Mon, Day::Wed, Day::Fri],
+        4 => &[Day::Mon, Day::Tue, Day::Wed, Day::Thu],
+        5 => &[Day::Mon, Day::Tue, Day::Wed, Day::Thu, Day::Fri],
+        6 => &[Day::Mon, Day::Tue, Day::Wed, Day::Thu, Day::Fri, Day::Sat],
+        _ => &Day::ALL,
+    }
+}
+
+/// Lays the week's day plans, then the ones set aside, onto `days` days in order, and
+/// repeats them from the start when there are too few. Returns each day's plan and the
+/// plans left over.
+fn spread(plans: Vec<DayPlan>, spare: Vec<DayPlan>, days: usize) -> (Vec<DayPlan>, Vec<DayPlan>) {
+    let mut all: Vec<DayPlan> = plans.into_iter().chain(spare).collect();
+    let distinct = all.len();
+    for index in 0..days.saturating_sub(distinct) {
+        all.push(all[index % distinct].clone());
+    }
+    let left = all.split_off(days.min(all.len()));
+    (all, left)
+}
+
+fn study_days(conn: &Connection, count: u8) -> Result<Output> {
+    let mut plans: Vec<DayPlan> = Vec::new();
+    {
+        let mut stmt = conn.prepare(
+            "SELECT weekday, block, subject_id, kind FROM schedule ORDER BY weekday, block",
+        )?;
+        let mut rows = stmt.query([])?;
+        let mut last = None;
+        while let Some(row) = rows.next()? {
+            let weekday: u32 = row.get(0)?;
+            if last != Some(weekday) {
+                plans.push(Vec::new());
+                last = Some(weekday);
+            }
+            if let Some(plan) = plans.last_mut() {
+                plan.push((row.get(1)?, row.get(2)?, row.get(3)?));
+            }
+        }
+    }
+    ensure!(
+        !plans.is_empty(),
+        "the weekly plan is empty: fill a block first with `maths schedule set`"
+    );
+    let spare: Vec<DayPlan> = conn
+        .query_row(
+            "SELECT value FROM settings WHERE key = ?1",
+            [SPARE_DAYS_KEY],
+            |row| row.get::<_, String>(0),
+        )
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default();
+    let weekdays = study_weekdays(count);
+    let (week, left) = spread(plans, spare, weekdays.len());
+
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM schedule", [])?;
+    for (day, plan) in weekdays.iter().zip(&week) {
+        for (block, subject, kind) in plan {
+            tx.execute(
+                "INSERT INTO schedule (weekday, block, subject_id, kind) VALUES (?1, ?2, ?3, ?4)",
+                params![day.number(), block, subject, kind],
+            )?;
+        }
+    }
+    tx.execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        params![SPARE_DAYS_KEY, serde_json::to_string(&left)?],
+    )?;
+    tx.commit()?;
+
+    let names: Vec<&str> = weekdays.iter().map(|day| day.short_name()).collect();
+    let mut text = format!("Studying {count} days a week: {}\n", names.join(", "));
+    let blocks: usize = week.iter().map(Vec::len).sum();
+    let _ = writeln!(text, "{blocks} blocks a week");
+    if !left.is_empty() {
+        let _ = writeln!(
+            text,
+            "{} day{} set aside, back when the week is longer",
+            left.len(),
+            if left.len() == 1 { "" } else { "s" }
+        );
+    }
+    Ok(Output::new(
+        text,
+        json!({
+            "count": count,
+            "days": weekdays.iter().map(|day| name(*day)).collect::<Vec<_>>(),
+            "blocks": blocks,
+            "set_aside": left.len(),
+        }),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plan(subject: &str) -> DayPlan {
+        vec![(1, Some(subject.to_owned()), "study".to_owned())]
+    }
+
+    fn subjects(plans: &[DayPlan]) -> Vec<&str> {
+        plans
+            .iter()
+            .map(|plan| plan[0].1.as_deref().unwrap_or("review"))
+            .collect()
+    }
+
+    #[test]
+    fn a_shorter_week_sets_the_last_days_aside_and_a_longer_one_brings_them_back() {
+        let week: Vec<DayPlan> = ["a", "b", "c", "d", "e"].map(plan).to_vec();
+        let (four, left) = spread(week, Vec::new(), 4);
+        assert_eq!(subjects(&four), ["a", "b", "c", "d"]);
+        assert_eq!(subjects(&left), ["e"]);
+        let (five, left) = spread(four, left, 5);
+        assert_eq!(subjects(&five), ["a", "b", "c", "d", "e"]);
+        assert!(left.is_empty());
+    }
+
+    #[test]
+    fn a_week_longer_than_its_plans_repeats_them_from_monday() {
+        let week: Vec<DayPlan> = ["a", "b", "c"].map(plan).to_vec();
+        let (seven, left) = spread(week, Vec::new(), 7);
+        assert_eq!(subjects(&seven), ["a", "b", "c", "a", "b", "c", "a"]);
+        assert!(left.is_empty());
+    }
+
+    #[test]
+    fn each_count_names_its_weekdays() {
+        let days = |count| {
+            study_weekdays(count)
+                .iter()
+                .map(|day| day.short_name())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(days(3), ["Mon", "Wed", "Fri"]);
+        assert_eq!(days(4), ["Mon", "Tue", "Wed", "Thu"]);
+        assert_eq!(days(7).len(), 7);
+    }
+
+    #[test]
+    fn the_week_is_rewritten_in_the_store() {
+        let conn = Connection::open_in_memory().expect("in-memory store");
+        conn.execute_batch(
+            "CREATE TABLE schedule (weekday INTEGER, block INTEGER, subject_id TEXT, kind TEXT,
+                 PRIMARY KEY (weekday, block));
+             CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+             INSERT INTO schedule VALUES (1, 1, 'a', 'study'), (2, 1, 'b', 'study'),
+                 (3, 1, 'c', 'study'), (4, 1, 'd', 'study'), (5, 1, NULL, 'review');",
+        )
+        .expect("schema");
+        let weekdays = |conn: &Connection| -> Vec<u32> {
+            let mut stmt = conn
+                .prepare("SELECT weekday FROM schedule ORDER BY weekday")
+                .expect("query");
+            stmt.query_map([], |row| row.get(0))
+                .expect("rows")
+                .map(|day| day.expect("day"))
+                .collect()
+        };
+        study_days(&conn, 3).expect("three days");
+        assert_eq!(weekdays(&conn), [1, 3, 5]);
+        study_days(&conn, 5).expect("five days");
+        assert_eq!(weekdays(&conn), [1, 2, 3, 4, 5]);
+        let review: Option<String> = conn
+            .query_row(
+                "SELECT subject_id FROM schedule WHERE weekday = 5",
+                [],
+                |row| row.get(0),
+            )
+            .expect("Friday");
+        assert_eq!(review, None, "Friday's review came back");
     }
 }

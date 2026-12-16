@@ -46,7 +46,7 @@ Add `--json` to any command for machine-readable output. `maths <command> --help
 | Rename, reorder or delete anything | `maths subject update\|move\|remove`, `maths unit update\|move\|remove`, `maths exercise update\|unmark`, `maths video update\|move\|remove`, `maths test update\|reopen`, `maths skill remove`, `maths session list\|update\|remove`. `move` takes `--first`, `--last`, `--before <other>` or `--after <other>`. `subject remove` copies the store to `data/maths.before-removing-<id>.db` first and needs `--force` when the subject has sessions; `subject cover\|book\|thread` and `unit page` clear the value when it is left out |
 | The app's own settings and the page it shows | `maths app show`, `maths app set <key> <value>` (layout, resources-view, text-size, block-minutes, day-start, the reminder, notification and set-up choices), `maths app reset <key>`, `maths app open home\|calendar\|tests\|courses\|resources\|<subject> [--day YYYY-MM-DD]` |
 | Tutor skill map changed | `maths skill set <subject> "<skill>" <0-5>` |
-| Change the weekly template | `maths schedule show`, `maths schedule set <mon..sun> <block> <subject\|review> [--kind tutor]` |
+| Change the weekly template | `maths schedule show`, `maths schedule set <mon..sun> <block> <subject\|review> [--kind tutor]`, `maths schedule days <3..7>` (3: Mon, Wed, Fri; 4: Mon to Thu; 5: Mon to Fri; 6 adds Sat; 7: every day; the days a shorter week drops are kept and come back when it grows) |
 
 Log as things happen, not at the end: mark each exercise when it is checked, and log the block when the user says they are done.
 
