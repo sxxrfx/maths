@@ -605,7 +605,7 @@ struct SetupButton: View {
             Button {
                 home.store.planSetup(subject: id)
             } label: {
-                Image(systemName: "rectangle.split.2x1")
+                Image(systemName: home.prefs.setupLayout.symbol)
                     .font(.app(13, .medium))
                     .foregroundStyle(home.tint(id).lifted)
                     .frame(width: 32 * scale, height: 32 * scale)
@@ -614,7 +614,7 @@ struct SetupButton: View {
             }
             .buttonStyle(PressStyle())
             .focusRing(.circle)
-            .help("Set up \(block.title): open the tutor thread, the book and the next video")
+            .help("Set up \(block.title): \(home.prefs.setupLayout.help)")
             .accessibilityLabel("Set up \(block.title)")
         }
     }

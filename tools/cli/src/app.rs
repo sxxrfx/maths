@@ -59,6 +59,8 @@ enum Kind {
     Clock {
         max: i64,
     },
+    /// Any text, such as a name.
+    Text,
 }
 
 struct Setting {
@@ -199,11 +201,18 @@ const SETTINGS: &[Setting] = &[
         about: "Set up today copies an opening message",
     },
     Setting {
-        key: "setup-side",
-        stored: "setupSide",
-        kind: Kind::Choice(&["left", "right", "none"]),
-        default: "left",
-        about: "side of the screen the tutor takes (none leaves windows alone)",
+        key: "setup-layout",
+        stored: "setupLayout",
+        kind: Kind::Choice(&["desktops", "left", "right", "none"]),
+        default: "desktops",
+        about: "tutor, videos and book on desktops 1, 2 and 3; the tutor on the left or right half; or none",
+    },
+    Setting {
+        key: "setup-profile",
+        stored: "setupProfile",
+        kind: Kind::Text,
+        default: "first",
+        about: "Ardia profile the videos and book open in: a name, or first",
     },
     Setting {
         key: "setup-hide",
@@ -283,13 +292,18 @@ impl Kind {
                 ensure!(total <= max, "the latest time allowed is {}", clock(max));
                 Ok(Stored::Number(total))
             }
+            Kind::Text => {
+                let text = value.trim();
+                ensure!(!text.is_empty(), "the value is empty");
+                Ok(Stored::Text(text.to_owned()))
+            }
         }
     }
 
     /// The value as `maths app set` takes it, from what the app stored.
     fn show(self, stored: &Value) -> Option<String> {
         match self {
-            Kind::Choice(_) => stored.as_str().map(str::to_owned),
+            Kind::Choice(_) | Kind::Text => stored.as_str().map(str::to_owned),
             // `defaults export` turns a boolean into true/false and an integer into a number.
             Kind::Flag => stored
                 .as_bool()
@@ -411,7 +425,8 @@ pub fn run(conn: &Connection, command: AppCommand) -> Result<Output> {
                 "resources" | "library" | "books" => "resources".to_owned(),
                 _ => {
                     db::subject_name(conn, &page).with_context(|| {
-                        "a page is home, calendar, tests, courses, resources or a subject id".to_owned()
+                        "a page is home, calendar, tests, courses, resources or a subject id"
+                            .to_owned()
                     })?;
                     page
                 }
@@ -459,6 +474,12 @@ mod tests {
             setting("notify").unwrap().kind.parse("on").unwrap(),
             Stored::Flag(true)
         );
+        let profile = setting("setup-profile").unwrap().kind;
+        assert_eq!(
+            profile.parse(" Study ").unwrap(),
+            Stored::Text("Study".to_owned())
+        );
+        assert!(profile.parse("  ").is_err());
     }
 
     #[test]

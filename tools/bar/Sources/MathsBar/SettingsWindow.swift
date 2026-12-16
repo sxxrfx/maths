@@ -24,7 +24,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .schedule: "calendar"
         case .tests: "doc.text.fill"
         case .reminders: "bell.fill"
-        case .setup: "rectangle.split.2x1.fill"
+        case .setup: "squares.below.rectangle"
         case .general: "gearshape.fill"
         }
     }
@@ -633,12 +633,28 @@ private struct SetupPane: View {
                         isOn: $prefs.setupPrompt)
                 }
                 SettingsCard(title: "Windows") {
-                    Picker("Arrange", selection: $prefs.setupSide) {
-                        ForEach(TutorSide.allCases) { Text($0.title).tag($0) }
+                    Picker("Arrange", selection: $prefs.setupLayout) {
+                        ForEach(SetupLayout.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    DeskPicture(side: prefs.setupSide, tutor: prefs.setupThread)
+                    DeskPicture(
+                        layout: prefs.setupLayout, tutor: prefs.setupThread, video: prefs.setupVideos > 0,
+                        book: prefs.setupBooks)
+                    Text(layoutText)
+                        .font(.app(11.5))
+                        .foregroundStyle(desktopsShort ? Color.orange : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if store.setupProbe?.browser ?? "Ardia" == "Ardia" {
+                        SettingsRow(label: "Ardia profile", detail: "Videos and books open in it, in windows set up keeps for them.") {
+                            Picker("Ardia profile", selection: $prefs.setupProfile) {
+                                Text(firstProfile).tag("first")
+                                ForEach(profiles, id: \.self) { Text($0).tag($0) }
+                            }
+                            .labelsHidden()
+                            .fixedSize()
+                        }
+                    }
                     SwitchRow(label: "Hide other apps", isOn: $prefs.setupHide)
                 }
             }
@@ -651,6 +667,39 @@ private struct SetupPane: View {
                 }
             }
         }
+    }
+}
+
+extension SetupPane {
+    /// Fewer desktops than the desktops layout fills.
+    private var desktopsShort: Bool {
+        guard prefs.setupLayout == .desktops, let count = store.setupProbe?.desktops else { return false }
+        return count < 3
+    }
+
+    private var layoutText: String {
+        switch prefs.setupLayout {
+        case .desktops:
+            if desktopsShort, let count = store.setupProbe?.desktops {
+                return "There \(count == 1 ? "is" : "are") only \(count) desktop\(count == 1 ? "" : "s"), so the last windows share one. Add desktops in Mission Control."
+            }
+            return "Each fills its own desktop: the tutor on 1, the video on 2, the book on 3. Set up switches with the Switch to Desktop shortcuts in Keyboard Shortcuts, Mission Control, and ends on Desktop 1."
+        case .left: return "The tutor takes the left half; the video and book share the right half."
+        case .right: return "The tutor takes the right half; the video and book share the left half."
+        case .none: return "Windows open where macOS puts them."
+        }
+    }
+
+    /// Ardia's profiles, with the chosen one kept even when Ardia is closed.
+    private var profiles: [String] {
+        var names = store.setupProbe?.profiles ?? []
+        if prefs.setupProfile != "first", !names.contains(prefs.setupProfile) { names.append(prefs.setupProfile) }
+        return names
+    }
+
+    private var firstProfile: String {
+        guard let first = store.setupProbe?.profiles?.first else { return "First profile" }
+        return "First profile (\(first))"
     }
 }
 

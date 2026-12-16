@@ -96,7 +96,7 @@ enum Command {
     /// Books, lectures and notes per course, and whether a copy of each is on this Mac.
     #[command(subcommand)]
     Resource(resources::ResourceCommand),
-    /// Open the day's tutor thread, books and videos and place the windows side by side.
+    /// Open the day's tutor thread, videos and books, each filling its own desktop.
     Setup(setup::SetupArgs),
     /// Rewrite progress.md from the store.
     Export,

@@ -404,6 +404,15 @@ struct SetupPlan: Decodable, Equatable {
     var prompt: String?
     var missing: [String]
     var steps: [SetupStep]
+    /// desktops, left, right or none.
+    var layout: String?
+    /// How many desktops the main display has, when they can be read.
+    var desktops: Int?
+    /// The browser the videos and books open in.
+    var browser: String?
+    /// The Ardia profile they open in, and every profile Ardia has.
+    var profile: String?
+    var profiles: [String]?
 }
 
 struct SetupSubject: Decodable, Equatable, Identifiable {

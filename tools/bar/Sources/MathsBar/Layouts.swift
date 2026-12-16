@@ -513,11 +513,11 @@ private struct FocusLayout: View {
                         Button {
                             home.store.planSetup(subject: id)
                         } label: {
-                            Label("Set up", systemImage: "rectangle.split.2x1.fill")
+                            Label("Set up", systemImage: home.prefs.setupLayout.symbol)
                         }
                         .buttonStyle(PillStyle(tint: tint))
                         .focusRing(.capsule)
-                        .help("Open the tutor thread, the book and the next video")
+                        .help("Set up \(block.title): \(home.prefs.setupLayout.help)")
                     }
                 }
             }

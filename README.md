@@ -44,7 +44,7 @@
 | <img src="site/media/shots/shelf.webp" alt="The book shelf: covers marked gentle or demanding"> | **Every book and lecture.** 407 books and 83 lecture series, marked gentle or demanding, free online or already on your Mac, with the one your plan follows. |
 | <img src="site/media/shots/subject.webp" alt="A subject page with chapters, exercises and videos"> | **A page per subject.** Chapters, every exercise and how it went, the next lecture video and the tutor's skill levels from 0 to 5. |
 
-It also has ten home layouts (swipe with two fingers to change), light and dark mode, notifications on study days and a **Set up today** button that opens your tutor thread, the book at the right page and the next video side by side.
+It also has ten home layouts (swipe with two fingers to change), light and dark mode, notifications on study days and a **Set up today** button that puts your tutor thread on Desktop 1, the next video on Desktop 2 and the book, open at the right page, on Desktop 3, each filling the screen.
 
 <p align="center">
   <img src="site/media/layouts/timeline.webp" width="24%" alt="Timeline layout">
@@ -88,7 +88,7 @@ layout is now focus
 | Lectures | `maths video add`, `maths video done <id>` |
 | Curriculum and books | `maths course list`, `maths resource list --course <id>`, `maths resource file <id> <path>` |
 | The app | `maths app show`, `maths app set <key> <value>`, `maths app open calendar` |
-| Open the day's thread, book and video side by side | `maths setup` |
+| Open the day's thread, video and book, one desktop each | `maths setup` |
 
 `maths help <command>` covers the rest, including renaming, reordering and removing anything.
 

@@ -86,11 +86,11 @@ struct SubjectPage: View, Equatable {
                 Button {
                     store.planSetup(subject: subject.id)
                 } label: {
-                    Label("Set up", systemImage: "rectangle.split.2x1.fill")
+                    Label("Set up", systemImage: Preferences.shared.setupLayout.symbol)
                 }
                 .buttonStyle(PillStyle(tint: tint))
                 .focusRing(.capsule)
-                .help("Open the tutor thread, the book and the next video for \(subject.name)")
+                .help("Set up \(subject.name): \(Preferences.shared.setupLayout.help)")
                 if let course = store.courses.first(where: { $0.subjectId == subject.id }) {
                     Button {
                         store.showResources(course: course.id)

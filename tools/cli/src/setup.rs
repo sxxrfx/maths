@@ -1,7 +1,10 @@
-//! `maths setup`: open what a study day needs and put the windows side by side.
+//! `maths setup`: open what a study day needs and place the windows.
 //!
-//! The tutor thread opens first so macOS switches to the desktop T3 Code is on;
-//! the browser window with the book and videos then opens on that same desktop.
+//! By default each window fills its own desktop: the tutor thread on Desktop 1, the browser
+//! with the videos on Desktop 2 and the book on Desktop 3. macOS lets no app move another
+//! app's window to a desktop, so setup switches to each desktop with its Mission Control
+//! shortcut and opens the window there. The side-by-side layouts instead put the tutor on
+//! one half of the desktop T3 Code is on and the browser and books on the other.
 
 use std::{
     collections::HashSet,
@@ -18,13 +21,24 @@ use anyhow::{anyhow, bail, ensure, Context, Result};
 use chrono::{Datelike, NaiveDate};
 use clap::{Args, ValueEnum};
 use rusqlite::{params, Connection, OptionalExtension};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::{commands::Output, db, model::Day, plan};
 
 /// How long to wait for a window to appear after asking an app to open it.
 const WINDOW_WAIT: Duration = Duration::from_secs(6);
+/// How long a desktop takes to come up after its shortcut.
+const SWITCH_WAIT: Duration = Duration::from_secs(2);
+/// How long Ardia takes to start and answer on its control socket.
+const LAUNCH_WAIT: Duration = Duration::from_secs(15);
+const ARDIA_BUNDLE: &str = "com.ardia.browser";
+/// The store setting that remembers the browser windows the last set up opened.
+const WINDOWS_KEY: &str = "setup.windows";
+/// Desktop numbers in the desktops layout.
+const TUTOR_DESKTOP: usize = 1;
+const VIDEO_DESKTOP: usize = 2;
+const BOOK_DESKTOP: usize = 3;
 const POLL: Duration = Duration::from_millis(250);
 /// A reader app that has to start first takes longer to show the book than a browser a tab.
 const READER_WAIT: Duration = Duration::from_secs(12);
@@ -39,11 +53,46 @@ const TOLERANCE: f64 = 4.0;
 /// The tutor keeps at least this much width when a window beside it needs more than half.
 const MIN_TUTOR_WIDTH: f64 = 480.0;
 
-/// Reads the screen, the default browser and a file's app, and hides apps; none of it needs a permission.
+/// Reads the screen, the desktops, the default browser and a file's app, and hides apps;
+/// none of it needs a permission.
 const DESKTOP_SCRIPT: &str = r"
 ObjC.import('AppKit');
+ObjC.import('CoreGraphics');
+// Key codes of the digit keys, which the desktop shortcuts use unless the user changed them.
+var DIGITS = { 18: '1', 19: '2', 20: '3', 21: '4', 23: '5', 22: '6', 26: '7', 28: '8', 25: '9', 29: '0' };
 function run(argv) {
   var ws = $.NSWorkspace.sharedWorkspace;
+  if (argv[0] === 'spaces') {
+    ObjC.bindFunction('CGSMainConnectionID', ['int', []]);
+    ObjC.bindFunction('CGSCopyManagedDisplaySpaces', ['id', ['int']]);
+    ObjC.bindFunction('CGSCopyActiveMenuBarDisplayIdentifier', ['id', ['int']]);
+    var cid = $.CGSMainConnectionID();
+    var main = ObjC.unwrap($.CGSCopyActiveMenuBarDisplayIdentifier(cid));
+    var displays = ObjC.deepUnwrap($.CGSCopyManagedDisplaySpaces(cid)) || [];
+    var display = displays.filter(function (d) { return d['Display Identifier'] === main; })[0] || displays[0];
+    if (!display) return JSON.stringify({ desktops: [], current: null, keys: [] });
+    // Type 0 is a desktop; a full-screen app has a space of its own type.
+    var desktops = display.Spaces
+      .filter(function (s) { return s.type === 0; })
+      .map(function (s) { return s.ManagedSpaceID; });
+    var hot = ObjC.deepUnwrap(
+      $.NSUserDefaults.alloc.initWithSuiteName('com.apple.symbolichotkeys').objectForKey('AppleSymbolicHotKeys')) || {};
+    // Switch to Desktop n is symbolic hot key 117 + n; off unless the user turned it on.
+    var keys = desktops.map(function (_, i) {
+      var entry = hot[String(118 + i)];
+      if (!entry || !entry.enabled || !entry.value) return null;
+      var p = entry.value.parameters;
+      var key = p[0] !== 65535 ? String.fromCharCode(p[0]).toLowerCase() : DIGITS[p[1]];
+      if (!key) return null;
+      var mods = [];
+      if (p[2] & 0x40000) mods.push('ctrl');
+      if (p[2] & 0x80000) mods.push('option');
+      if (p[2] & 0x20000) mods.push('shift');
+      if (p[2] & 0x100000) mods.push('cmd');
+      return mods.length ? mods.concat([key]) : null;
+    });
+    return JSON.stringify({ desktops: desktops, current: display['Current Space'].ManagedSpaceID, keys: keys });
+  }
   if (argv[0] === 'info') {
     var v = $.NSScreen.mainScreen.visibleFrame;
     var top = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
@@ -82,8 +131,23 @@ function run(argv) {
 }
 ";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum Side {
+/// Where the windows go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Layout {
+    /// Each window fills its own desktop: the tutor on 1, the videos on 2 and the book on 3.
+    Desktops,
+    /// The tutor on the left half of one desktop, the browser and books on the right half.
+    Left,
+    /// The tutor on the right half, the browser and books on the left half.
+    Right,
+    /// Every window stays where it opens.
+    None,
+}
+
+/// The half of the screen the tutor takes in a side-by-side layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Side {
     Left,
     Right,
 }
@@ -98,15 +162,15 @@ pub struct SetupArgs {
     /// Print what would open and change nothing.
     #[arg(long)]
     dry_run: bool,
-    /// Leave the windows where they open.
+    /// Where the windows go.
+    #[arg(long, value_enum, default_value_t = Layout::Desktops)]
+    layout: Layout,
+    /// Ardia profile the browser windows open in, by name or id. Defaults to the first profile.
     #[arg(long)]
-    no_arrange: bool,
+    profile: Option<String>,
     /// Leave other apps visible.
     #[arg(long)]
     keep_others: bool,
-    /// Side of the screen the tutor thread takes; the browser takes the other.
-    #[arg(long, value_enum, default_value_t = Side::Left)]
-    tutor: Side,
     /// Put the opening message for the tutor on the clipboard.
     #[arg(long)]
     copy_prompt: bool,
@@ -191,17 +255,62 @@ impl Step {
 }
 
 pub fn run(conn: &Connection, args: &SetupArgs, today: NaiveDate) -> Result<Output> {
-    let plan = build(conn, args, today)?;
-    let steps = if args.dry_run {
-        Vec::new()
-    } else {
-        perform(&plan, args)
+    let mut plan = build(conn, args, today)?;
+    let desktop = desktop(args.browser.as_deref());
+    let browser = desktop
+        .as_ref()
+        .ok()
+        .and_then(|desktop| desktop.browser.as_ref());
+    let ardia = browser
+        .filter(|browser| browser.bundle == ARDIA_BUNDLE)
+        .and_then(|_| tool("ardia"));
+    // Only a running Ardia answers; a dry run never starts it.
+    let profiles = ardia
+        .as_deref()
+        .and_then(|ardia| ardia_profiles(ardia).ok())
+        .unwrap_or_default();
+    if let (false, Err(error)) = (
+        profiles.is_empty(),
+        pick_profile(&profiles, args.profile.as_deref()),
+    ) {
+        plan.missing.push(format!(
+            "{error:#}. Choose one with `maths app set setup-profile <name>`"
+        ));
+    }
+    let mut session = Session {
+        plan: &plan,
+        args,
+        desktop: desktop.as_ref().ok(),
+        driver: tool("cua-driver"),
+        profiles,
+        ardia,
+        spaces: read_spaces().ok(),
+        steps: Vec::new(),
+        keep: Vec::new(),
+        opened: remembered(conn),
     };
+    if !args.dry_run {
+        if let Err(error) = &desktop {
+            session.steps.push(Step::failed("desktop", error));
+        }
+        session.perform();
+        // Bookkeeping only: losing it costs the next set up a new window, nothing more.
+        let _ = remember(conn, &session.opened);
+    }
     let mut json = serde_json::to_value(&plan)?;
     json["dry_run"] = json!(args.dry_run);
-    json["steps"] = serde_json::to_value(&steps)?;
+    json["layout"] = json!(args.layout);
+    json["desktops"] = json!(session.spaces.as_ref().map(|spaces| spaces.desktops.len()));
+    json["browser"] = json!(browser.map(|browser| browser.name.as_str()));
+    json["profile"] = json!(session.profile().map(|profile| profile.name.as_str()));
+    json["profiles"] = json!(session
+        .profiles
+        .iter()
+        .map(|profile| profile.name.as_str())
+        .collect::<Vec<_>>());
+    json["steps"] = serde_json::to_value(&session.steps)?;
     Ok(Output {
-        text: to_text(&plan, args, &steps),
+        text: to_text(&plan, args, &session),
         json,
     })
 }
@@ -523,174 +632,536 @@ struct Window {
     id: i64,
     rect: Rect,
     here: bool,
+    /// The spaces the window is on: one, unless it shows on every desktop.
+    spaces: Vec<i64>,
     front: i64,
 }
 
-fn perform(plan: &Plan, args: &SetupArgs) -> Vec<Step> {
-    let mut steps = Vec::new();
-    let focus = plan
-        .subjects
-        .iter()
-        .find(|subject| Some(&subject.id) == plan.focus.as_ref());
-    let urls: Vec<&str> = plan
-        .subjects
-        .iter()
-        .filter_map(|subject| subject.book_url.as_deref())
-        .chain(
-            plan.subjects
-                .iter()
-                .flat_map(|subject| subject.videos.iter().map(|video| video.url.as_str())),
-        )
-        .collect();
+/// One run of set up: what it opens, with what, and what it has done so far.
+struct Session<'a> {
+    plan: &'a Plan,
+    args: &'a SetupArgs,
+    desktop: Option<&'a Desktop>,
+    driver: Option<PathBuf>,
+    /// The `ardia` command, when Ardia is the browser.
+    ardia: Option<PathBuf>,
+    profiles: Vec<Profile>,
+    spaces: Option<Spaces>,
+    steps: Vec<Step>,
+    /// Process ids and app paths that hiding other apps leaves alone.
+    keep: Vec<String>,
+    /// The browser windows the desktops layout uses, for the next set up to use again.
+    opened: Remembered,
+}
 
-    let desktop = match desktop(args.browser.as_deref()) {
-        Ok(desktop) => Some(desktop),
-        Err(error) => {
-            steps.push(Step::failed("desktop", &error));
-            None
+impl Session<'_> {
+    /// The Ardia profile the browser windows show.
+    fn profile(&self) -> Option<&Profile> {
+        pick_profile(&self.profiles, self.args.profile.as_deref()).ok()
+    }
+
+    fn focus(&self) -> Option<&SubjectPlan> {
+        self.plan
+            .subjects
+            .iter()
+            .find(|subject| Some(&subject.id) == self.plan.focus.as_ref())
+    }
+
+    fn browser(&self) -> Option<&Browser> {
+        self.desktop.and_then(|desktop| desktop.browser.as_ref())
+    }
+
+    fn video_links(&self) -> Vec<&str> {
+        self.plan
+            .subjects
+            .iter()
+            .flat_map(|subject| subject.videos.iter().map(|video| video.url.as_str()))
+            .collect()
+    }
+
+    /// The books the browser shows, the focus subject's first so its tab is in front.
+    fn book_links(&self) -> Vec<&str> {
+        let focus = self.focus();
+        focus
+            .into_iter()
+            .chain(
+                self.plan
+                    .subjects
+                    .iter()
+                    .filter(|subject| Some(&subject.id) != self.plan.focus.as_ref()),
+            )
+            .filter_map(|subject| subject.book_url.as_deref())
+            .collect()
+    }
+
+    /// Books that open in their own app, the focus subject's last so it ends up in front.
+    fn reader_files(&self) -> Vec<&str> {
+        self.plan
+            .subjects
+            .iter()
+            .filter(|subject| Some(&subject.id) != self.plan.focus.as_ref())
+            .chain(self.focus())
+            .filter_map(|subject| subject.book_app.as_deref())
+            .collect()
+    }
+
+    fn perform(&mut self) {
+        match self.args.layout {
+            Layout::Desktops => self.on_desktops(),
+            Layout::Left => self.side_by_side(Some(Side::Left)),
+            Layout::Right => self.side_by_side(Some(Side::Right)),
+            Layout::None => self.side_by_side(None),
         }
-    };
-    let driver = tool("cua-driver");
-
-    // The tutor first: activating T3 Code moves to the desktop its window is on.
-    let mut tutor = None;
-    if let Some(link) = focus.and_then(|subject| subject.thread.as_deref()) {
-        match open(&[link]) {
-            Ok(()) => {
-                steps.push(Step::ok("tutor", "opened the thread in T3 Code"));
-                if let Some(driver) = &driver {
-                    tutor = wait_for(driver, |window| {
-                        window.app.starts_with(T3_APP_PREFIX) && window.here
-                    });
-                }
-            }
-            Err(error) => steps.push(Step::failed("tutor", &error)),
+        if !self.args.keep_others && !self.keep.is_empty() {
+            let mut script_args = vec!["hide"];
+            script_args.extend(self.keep.iter().map(String::as_str));
+            self.steps.push(match script(&script_args) {
+                Ok(count) => Step::ok("hide", format!("hid {count} other apps")),
+                Err(error) => Step::failed("hide", &error),
+            });
+        }
+        if let (true, Some(prompt)) = (self.args.copy_prompt, &self.plan.prompt) {
+            self.steps.push(match copy(prompt) {
+                Ok(()) => Step::ok(
+                    "prompt",
+                    "copied the opening message; paste it in the thread",
+                ),
+                Err(error) => Step::failed("prompt", &error),
+            });
         }
     }
 
-    // The focus subject's book opens last, so it ends up in front.
-    let files: Vec<&str> = plan
-        .subjects
-        .iter()
-        .filter(|subject| Some(&subject.id) != plan.focus.as_ref())
-        .chain(focus)
-        .filter_map(|subject| subject.book_app.as_deref())
-        .collect();
-    let reader_last = focus.is_some_and(|subject| subject.book_app.is_some());
-    let mut readers = Vec::new();
-    if !reader_last {
-        readers = open_readers(&files, driver.as_deref(), &mut steps);
-    }
-
-    let mut pages = None;
-    if !urls.is_empty() {
-        let browser = desktop
-            .as_ref()
-            .and_then(|desktop| desktop.browser.as_ref());
-        let before: HashSet<i64> = match (&driver, browser) {
-            (Some(driver), Some(browser)) => windows(driver)
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|window| window.app == browser.name)
-                .map(|window| window.id)
-                .collect(),
-            _ => HashSet::new(),
+    /// Each window fills a desktop of its own: the tutor on 1, the videos on 2, the book on 3.
+    fn on_desktops(&mut self) {
+        let (Some(driver), Some(spaces), Some(desktop)) =
+            (self.driver.clone(), self.spaces.clone(), self.desktop)
+        else {
+            let why = if self.driver.is_none() {
+                "cua-driver is not installed"
+            } else if self.spaces.is_none() {
+                "could not read the desktops"
+            } else {
+                "could not read the screen size"
+            };
+            self.steps.push(Step {
+                step: "desktops",
+                ok: false,
+                detail: format!("{why}, so the windows open where they are"),
+            });
+            return self.side_by_side(None);
         };
-        match open_in_browser(browser, &urls) {
-            Ok(how) => {
-                steps.push(Step::ok("browser", format!("{} tabs, {how}", urls.len())));
-                if let (Some(driver), Some(browser)) = (&driver, browser) {
-                    pages = wait_for(driver, |window| {
-                        window.app == browser.name && window.here && !before.contains(&window.id)
-                    })
-                    .or_else(|| {
-                        front_window(driver, |window| window.app == browser.name && window.here)
-                    });
-                }
+        if spaces.desktops.is_empty() {
+            self.steps.push(Step {
+                step: "desktops",
+                ok: false,
+                detail: "found no desktops, so the windows open where they are".to_owned(),
+            });
+            return self.side_by_side(None);
+        }
+        let screen = desktop.screen;
+        // With fewer desktops than windows, the later windows share the last desktop.
+        let count = spaces.desktops.len();
+        let on = |wanted: usize| wanted.min(count);
+        let mut first = None;
+
+        let link = self.focus().and_then(|subject| subject.thread.clone());
+        if let Some(link) = link {
+            first = Some(TUTOR_DESKTOP);
+            let step = match go_to(&driver, &spaces, TUTOR_DESKTOP).and_then(|()| open(&[&link])) {
+                Err(error) => Step::failed("tutor", &error),
+                Ok(()) => match wait_for(&driver, |window| {
+                    window.app.starts_with(T3_APP_PREFIX) && window.here
+                }) {
+                    None => Step {
+                        step: "tutor",
+                        ok: false,
+                        detail: "T3 Code opened the thread but showed no window here".to_owned(),
+                    },
+                    Some(window) => {
+                        self.keep.push(window.pid.to_string());
+                        let filled = place(&driver, &window, screen);
+                        match desktop_of(&spaces, &window) {
+                            Some(TUTOR_DESKTOP) => match filled {
+                                Ok(_) => Step::ok("tutor", "T3 Code fills Desktop 1"),
+                                Err(error) => Step::failed("tutor", &error),
+                            },
+                            at => Step {
+                                step: "tutor",
+                                ok: false,
+                                detail: format!(
+                                    "T3 Code's window is on {}, and set up cannot move another app's window: \
+                                     drag it to Desktop 1 in Mission Control once",
+                                    desktop_name(at)
+                                ),
+                            },
+                        }
+                    }
+                },
+            };
+            self.steps.push(step);
+        }
+
+        let videos: Vec<String> = self.video_links().into_iter().map(str::to_owned).collect();
+        if !videos.is_empty() {
+            let number = on(VIDEO_DESKTOP);
+            first.get_or_insert(number);
+            let last = self.opened.videos.take();
+            self.opened.videos = self.pages_on(&driver, &spaces, number, "videos", &videos, last);
+        }
+        let books: Vec<String> = self.book_links().into_iter().map(str::to_owned).collect();
+        if !books.is_empty() {
+            let number = on(BOOK_DESKTOP);
+            first.get_or_insert(number);
+            let last = self.opened.books.take();
+            self.opened.books = self.pages_on(&driver, &spaces, number, "book", &books, last);
+        }
+        let files: Vec<String> = self.reader_files().into_iter().map(str::to_owned).collect();
+        if !files.is_empty() {
+            let number = on(BOOK_DESKTOP);
+            first.get_or_insert(number);
+            self.readers_on(&driver, &spaces, number, &files, screen);
+        }
+        if count < BOOK_DESKTOP && first.is_some() {
+            self.steps.push(Step {
+                step: "desktops",
+                ok: false,
+                detail: format!(
+                    "there {} only {count} desktop{}, so the book shares Desktop {count}; \
+                     add desktops in Mission Control",
+                    if count == 1 { "is" } else { "are" },
+                    if count == 1 { "" } else { "s" },
+                ),
+            });
+        }
+        // Back to where the session starts: the tutor, or else the first window opened.
+        if let Some(number) = first {
+            if let Err(error) = go_to(&driver, &spaces, number) {
+                self.steps.push(Step::failed("desktops", &error));
             }
-            Err(error) => steps.push(Step::failed("browser", &error)),
         }
     }
 
-    if reader_last {
-        readers = open_readers(&files, driver.as_deref(), &mut steps);
-    }
-    let beside: Vec<(&Window, &str)> = pages
-        .iter()
-        .map(|window| (window, "browser"))
-        .chain(
-            readers
-                .iter()
-                .flat_map(|reader| reader.windows.iter().map(|window| (window, "book"))),
-        )
-        .collect();
+    /// Shows the links in a browser window that fills desktop `number`: the window the last
+    /// set up used there while it is still open, else a new one. Returns the window used.
+    fn pages_on(
+        &mut self,
+        driver: &Path,
+        spaces: &Spaces,
+        number: usize,
+        what: &'static str,
+        links: &[String],
+        last: Option<Opened>,
+    ) -> Option<Opened> {
+        let links: Vec<&str> = links.iter().map(String::as_str).collect();
+        let s = if links.len() == 1 { "" } else { "s" };
+        let screen = self.desktop.map(|desktop| desktop.screen)?;
+        if let Err(error) = go_to(driver, spaces, number) {
+            self.steps.push(Step::failed(what, &error));
+            return None;
+        }
+        let target = spaces.desktops[number - 1];
+        let browser_name = self.browser().map(|browser| browser.name.clone());
 
-    if !args.no_arrange {
-        // Other windows of a book's app, such as the Books library, would stay where they
-        // were and could cover the tutor: they go behind the book.
-        let behind: Vec<Window> = match &driver {
-            Some(driver) => windows(driver)
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|window| {
-                    window.here
-                        && readers.iter().any(|reader| {
-                            reader.name == window.app
-                                && !reader.windows.iter().any(|book| book.id == window.id)
+        if let (Some(last), Some(ardia)) = (last, self.ardia.clone()) {
+            let window = windows(driver).ok().and_then(|windows| {
+                windows
+                    .into_iter()
+                    .find(|window| window.id == last.window && window.spaces.contains(&target))
+            });
+            let profile = self.profile().cloned();
+            if let (Some(window), Some(profile)) = (window, profile) {
+                if ardia_tabs(&ardia, &last.ardia, &profile, &links).is_ok() {
+                    self.keep.push(window.pid.to_string());
+                    // Forward on this desktop, so macOS stays here.
+                    let _ = output(Command::new(driver).args([
+                        "call",
+                        "bring_to_front",
+                        &json!({ "pid": window.pid, "window_id": window.id }).to_string(),
+                    ]));
+                    self.steps.push(match place(driver, &window, screen) {
+                        Ok(_) => Step::ok(
+                            what,
+                            format!(
+                                "{} tab{s} in the Ardia window on Desktop {number}, {} profile",
+                                links.len(),
+                                profile.name
+                            ),
+                        ),
+                        Err(error) => Step::failed(what, &error),
+                    });
+                    return Some(last);
+                }
+            }
+        }
+
+        let before: HashSet<i64> = windows(driver)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|window| Some(&window.app) == browser_name.as_ref())
+            .map(|window| window.id)
+            .collect();
+        if let Some(name) = &browser_name {
+            if let Err(error) = come_forward_here(driver, spaces, number, name) {
+                self.steps.push(Step::failed(what, &error));
+                return None;
+            }
+        }
+        let (how, ardia_id) = match self.open_window(&links) {
+            Ok(opened) => opened,
+            Err(error) => {
+                self.steps.push(Step::failed(what, &error));
+                return None;
+            }
+        };
+        let Some(name) = browser_name else {
+            self.steps
+                .push(Step::ok(what, format!("{} tab{s}, {how}", links.len())));
+            return None;
+        };
+        let Some(window) = wait_for(driver, |window| {
+            window.app == name && window.here && !before.contains(&window.id)
+        }) else {
+            self.steps.push(Step {
+                step: what,
+                ok: false,
+                detail: format!(
+                    "{name} opened the tab{s} but no new window showed on Desktop {number}"
+                ),
+            });
+            return None;
+        };
+        self.keep.push(window.pid.to_string());
+        let filled = place(driver, &window, screen);
+        self.steps
+            .push(match (desktop_of(spaces, &window), filled) {
+                (Some(at), Ok(_)) if at == number => Step::ok(
+                    what,
+                    format!("{} tab{s} {how}, filling Desktop {number}", links.len()),
+                ),
+                (at, Ok(_)) => Step {
+                    step: what,
+                    ok: false,
+                    detail: format!(
+                        "{name} opened its window on {} instead of Desktop {number}",
+                        desktop_name(at)
+                    ),
+                },
+                (_, Err(error)) => Step::failed(what, &error),
+            });
+        ardia_id.map(|ardia| Opened {
+            ardia,
+            window: window.id,
+        })
+    }
+
+    /// Opens books in their own apps on desktop `number`, each window filling it.
+    fn readers_on(
+        &mut self,
+        driver: &Path,
+        spaces: &Spaces,
+        number: usize,
+        files: &[String],
+        screen: Rect,
+    ) {
+        if let Err(error) = go_to(driver, spaces, number) {
+            self.steps.push(Step::failed("book", &error));
+            return;
+        }
+        let files: Vec<&str> = files.iter().map(String::as_str).collect();
+        for file in &files {
+            if let Ok(app) = script(&["reader", file]) {
+                let name = app_name(&app);
+                if let Err(error) = come_forward_here(driver, spaces, number, &name) {
+                    self.steps.push(Step::failed("book", &error));
+                    return;
+                }
+            }
+        }
+        let readers = open_readers(&files, Some(driver), &mut self.steps);
+        for reader in &readers {
+            self.keep.push(reader.app.clone());
+            for window in &reader.windows {
+                let step = match (desktop_of(spaces, window), place(driver, window, screen)) {
+                    (Some(at), Ok(_)) if at == number => continue,
+                    (at, Ok(_)) => Step {
+                        step: "book",
+                        ok: false,
+                        detail: format!(
+                            "{} showed the book on {} instead of Desktop {number}",
+                            reader.name,
+                            desktop_name(at)
+                        ),
+                    },
+                    (_, Err(error)) => Step::failed("book", &error.context("filling the screen")),
+                };
+                self.steps.push(step);
+            }
+        }
+    }
+
+    /// Opens the links in a new browser window; Ardia's shows the chosen profile. Returns
+    /// how they opened and, for Ardia, its id for the window.
+    fn open_window(&mut self, links: &[&str]) -> Result<(String, Option<String>)> {
+        let browser = self.browser();
+        if let (Some(browser), Some(ardia)) = (browser, self.ardia.clone()) {
+            ardia_ready(&ardia, &browser.path)?;
+            if self.profiles.is_empty() {
+                self.profiles = ardia_profiles(&ardia)?;
+            }
+            let profile = pick_profile(&self.profiles, self.args.profile.as_deref())?.clone();
+            let id = ardia_window(&ardia, &profile, links)?;
+            return Ok((
+                format!("in a new Ardia window, {} profile", profile.name),
+                Some(id),
+            ));
+        }
+        open_in_browser(browser, links).map(|how| (how.to_owned(), None))
+    }
+
+    /// The tutor on one half of the desktop T3 Code is on, the browser and books on the
+    /// other; with no side, every window stays where it opens.
+    fn side_by_side(&mut self, side: Option<Side>) {
+        let driver = self.driver.clone();
+        let focus_thread = self.focus().and_then(|subject| subject.thread.clone());
+        let urls: Vec<String> = self
+            .book_links()
+            .into_iter()
+            .chain(self.video_links())
+            .map(str::to_owned)
+            .collect();
+        let urls: Vec<&str> = urls.iter().map(String::as_str).collect();
+
+        // The tutor first: activating T3 Code moves to the desktop its window is on.
+        let mut tutor = None;
+        if let Some(link) = focus_thread {
+            match open(&[&link]) {
+                Ok(()) => {
+                    self.steps
+                        .push(Step::ok("tutor", "opened the thread in T3 Code"));
+                    if let Some(driver) = &driver {
+                        tutor = wait_for(driver, |window| {
+                            window.app.starts_with(T3_APP_PREFIX) && window.here
+                        });
+                    }
+                }
+                Err(error) => self.steps.push(Step::failed("tutor", &error)),
+            }
+        }
+
+        // The focus subject's book opens last, so it ends up in front.
+        let files: Vec<String> = self.reader_files().into_iter().map(str::to_owned).collect();
+        let files: Vec<&str> = files.iter().map(String::as_str).collect();
+        let reader_last = self
+            .focus()
+            .is_some_and(|subject| subject.book_app.is_some());
+        let mut readers = Vec::new();
+        if !reader_last {
+            readers = open_readers(&files, driver.as_deref(), &mut self.steps);
+        }
+
+        let mut pages = None;
+        if !urls.is_empty() {
+            let browser_name = self.browser().map(|browser| browser.name.clone());
+            let before: HashSet<i64> = match (&driver, &browser_name) {
+                (Some(driver), Some(name)) => windows(driver)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|window| &window.app == name)
+                    .map(|window| window.id)
+                    .collect(),
+                _ => HashSet::new(),
+            };
+            match self.open_window(&urls) {
+                Ok((how, _)) => {
+                    self.steps
+                        .push(Step::ok("browser", format!("{} tabs, {how}", urls.len())));
+                    if let (Some(driver), Some(name)) = (&driver, &browser_name) {
+                        pages = wait_for(driver, |window| {
+                            &window.app == name && window.here && !before.contains(&window.id)
                         })
-                })
-                .collect(),
-            None => Vec::new(),
-        };
-        steps.push(match (&driver, &desktop) {
-            (Some(driver), Some(desktop)) => {
-                match arrange(driver, desktop.screen, args.tutor, tutor.as_ref(), &beside, &behind) {
-                    Ok(detail) => Step::ok("arrange", detail),
-                    Err(error) => Step::failed("arrange", &error),
+                        .or_else(|| {
+                            front_window(driver, |window| &window.app == name && window.here)
+                        });
+                    }
                 }
+                Err(error) => self.steps.push(Step::failed("browser", &error)),
             }
-            (None, _) => Step {
-                step: "arrange",
-                ok: false,
-                detail: "cua-driver is not installed, so the windows stay where they opened"
-                    .to_owned(),
-            },
-            (_, None) => Step {
-                step: "arrange",
-                ok: false,
-                detail: "could not read the screen size".to_owned(),
-            },
-        });
-    }
+        }
 
-    if !args.keep_others {
+        if reader_last {
+            readers = open_readers(&files, driver.as_deref(), &mut self.steps);
+        }
+        let beside: Vec<(&Window, &str)> = pages
+            .iter()
+            .map(|window| (window, "browser"))
+            .chain(
+                readers
+                    .iter()
+                    .flat_map(|reader| reader.windows.iter().map(|window| (window, "book"))),
+            )
+            .collect();
+
+        if let Some(side) = side {
+            // Other windows of a book's app, such as the Books library, would stay where they
+            // were and could cover the tutor: they go behind the book.
+            let behind: Vec<Window> = match &driver {
+                Some(driver) => windows(driver)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|window| {
+                        window.here
+                            && readers.iter().any(|reader| {
+                                reader.name == window.app
+                                    && !reader.windows.iter().any(|book| book.id == window.id)
+                            })
+                    })
+                    .collect(),
+                None => Vec::new(),
+            };
+            self.steps.push(match (&driver, self.desktop) {
+                (Some(driver), Some(desktop)) => {
+                    match arrange(
+                        driver,
+                        desktop.screen,
+                        side,
+                        tutor.as_ref(),
+                        &beside,
+                        &behind,
+                    ) {
+                        Ok(detail) => Step::ok("arrange", detail),
+                        Err(error) => Step::failed("arrange", &error),
+                    }
+                }
+                (None, _) => Step {
+                    step: "arrange",
+                    ok: false,
+                    detail: "cua-driver is not installed, so the windows stay where they opened"
+                        .to_owned(),
+                },
+                (_, None) => Step {
+                    step: "arrange",
+                    ok: false,
+                    detail: "could not read the screen size".to_owned(),
+                },
+            });
+        }
+
         let keep: Vec<String> = tutor
             .iter()
             .chain(beside.iter().map(|(window, _)| *window))
             .map(|window| window.pid.to_string())
             .chain(readers.iter().map(|reader| reader.app.clone()))
             .collect();
-        // With nothing of ours on screen, hiding would leave an empty desktop.
-        if !keep.is_empty() {
-            let mut script_args = vec!["hide"];
-            script_args.extend(keep.iter().map(String::as_str));
-            steps.push(match script(&script_args) {
-                Ok(count) => Step::ok("hide", format!("hid {count} other apps")),
-                Err(error) => Step::failed("hide", &error),
-            });
-        }
+        self.keep.extend(keep);
     }
+}
 
-    if let (true, Some(prompt)) = (args.copy_prompt, &plan.prompt) {
-        steps.push(match copy(prompt) {
-            Ok(()) => Step::ok(
-                "prompt",
-                "copied the opening message; paste it in the thread",
-            ),
-            Err(error) => Step::failed("prompt", &error),
-        });
-    }
-    steps
+/// The app's name as the window list gives it, from its path.
+fn app_name(app: &str) -> String {
+    Path::new(app)
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 /// A book open in its own app, with the windows that opened for it.
@@ -716,10 +1187,7 @@ fn open_readers(files: &[&str], driver: Option<&Path>, steps: &mut Vec<Step>) ->
                 continue;
             }
         };
-        let name = Path::new(&app)
-            .file_stem()
-            .map(|stem| stem.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let name = app_name(&app);
         let before: HashSet<i64> = driver
             .and_then(|driver| windows(driver).ok())
             .unwrap_or_default()
@@ -846,7 +1314,10 @@ fn arrange(
         .count();
     if moved > 0 {
         let s = if moved == 1 { "" } else { "s" };
-        let _ = write!(detail, "; {moved} more window{s} of the book's app behind it");
+        let _ = write!(
+            detail,
+            "; {moved} more window{s} of the book's app behind it"
+        );
     }
     Ok(detail)
 }
@@ -861,7 +1332,16 @@ fn place_behind(driver: &Path, window: &Window, rect: Rect, tutor_side: Side) ->
         return true;
     }
     let x = rect.x + rect.width - now.width;
-    place(driver, window, Rect { x, width: now.width, ..rect }).is_ok()
+    place(
+        driver,
+        window,
+        Rect {
+            x,
+            width: now.width,
+            ..rect
+        },
+    )
+    .is_ok()
 }
 
 /// Sets a window's frame, again if the app moves it while it finishes opening, and
@@ -937,16 +1417,6 @@ fn open_in_browser(browser: Option<&Browser>, urls: &[&str]) -> Result<&'static 
         open(urls)?;
         return Ok("in the default browser");
     };
-    if browser.bundle == "com.ardia.browser" {
-        if let Some(ardia) = tool("ardia") {
-            let request = json!({ "urls": urls }).to_string();
-            if output(Command::new(ardia).args(["call", "open_window", "--params", &request]))
-                .is_ok()
-            {
-                return Ok("in a new browser window");
-            }
-        }
-    }
     if is_chromium(&browser.path) {
         output(
             Command::new("/usr/bin/open")
@@ -1062,6 +1532,10 @@ fn windows(driver: &Path) -> Result<Vec<Window>> {
                     height,
                 },
                 here: window["on_current_space"].as_bool().unwrap_or(false),
+                spaces: window["space_ids"]
+                    .as_array()
+                    .map(|ids| ids.iter().filter_map(Value::as_i64).collect())
+                    .unwrap_or_default(),
                 front: window["z_index"].as_i64().unwrap_or(i64::MAX),
             })
         })
@@ -1116,9 +1590,276 @@ fn front_window(driver: &Path, matches: impl Fn(&Window) -> bool) -> Option<Wind
         .min_by_key(|window| window.front)
 }
 
+// ---- Desktops --------------------------------------------------------------
+
+/// The desktops of the display with the menu bar.
+#[derive(Debug, Clone, Deserialize)]
+struct Spaces {
+    /// Space ids in Mission Control order: Desktop 1 first.
+    desktops: Vec<i64>,
+    current: Option<i64>,
+    /// The shortcut that shows each desktop, as cua-driver names keys; none when it is off.
+    keys: Vec<Option<Vec<String>>>,
+}
+
+fn read_spaces() -> Result<Spaces> {
+    serde_json::from_str(&script(&["spaces"])?).context("reading the desktops")
+}
+
+/// Shows desktop `number`, counted from 1, with its Mission Control shortcut.
+fn go_to(driver: &Path, spaces: &Spaces, number: usize) -> Result<()> {
+    let target = *spaces
+        .desktops
+        .get(number.wrapping_sub(1))
+        .with_context(|| format!("there is no Desktop {number}"))?;
+    if read_spaces()?.current == Some(target) {
+        return Ok(());
+    }
+    let keys = spaces
+        .keys
+        .get(number - 1)
+        .cloned()
+        .flatten()
+        .with_context(|| {
+            format!(
+                "the shortcut for Desktop {number} is off: turn on Switch to Desktop {number} in \
+                 System Settings, Keyboard, Keyboard Shortcuts, Mission Control"
+            )
+        })?;
+    let request = json!({ "keys": keys, "scope": "desktop" }).to_string();
+    output(Command::new(driver).args(["call", "hotkey", &request]))?;
+    let deadline = Instant::now() + SWITCH_WAIT;
+    loop {
+        thread::sleep(POLL);
+        if read_spaces()?.current == Some(target) {
+            // The slide to the desktop is still running; let it finish before opening anything.
+            thread::sleep(SETTLE);
+            return Ok(());
+        }
+        ensure!(
+            Instant::now() < deadline,
+            "Desktop {number} did not come up after {}",
+            keys.join("+")
+        );
+    }
+}
+
+/// The desktop a window is on, counted from 1; none for a window on every desktop or in a
+/// full-screen space.
+fn desktop_of(spaces: &Spaces, window: &Window) -> Option<usize> {
+    match window.spaces.as_slice() {
+        [space] => spaces
+            .desktops
+            .iter()
+            .position(|desktop| desktop == space)
+            .map(|index| index + 1),
+        _ => None,
+    }
+}
+
+fn desktop_name(number: Option<usize>) -> String {
+    number.map_or_else(
+        || "another space".to_owned(),
+        |number| format!("Desktop {number}"),
+    )
+}
+
+/// An app with no window on this desktop takes macOS to a desktop where it has one as it
+/// comes forward, and opens its new window there. Bringing it forward first and then coming
+/// back here keeps the new window on this desktop.
+fn come_forward_here(driver: &Path, spaces: &Spaces, number: usize, app: &str) -> Result<()> {
+    let windows = windows(driver)?;
+    let mine: Vec<&Window> = windows.iter().filter(|window| window.app == app).collect();
+    if mine.is_empty() || mine.iter().any(|window| window.here) {
+        return Ok(());
+    }
+    let request = json!({ "pid": mine[0].pid }).to_string();
+    output(Command::new(driver).args(["call", "bring_to_front", &request]))?;
+    thread::sleep(SETTLE);
+    go_to(driver, spaces, number)
+}
+
+// ---- Ardia -----------------------------------------------------------------
+
+#[derive(Debug, Clone, Deserialize)]
+struct Profile {
+    id: String,
+    name: String,
+}
+
+/// Browser windows the desktops layout opened: Ardia's id for each and the window server's.
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+struct Remembered {
+    videos: Option<Opened>,
+    books: Option<Opened>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct Opened {
+    ardia: String,
+    window: i64,
+}
+
+fn remembered(conn: &Connection) -> Remembered {
+    conn.query_row(
+        "SELECT value FROM settings WHERE key = ?1",
+        [WINDOWS_KEY],
+        |row| row.get::<_, String>(0),
+    )
+    .ok()
+    .and_then(|text| serde_json::from_str(&text).ok())
+    .unwrap_or_default()
+}
+
+fn remember(conn: &Connection, windows: &Remembered) -> Result<()> {
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![WINDOWS_KEY, serde_json::to_string(windows)?],
+    )?;
+    Ok(())
+}
+
+fn ardia_call(ardia: &Path, method: &str, params: &Value) -> Result<Value> {
+    let text = output(Command::new(ardia).args([
+        "call",
+        method,
+        "--json",
+        "--params",
+        &params.to_string(),
+    ]))?;
+    serde_json::from_str(&text).with_context(|| format!("reading Ardia's answer to {method}"))
+}
+
+/// Ardia's profiles in sidebar order.
+fn ardia_profiles(ardia: &Path) -> Result<Vec<Profile>> {
+    serde_json::from_value(ardia_call(ardia, "profiles.list", &json!({}))?)
+        .context("reading Ardia's profiles")
+}
+
+/// The profile named by name or id, or the first one for none or `first`.
+fn pick_profile<'a>(profiles: &'a [Profile], wanted: Option<&str>) -> Result<&'a Profile> {
+    let wanted = wanted
+        .map(str::trim)
+        .filter(|wanted| !wanted.is_empty() && !wanted.eq_ignore_ascii_case("first"));
+    match wanted {
+        None => profiles.first().context("Ardia has no profiles"),
+        Some(wanted) => profiles
+            .iter()
+            .find(|profile| profile.id == wanted || profile.name.eq_ignore_ascii_case(wanted))
+            .with_context(|| {
+                let names: Vec<&str> = profiles
+                    .iter()
+                    .map(|profile| profile.name.as_str())
+                    .collect();
+                format!(
+                    "Ardia has no profile named {wanted}; its profiles are {}",
+                    names.join(", ")
+                )
+            }),
+    }
+}
+
+/// Starts Ardia in the background when it is not running, and waits until it answers.
+fn ardia_ready(ardia: &Path, app: &Path) -> Result<()> {
+    if ardia_call(ardia, "status", &json!({})).is_ok() {
+        return Ok(());
+    }
+    output(Command::new("/usr/bin/open").arg("-g").arg(app))?;
+    let deadline = Instant::now() + LAUNCH_WAIT;
+    loop {
+        thread::sleep(POLL);
+        if ardia_call(ardia, "status", &json!({})).is_ok() {
+            return Ok(());
+        }
+        ensure!(Instant::now() < deadline, "Ardia did not start");
+    }
+}
+
+/// Opens the links in a new Ardia window that shows `profile`, the first link in front,
+/// and returns Ardia's id for the window.
+fn ardia_window(ardia: &Path, profile: &Profile, links: &[&str]) -> Result<String> {
+    let (first, rest) = links.split_first().context("there is nothing to open")?;
+    let window = ardia_call(
+        ardia,
+        "windows.create",
+        &json!({ "profile": profile.id, "url": first }),
+    )?;
+    let id = window["id"]
+        .as_str()
+        .context("Ardia's new window has no id")?
+        .to_owned();
+    if !rest.is_empty() {
+        // The rest open behind the first, as tabs of the same profile.
+        output(
+            Command::new(ardia)
+                .args(["tabs", "open", "--json", "--window", &id])
+                .args(["--profile", &profile.id])
+                .args(rest),
+        )?;
+    }
+    Ok(id)
+}
+
+/// Opens the links in an open Ardia window as tabs of `profile`, the first one in front.
+/// A single link the window already has open in that profile comes forward instead, so
+/// setting up twice does not open the page twice.
+fn ardia_tabs(ardia: &Path, window: &str, profile: &Profile, links: &[&str]) -> Result<()> {
+    if let [link] = links {
+        let tabs: Vec<ArdiaTab> = serde_json::from_str(&output(
+            Command::new(ardia).args(["tabs", "--flat", "--json"]),
+        )?)
+        .context("reading Ardia's tabs")?;
+        if let Some(tab) = open_tab(&tabs, window, profile, link) {
+            ardia_call(
+                ardia,
+                "windows.switchProfile",
+                &json!({ "window": window, "profile": profile.id }),
+            )?;
+            ardia_call(ardia, "activate_tab", &json!({ "tab": tab }))?;
+            return Ok(());
+        }
+    }
+    output(
+        Command::new(ardia)
+            .args(["tabs", "open", "--json", "--window", window])
+            .args(["--profile", &profile.id, "--activate"])
+            .args(links),
+    )
+    .map(drop)
+}
+
+/// One tab as `ardia tabs --flat` lists it; each window has its own id for a tab.
+#[derive(Debug, Deserialize)]
+struct ArdiaTab {
+    id: String,
+    url: String,
+    #[serde(default)]
+    window: Option<String>,
+    #[serde(default)]
+    profile: Option<String>,
+}
+
+/// The window's newest tab of `profile` showing exactly `link`.
+fn open_tab<'a>(
+    tabs: &'a [ArdiaTab],
+    window: &str,
+    profile: &Profile,
+    link: &str,
+) -> Option<&'a str> {
+    tabs.iter()
+        .rev()
+        .find(|tab| {
+            tab.window.as_deref() == Some(window)
+                && tab.profile.as_deref() == Some(profile.id.as_str())
+                && tab.url == link
+        })
+        .map(|tab| tab.id.as_str())
+}
+
 // ---- Text ------------------------------------------------------------------
 
-fn to_text(plan: &Plan, args: &SetupArgs, steps: &[Step]) -> String {
+fn to_text(plan: &Plan, args: &SetupArgs, session: &Session) -> String {
     let mut lines = Vec::new();
     let when = if plan.is_today {
         format!("today, {}", plan.weekday)
@@ -1172,14 +1913,19 @@ fn to_text(plan: &Plan, args: &SetupArgs, steps: &[Step]) -> String {
         lines.push(format!("\nOpening message: {prompt}"));
     }
     if args.dry_run {
-        let arrange = if args.no_arrange {
-            "windows stay where they open".to_owned()
-        } else {
-            let (tutor, pages) = match args.tutor {
-                Side::Left => ("left", "right"),
-                Side::Right => ("right", "left"),
-            };
-            format!("tutor on the {tutor} half, browser and books on the {pages} half")
+        let arrange = match (args.layout, session.spaces.as_ref()) {
+            (Layout::Desktops, Some(spaces)) if spaces.desktops.len() < BOOK_DESKTOP => format!(
+                "tutor, videos and book each fill a desktop from Desktop 1, but there are only {} \
+                 so the last ones share one",
+                spaces.desktops.len()
+            ),
+            (Layout::Desktops, _) => {
+                "tutor on Desktop 1, videos on Desktop 2, book on Desktop 3, each filling the screen"
+                    .to_owned()
+            }
+            (Layout::Left, _) => "tutor on the left half, browser and books on the right half".to_owned(),
+            (Layout::Right, _) => "tutor on the right half, browser and books on the left half".to_owned(),
+            (Layout::None, _) => "windows stay where they open".to_owned(),
         };
         let others = if args.keep_others {
             "other apps stay visible"
@@ -1187,8 +1933,11 @@ fn to_text(plan: &Plan, args: &SetupArgs, steps: &[Step]) -> String {
             "other apps hidden"
         };
         lines.push(format!("Layout: {arrange}; {others}"));
+        if let Some(profile) = session.profile() {
+            lines.push(format!("Browser: Ardia, {} profile", profile.name));
+        }
     }
-    for step in steps {
+    for step in &session.steps {
         let mark = if step.ok { "ok" } else { "FAILED" };
         lines.push(format!("{mark:<6} {:<8} {}", step.step, step.detail));
     }
@@ -1272,6 +2021,88 @@ mod tests {
         // A window that wants nearly the whole screen still leaves the tutor room.
         let (tutor, pages) = split(screen, Side::Left, Some(1600.0));
         assert_eq!((tutor.width, pages.width), (480.0, 1230.0));
+    }
+
+    fn profiles() -> Vec<Profile> {
+        [("default", "Study"), ("p-2", "Main"), ("p-3", "YT")]
+            .into_iter()
+            .map(|(id, name)| Profile {
+                id: id.to_owned(),
+                name: name.to_owned(),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_first_profile_is_the_default_choice() {
+        let profiles = profiles();
+        assert_eq!(pick_profile(&profiles, None).unwrap().name, "Study");
+        assert_eq!(
+            pick_profile(&profiles, Some("first")).unwrap().name,
+            "Study"
+        );
+        assert_eq!(pick_profile(&profiles, Some(" ")).unwrap().name, "Study");
+        assert_eq!(pick_profile(&profiles, Some("yt")).unwrap().name, "YT");
+        assert_eq!(pick_profile(&profiles, Some("p-2")).unwrap().name, "Main");
+        assert_eq!(
+            pick_profile(&profiles, Some("study")).unwrap().id,
+            "default"
+        );
+        let error = pick_profile(&profiles, Some("Reading"))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("Study, Main, YT"), "{error}");
+        assert!(pick_profile(&[], None).is_err());
+    }
+
+    #[test]
+    fn a_page_already_open_in_the_window_and_profile_is_reused() {
+        let tab = |id: &str, window: &str, profile: &str, url: &str| ArdiaTab {
+            id: id.to_owned(),
+            url: url.to_owned(),
+            window: Some(window.to_owned()),
+            profile: Some(profile.to_owned()),
+        };
+        let pdf = "file:///b.pdf#page=22";
+        let tabs = vec![
+            tab("old", "w-1", "default", pdf),
+            tab("yt", "w-1", "p-3", pdf),
+            tab("other", "w-2", "default", pdf),
+            tab("new", "w-1", "default", pdf),
+            tab("page", "w-1", "default", "file:///b.pdf#page=16"),
+        ];
+        let study = &profiles()[0];
+        assert_eq!(open_tab(&tabs, "w-1", study, pdf), Some("new"));
+        assert_eq!(open_tab(&tabs, "w-1", &profiles()[2], pdf), Some("yt"));
+        assert_eq!(open_tab(&tabs, "w-3", study, pdf), None);
+        assert_eq!(open_tab(&tabs, "w-1", study, "file:///b.pdf#page=30"), None);
+    }
+
+    #[test]
+    fn a_window_is_on_the_desktop_its_one_space_is() {
+        let spaces = Spaces {
+            desktops: vec![8, 6, 4],
+            current: Some(8),
+            keys: vec![None, None, None],
+        };
+        let window = |ids: Vec<i64>| Window {
+            app: "Ardia".to_owned(),
+            pid: 1,
+            id: 1,
+            rect: Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 1.0,
+                height: 1.0,
+            },
+            here: false,
+            spaces: ids,
+            front: 0,
+        };
+        assert_eq!(desktop_of(&spaces, &window(vec![4])), Some(3));
+        // A full-screen space and a window on every desktop are on none of them.
+        assert_eq!(desktop_of(&spaces, &window(vec![353])), None);
+        assert_eq!(desktop_of(&spaces, &window(vec![8, 6, 4])), None);
     }
 
     #[test]

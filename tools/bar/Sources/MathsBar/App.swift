@@ -113,6 +113,7 @@ enum Snapshot {
         if let textSize { prefs.textSize = textSize }
         if let view { prefs.resourceView = view }
         if setup { store.planSetupNow() }
+        if settings == .setup { store.probeSetupNow() }
 
         let root: AnyView
         let size: NSSize

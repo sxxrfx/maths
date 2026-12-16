@@ -105,6 +105,8 @@ final class Store: ObservableObject {
     /// Loaded while the settings window is open.
     @Published private(set) var weekPlan: [ScheduleSlot] = []
     @Published private(set) var subjectInfo: [SubjectInfo] = []
+    /// What set up finds on this Mac: the browser, its profiles and the desktops. Read when settings open.
+    @Published private(set) var setupProbe: SetupPlan?
     @Published private(set) var courses: [Course] = []
     @Published private(set) var library: Library?
     /// False for a snapshot, which must change nothing.
@@ -380,7 +382,27 @@ final class Store: ObservableObject {
 
     func setSettingsOpen(_ open: Bool) {
         settingsOpen = open
-        if open { refresh() }
+        if open {
+            refresh()
+            probeSetup()
+        }
+    }
+
+    /// A dry run that opens nothing, for Ardia's profiles and the desktop count.
+    private func probeSetup() {
+        queue.async { [weak self] in
+            guard let probe = Self.readProbe() else { return }
+            DispatchQueue.main.async { if self?.setupProbe != probe { self?.setupProbe = probe } }
+        }
+    }
+
+    /// Probes on the calling thread; snapshots of the settings use it.
+    func probeSetupNow() { setupProbe = Self.readProbe() }
+
+    private static func readProbe() -> SetupPlan? {
+        let arguments = ["setup", "--dry-run", "--json", "--layout", "none", "--no-thread", "--no-books", "--videos", "0"]
+        guard case .success(let probe) = CLI.run(arguments).flatMap({ CLI.decode(SetupPlan.self, from: $0) }) else { return nil }
+        return probe
     }
 
     private func loadCalendar(month: String?) {

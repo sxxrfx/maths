@@ -98,17 +98,42 @@ enum TextSize: String, CaseIterable, Identifiable {
     }
 }
 
-/// Where `maths setup` puts the tutor thread; the browser takes the other half.
-enum TutorSide: String, CaseIterable, Identifiable {
-    case left, right, none
+/// Where `maths setup` puts the windows.
+enum SetupLayout: String, CaseIterable, Identifiable {
+    /// The tutor on Desktop 1, the videos on 2 and the book on 3, each filling the screen.
+    case desktops
+    /// The tutor on that half of one desktop, the browser and books on the other half.
+    case left, right
+    /// Every window stays where it opens.
+    case none
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .desktops: "Desktops"
         case .left: "Tutor left"
         case .right: "Tutor right"
         case .none: "Leave"
+        }
+    }
+
+    /// The Set up button's symbol, a picture of where the windows go.
+    var symbol: String {
+        switch self {
+        case .desktops: "squares.below.rectangle"
+        case .left, .right: "rectangle.split.2x1"
+        case .none: "macwindow.on.rectangle"
+        }
+    }
+
+    /// What the Set up button does, for its help text.
+    var help: String {
+        switch self {
+        case .desktops: "tutor on Desktop 1, video on Desktop 2, book on Desktop 3, each filling the screen"
+        case .left: "tutor on the left half, video and book on the right"
+        case .right: "tutor on the right half, video and book on the left"
+        case .none: "open the tutor thread, the book and the next video"
         }
     }
 }
@@ -160,7 +185,9 @@ final class Preferences: ObservableObject {
     @Published var setupBooks: Bool { didSet { save(setupBooks, "setupBooks") } }
     @Published var setupVideos: Int { didSet { save(setupVideos, "setupVideos") } }
     @Published var setupPrompt: Bool { didSet { save(setupPrompt, "setupPrompt") } }
-    @Published var setupSide: TutorSide { didSet { save(setupSide.rawValue, "setupSide") } }
+    @Published var setupLayout: SetupLayout { didSet { save(setupLayout.rawValue, "setupLayout") } }
+    /// The Ardia profile the videos and book open in: a profile's name, or `first`.
+    @Published var setupProfile: String { didSet { save(setupProfile, "setupProfile") } }
     @Published var setupHide: Bool { didSet { save(setupHide, "setupHide") } }
 
     /// The choices as user defaults hold them, with the fallbacks and limits applied.
@@ -181,7 +208,8 @@ final class Preferences: ObservableObject {
         let setupBooks: Bool
         let setupVideos: Int
         let setupPrompt: Bool
-        let setupSide: TutorSide
+        let setupLayout: SetupLayout
+        let setupProfile: String
         let setupHide: Bool
 
         init(_ defaults: UserDefaults) {
@@ -208,7 +236,8 @@ final class Preferences: ObservableObject {
             setupBooks = flag("setupBooks", true)
             setupVideos = number("setupVideos", 1, in: Preferences.videoRange)
             setupPrompt = flag("setupPrompt", true)
-            setupSide = defaults.string(forKey: "setupSide").flatMap(TutorSide.init) ?? .left
+            setupLayout = defaults.string(forKey: "setupLayout").flatMap(SetupLayout.init) ?? .desktops
+            setupProfile = defaults.string(forKey: "setupProfile").flatMap { $0.isEmpty ? nil : $0 } ?? "first"
             setupHide = flag("setupHide", true)
         }
     }
@@ -231,7 +260,8 @@ final class Preferences: ObservableObject {
         setupBooks = saved.setupBooks
         setupVideos = saved.setupVideos
         setupPrompt = saved.setupPrompt
-        setupSide = saved.setupSide
+        setupLayout = saved.setupLayout
+        setupProfile = saved.setupProfile
         setupHide = saved.setupHide
     }
 
@@ -258,17 +288,15 @@ final class Preferences: ObservableObject {
         if setupBooks != saved.setupBooks { setupBooks = saved.setupBooks }
         if setupVideos != saved.setupVideos { setupVideos = saved.setupVideos }
         if setupPrompt != saved.setupPrompt { setupPrompt = saved.setupPrompt }
-        if setupSide != saved.setupSide { setupSide = saved.setupSide }
+        if setupLayout != saved.setupLayout { setupLayout = saved.setupLayout }
+        if setupProfile != saved.setupProfile { setupProfile = saved.setupProfile }
         if setupHide != saved.setupHide { setupHide = saved.setupHide }
     }
 
     /// The options `maths setup` takes for these choices.
     var setupFlags: [String] {
         var flags = ["--videos", String(setupVideos)]
-        switch setupSide {
-        case .left, .right: flags += ["--tutor", setupSide.rawValue]
-        case .none: flags.append("--no-arrange")
-        }
+        flags += ["--layout", setupLayout.rawValue, "--profile", setupProfile]
         if !setupHide { flags.append("--keep-others") }
         if setupPrompt { flags.append("--copy-prompt") }
         if !setupThread { flags.append("--no-thread") }

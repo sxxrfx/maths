@@ -170,7 +170,7 @@ struct TopBar: View {
             Button {
                 store.planSetup(subject: nil)
             } label: {
-                Label(setupTitle, systemImage: "rectangle.split.2x1")
+                Label(setupTitle, systemImage: Preferences.shared.setupLayout.symbol)
                     .font(.app(13, .medium))
                     .padding(.horizontal, Space.m + 2)
                     .frame(height: 34)
@@ -180,7 +180,7 @@ struct TopBar: View {
             }
             .buttonStyle(PressStyle())
             .focusRing(.capsule)
-            .help("Open the tutor thread, the books and the videos, and arrange the windows")
+            .help("Set up the day: \(Preferences.shared.setupLayout.help)")
             HStack(spacing: 2) {
                 nav("house", "Today", .overview, key: "1", tint: .accentColor)
                 nav("calendar", "Calendar", .calendar, key: "2", tint: Palette.info)
