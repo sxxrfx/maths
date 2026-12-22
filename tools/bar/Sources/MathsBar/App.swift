@@ -25,7 +25,8 @@ enum Main {
                 layout: value("--layout").flatMap(HomeLayout.init), day: value("--day"),
                 settings: value("--settings").flatMap(SettingsTab.init), setup: arguments.contains("--setup"),
                 size: value("--size").flatMap(TextSize.init), course: value("--course"),
-                view: value("--view").flatMap(ResourceView.init), accessibility: value("--ax"))
+                view: value("--view").flatMap(ResourceView.init), theme: value("--theme").flatMap(AppTheme.init),
+                accessibility: value("--ax"))
             return
         }
         if arguments.contains("--reminders") {
@@ -90,13 +91,13 @@ enum WindowMode {
 
 /// Renders one page of the panel to a PNG without opening the menu:
 /// `MathsBar --snapshot out.png [--tab calendar|deadlines|courses|resources|<subject id>] [--course <id>] [--view courses|checklist|compare|shelf|departments] [--layout <name>] [--day YYYY-MM-DD]
-/// [--settings <tab>] [--setup] [--size small|medium|large] [--light] [--ax <file>]`. The options change nothing saved.
+/// [--settings <tab>] [--setup] [--size small|medium|large] [--theme glass|ink] [--light] [--ax <file>]`. The options change nothing saved.
 /// `--ax` also writes the page's controls as VoiceOver meets them, one per line.
 enum Snapshot {
     @MainActor
     static func write(
         to path: String, tab: Tab, light: Bool, layout: HomeLayout?, day: String?, settings: SettingsTab?,
-        setup: Bool, size textSize: TextSize?, course: String?, view: ResourceView? = nil,
+        setup: Bool, size textSize: TextSize?, course: String?, view: ResourceView? = nil, theme: AppTheme? = nil,
         accessibility accessibilityPath: String? = nil
     ) {
         let app = NSApplication.shared
@@ -112,6 +113,7 @@ enum Snapshot {
         if let layout { prefs.layout = layout }
         if let textSize { prefs.textSize = textSize }
         if let view { prefs.resourceView = view }
+        if let theme { prefs.theme = theme }
         if setup { store.planSetupNow() }
         if settings == .setup { store.probeSetupNow() }
 

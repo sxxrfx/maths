@@ -110,6 +110,13 @@ const SETTINGS: &[Setting] = &[
         about: "text size",
     },
     Setting {
+        key: "theme",
+        stored: "theme",
+        kind: Kind::Choice(&["glass", "ink"]),
+        default: "glass",
+        about: "look: glass, or ink (flat black, taupe accent, DM Sans)",
+    },
+    Setting {
         key: "block-minutes",
         stored: "blockMinutes",
         kind: Kind::Number { min: 30, max: 180 },

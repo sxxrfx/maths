@@ -98,6 +98,24 @@ enum TextSize: String, CaseIterable, Identifiable {
     }
 }
 
+/// The panel's look: its colours, surfaces and typeface.
+enum AppTheme: String, CaseIterable, Identifiable {
+    /// Translucent cards over a backdrop glowing with the subject colours, in the system font.
+    case glass
+    /// Flat black or white, warm greys, a taupe accent and hairline rules, in DM Sans.
+    case ink
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+
+    var blurb: String {
+        switch self {
+        case .glass: "Translucent cards over a soft glow of the subject colours."
+        case .ink: "Flat black, warm greys, a taupe accent and hairline rules, set in DM Sans."
+        }
+    }
+}
+
 /// Where `maths setup` puts the windows.
 enum SetupLayout: String, CaseIterable, Identifiable {
     /// The tutor on Desktop 1, the videos on 2 and the book on 3, each filling the screen.
@@ -163,6 +181,7 @@ final class Preferences: ObservableObject {
     @Published var layout: HomeLayout { didSet { save(layout.rawValue, "layout") } }
     @Published var resourceView: ResourceView { didSet { save(resourceView.rawValue, "resourceView") } }
     @Published var textSize: TextSize { didSet { save(textSize.rawValue, "textSize") } }
+    @Published var theme: AppTheme { didSet { save(theme.rawValue, "theme") } }
     /// Minutes logged when a block is marked complete.
     @Published var blockMinutes: Int { didSet { save(blockMinutes, "blockMinutes") } }
     /// Minutes after midnight the first block starts.
@@ -195,6 +214,7 @@ final class Preferences: ObservableObject {
         let layout: HomeLayout
         let resourceView: ResourceView
         let textSize: TextSize
+        let theme: AppTheme
         let blockMinutes: Int
         let dayStart: Int
         let remindTests: Bool
@@ -223,6 +243,7 @@ final class Preferences: ObservableObject {
             layout = defaults.string(forKey: "layout").flatMap(HomeLayout.init) ?? .planner
             resourceView = defaults.string(forKey: "resourceView").flatMap(ResourceView.init) ?? .courses
             textSize = defaults.string(forKey: "textSize").flatMap(TextSize.init) ?? .medium
+            theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .glass
             blockMinutes = number("blockMinutes", 75, in: Preferences.blockRange)
             dayStart = number("dayStart", 9 * 60, in: 0...(23 * 60))
             remindTests = flag("remindTests", true)
@@ -247,6 +268,7 @@ final class Preferences: ObservableObject {
         layout = saved.layout
         resourceView = saved.resourceView
         textSize = saved.textSize
+        theme = saved.theme
         blockMinutes = saved.blockMinutes
         dayStart = saved.dayStart
         remindTests = saved.remindTests
@@ -275,6 +297,7 @@ final class Preferences: ObservableObject {
         if layout != saved.layout { layout = saved.layout }
         if resourceView != saved.resourceView { resourceView = saved.resourceView }
         if textSize != saved.textSize { textSize = saved.textSize }
+        if theme != saved.theme { theme = saved.theme }
         if blockMinutes != saved.blockMinutes { blockMinutes = saved.blockMinutes }
         if dayStart != saved.dayStart { dayStart = saved.dayStart }
         if remindTests != saved.remindTests { remindTests = saved.remindTests }

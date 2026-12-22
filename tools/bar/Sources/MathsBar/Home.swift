@@ -48,7 +48,7 @@ enum DayState {
         switch self {
         case .rest, .upcoming, .skipped, .notStarted: .secondary
         case .done: Palette.ok
-        case .today: .accentColor
+        case .today: Theme.accent
         case .partly: Palette.warn
         case .missed: Palette.bad
         }
@@ -391,7 +391,7 @@ private struct PillShape: ViewModifier {
 
 /// A capsule in one colour, for the actions beside the complete button.
 struct PillStyle: ButtonStyle {
-    var tint: Color = .accentColor
+    var tint: Color = Theme.accent
     var small = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -425,7 +425,7 @@ private struct Pill: View {
 struct SectionLabel: View {
     let symbol: String
     let title: String
-    var tint: Color = .accentColor
+    var tint: Color = Theme.accent
 
     var body: some View {
         HStack(spacing: Space.s) {
@@ -505,7 +505,7 @@ struct CompleteButton: View {
                     .foregroundStyle(block.done ? Palette.ok : Color.secondary)
                     .frame(width: 28, height: 28)
             } else {
-                let tint: Color? = block.done ? Palette.ok : primary ? Color.accentColor : nil
+                let tint: Color? = block.done ? Palette.ok : primary ? Theme.accent : nil
                 HStack(spacing: Space.xs + 2) {
                     Image(systemName: block.done ? "checkmark" : "circle")
                     Text(block.done ? "Completed" : "Complete")
@@ -1118,7 +1118,7 @@ struct WeekCard: View {
                 Text(String(day.day.prefix(2)))
                     .strikethrough(day.change == "skip")
                     .font(.app(11.5, day.today ? .bold : .regular))
-                    .foregroundStyle(picked ? Color.accentColor.lifted : day.today ? Color.primary : Color.secondary)
+                    .foregroundStyle(picked ? Theme.accent.lifted : day.today ? Color.primary : Color.secondary)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -1166,7 +1166,7 @@ struct NoticeStack: View {
                     .buttonStyle(PressStyle())
                     .focusRing()
                     .font(.app(12.5, .medium))
-                    .foregroundStyle(Color.accentColor.lifted)
+                    .foregroundStyle(Theme.accent.lifted)
                     .padding(.leading, Space.xs)
                 }
             }
@@ -1358,8 +1358,8 @@ private struct DayPill: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, Space.s + 2)
-            .background(shape.fill(picked ? Color.accentColor.opacity(0.2) : Glass.card))
-            .overlay(shape.strokeBorder(picked ? Color.accentColor.opacity(0.75) : Glass.line, lineWidth: picked ? 1.5 : 1))
+            .background(shape.fill(picked ? Theme.accent.opacity(0.2) : Glass.card))
+            .overlay(shape.strokeBorder(picked ? Theme.accent.opacity(0.75) : Glass.line, lineWidth: picked ? 1.5 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -1409,13 +1409,13 @@ struct MonthGrid: View {
             VStack(spacing: 3) {
                 Text("\(day.day)")
                     .font(.app(13, day.today ? .bold : .regular))
-                    .foregroundStyle(day.today ? Color.accentColor : day.inMonth ? Color.primary : Color.secondary.opacity(0.5))
+                    .foregroundStyle(day.today ? Theme.accent : day.inMonth ? Color.primary : Color.secondary.opacity(0.5))
                     .monospacedDigit()
                 BlockDots(home: home, plan: home.plan(day.date), size: 6)
             }
             .frame(maxWidth: .infinity, minHeight: 46)
-            .background(shape.fill(picked ? Color.accentColor.opacity(0.22) : Color.primary.opacity(day.inMonth ? 0.05 : 0.02)))
-            .overlay(shape.strokeBorder(picked ? Color.accentColor : .clear, lineWidth: 1.5))
+            .background(shape.fill(picked ? Theme.accent.opacity(0.22) : Color.primary.opacity(day.inMonth ? 0.05 : 0.02)))
+            .overlay(shape.strokeBorder(picked ? Theme.accent : .clear, lineWidth: 1.5))
             .overlay(alignment: .topTrailing) {
                 if due { Circle().fill(Color.orange).frame(width: 6, height: 6).padding(5) }
             }

@@ -31,7 +31,7 @@ struct SetupSheetView: View {
             }
             .padding(Space.xl)
             .frame(width: 600)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.regularMaterial))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.sheet))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
             .shadow(color: .black.opacity(0.3), radius: 24, y: 8)
             .accessibilityAddTraits(.isModal)
@@ -58,9 +58,9 @@ struct SetupSheetView: View {
         HStack(spacing: Space.m) {
             Image(systemName: prefs.setupLayout.symbol)
                 .font(.app(15, .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onAccent)
                 .frame(width: 34, height: 34)
-                .background(Circle().fill(Color.accentColor.gradient))
+                .background(Circle().fill(Theme.accent.gradient))
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.app(17, .semibold))
                 if let subtitle {

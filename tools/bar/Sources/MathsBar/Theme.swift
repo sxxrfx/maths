@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import SwiftUI
 
 /// SwiftUI's `State` property wrapper under another name. The Command Line Tools ship
@@ -16,8 +17,55 @@ enum Space {
 }
 
 enum Radius {
-    static let card: CGFloat = 14
-    static let control: CGFloat = 8
+    static var card: CGFloat { Theme.ink ? 8 : 14 }
+    static var control: CGFloat { Theme.ink ? 5 : 8 }
+}
+
+/// The theme chosen in Settings, read when a view draws.
+enum Theme {
+    static var ink: Bool { Preferences.shared.theme == .ink }
+    /// The accent for selections, progress and the main button.
+    static var accent: Color { ink ? Ink.accent : .accentColor }
+    /// Text and icons on an accent fill.
+    static var onAccent: Color { ink ? Ink.onAccent : .white }
+    /// Behind a sheet or a toast that floats over the page.
+    static var sheet: AnyShapeStyle { ink ? AnyShapeStyle(Ink.surface) : AnyShapeStyle(.regularMaterial) }
+}
+
+/// The Ink theme's colours: flat black or white, warm greys and a taupe accent,
+/// after the palette of slopalytics.com.
+enum Ink {
+    static let background = Color.adaptive(dark: .black, light: .white)
+    static let surface = Color.adaptive(dark: Color(hex: 0x0D0B0A), light: Color(hex: 0xF8F6F3))
+    static let hover = Color.adaptive(dark: Color(hex: 0x141210), light: Color(hex: 0xF1EEEA))
+    static let line = Color.adaptive(dark: Color(hex: 0x1C1A18), light: Color(hex: 0xE8E4DF))
+    static let strongLine = Color.adaptive(dark: Color(hex: 0x36312D), light: Color(hex: 0xCCC5BE))
+    static let text = Color.adaptive(dark: .white, light: Color(hex: 0x20201E))
+    static let secondaryText = Color.adaptive(dark: Color(hex: 0xAAA39D), light: Color(hex: 0x625D57))
+    static let tertiaryText = Color(hex: 0x77716C)
+    static let accent = Color.adaptive(dark: Color(hex: 0xC5AC98), light: Color(hex: 0x806047))
+    static let onAccent = Color.adaptive(dark: .black, light: .white)
+}
+
+/// The theme's accent, text colours and typeface for everything inside.
+struct ThemeStyle: ViewModifier {
+    let theme: AppTheme
+
+    func body(content: Content) -> some View {
+        switch theme {
+        case .glass:
+            content.tint(Color.accentColor)
+        case .ink:
+            content
+                .tint(Ink.accent)
+                .foregroundStyle(Ink.text, Ink.secondaryText, Ink.tertiaryText)
+                .font(.app(13))
+        }
+    }
+}
+
+extension View {
+    func themed(_ theme: AppTheme) -> some View { modifier(ThemeStyle(theme: theme)) }
 }
 
 extension Color {
@@ -65,11 +113,15 @@ enum Palette {
 }
 
 /// The glass surfaces: translucent cards and hairlines over the coloured backdrop.
+/// In the Ink theme they are flat: a near-black surface with a hairline round it.
 enum Glass {
-    static let card = Color.adaptive(dark: Color(hex: 0xD9C4FF).opacity(0.05), light: Color.white.opacity(0.62))
-    static let line = Color.primary.opacity(0.13)
-    static let fill = Color.primary.opacity(0.08)
-    static let base = Color.adaptive(dark: Color(hex: 0x1E1A23), light: Color(hex: 0xF4F1F6))
+    private static let glassCard = Color.adaptive(dark: Color(hex: 0xD9C4FF).opacity(0.05), light: Color.white.opacity(0.62))
+    private static let glassBase = Color.adaptive(dark: Color(hex: 0x1E1A23), light: Color(hex: 0xF4F1F6))
+
+    static var card: Color { Theme.ink ? Ink.surface : glassCard }
+    static var line: Color { Theme.ink ? Ink.strongLine : Color.primary.opacity(0.13) }
+    static var fill: Color { Theme.ink ? Ink.line : Color.primary.opacity(0.08) }
+    static var base: Color { Theme.ink ? Ink.background : glassBase }
 }
 
 /// The backdrop of the panel: a dark base with a soft glow of each subject colour in the corners.
@@ -77,6 +129,14 @@ struct GlassBackground: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        if Theme.ink {
+            Ink.background.accessibilityHidden(true)
+        } else {
+            glows
+        }
+    }
+
+    private var glows: some View {
         GeometryReader { proxy in
             let size = proxy.size
             ZStack {
@@ -103,10 +163,18 @@ struct GlassBackground: View {
 }
 
 extension Font {
-    /// A system font that follows the text size chosen in Settings.
+    /// The theme's typeface at the text size chosen in Settings: the system font, or DM Sans for Ink.
     static func app(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size * Preferences.shared.textSize.scale, weight: weight)
+        let size = size * Preferences.shared.textSize.scale
+        guard Theme.ink, inkFace else { return .system(size: size, weight: weight) }
+        return .custom("DM Sans", size: size).weight(weight)
     }
+
+    /// Registers DM Sans from the app's resources the first time Ink asks for it; false if it is missing.
+    private static let inkFace: Bool = {
+        guard let url = Bundle.main.url(forResource: "DMSans", withExtension: "ttf") else { return false }
+        return CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }()
 }
 
 /// One colour and symbol per subject, by its position in the store.

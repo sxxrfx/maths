@@ -219,7 +219,7 @@ private struct TestCard: View {
                 Button("Result") {
                     withAnimation(Motion.quick) { recording.toggle() }
                 }
-                .buttonStyle(PillStyle(tint: recording ? .secondary : .accentColor))
+                .buttonStyle(PillStyle(tint: recording ? .secondary : Theme.accent))
                 .focusRing(.capsule)
                 .help("Record how this test went")
                 .accessibilityLabel("Record the result of \(test.title)")

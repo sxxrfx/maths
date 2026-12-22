@@ -69,7 +69,7 @@ struct ResourcesPage: View, Equatable {
         .overlay {
             if dropping {
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
                     .padding(Space.s)
                     .allowsHitTesting(false)
             }
@@ -108,9 +108,9 @@ struct ResourcesPage: View, Equatable {
                 } label: {
                     Image(systemName: item.symbol)
                         .font(.app(12, .medium))
-                        .foregroundStyle(on ? AnyShapeStyle(Color.white) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(on ? AnyShapeStyle(Theme.onAccent) : AnyShapeStyle(.secondary))
                         .frame(width: 30, height: 24)
-                        .background(Capsule().fill(on ? Color.accentColor.opacity(0.85) : Color.clear))
+                        .background(Capsule().fill(on ? Theme.accent.opacity(0.85) : Color.clear))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(PressStyle())
@@ -596,7 +596,7 @@ private struct ResourceRow: View {
         .padding(Space.xs)
         .background(
             RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                .fill(Color.accentColor.opacity(targeted ? 0.2 : 0)))
+                .fill(Theme.accent.opacity(targeted ? 0.2 : 0)))
         .padding(-Space.xs)
         .contentShape(Rectangle())
         .contextMenu { menu }
