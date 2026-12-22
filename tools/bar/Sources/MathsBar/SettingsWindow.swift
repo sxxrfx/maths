@@ -330,6 +330,15 @@ private struct SchedulePane: View {
                     .fixedSize()
                     .help("3: Mon, Wed, Fri. 4: Mon to Thu. 5: Mon to Fri. 6: Mon to Sat. 7: every day.")
                 }
+                SettingsRow(label: "Ease in", detail: rampDetail) {
+                    Toggle("Ease in", isOn: Binding(
+                        get: { store.dashboard?.ramp != nil },
+                        set: { store.setRamp($0) }
+                    ))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .help("One block a day this week, two the next, and so on until every block is back")
+                }
                 Grid(alignment: .leading, horizontalSpacing: Space.s, verticalSpacing: Space.s) {
                     GridRow {
                         Text("")
@@ -387,6 +396,17 @@ private struct SchedulePane: View {
     }
 
     private var studyDays: Int { studyWeekdays.count }
+
+    /// Where easing in stands, or what turning it on does.
+    private var rampDetail: String {
+        guard let ramp = store.dashboard?.ramp else {
+            return "Start with 1 block a day this week and add one each week until every block is back. The courses keep their order, so none loses its turn."
+        }
+        let full = "All \(ramp.weeks) blocks from \(Days.long(ramp.fullFrom))."
+        if ramp.week < 1 { return "Starts \(Days.long(ramp.from)) with 1 block a day. " + full }
+        let blocks = ramp.week == 1 ? "1 block" : "\(ramp.week) blocks"
+        return "Week \(ramp.week) of \(ramp.weeks): \(blocks) a day, taking the courses in their usual order. " + full
+    }
 
     private var daysDetail: String {
         let names = studyWeekdays.map(\.capitalized).joined(separator: ", ")

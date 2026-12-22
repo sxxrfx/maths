@@ -55,7 +55,7 @@ pub fn run(conn: &Connection, command: DayCommand, today: NaiveDate) -> Result<O
     match command {
         DayCommand::Skip { date, note } => {
             ensure_not_skipped(conn, date)?;
-            let blocks = plan::blocks(conn, date)?;
+            let blocks = plan::base_blocks(conn, date)?;
             ensure!(!blocks.is_empty(), "{date} has no blocks to skip");
             let tx = conn.unchecked_transaction()?;
             retire(&tx, date, &blocks, None, &note)?;
@@ -122,14 +122,9 @@ fn move_day(conn: &Connection, from: NaiveDate, to: NaiveDate, today: NaiveDate)
     ensure!(to >= today, "{to} is in the past; pick today or later");
     ensure_not_skipped(conn, from)?;
     ensure_free(conn, to)?;
-    let blocks = plan::blocks(conn, from)?;
+    let blocks = plan::base_blocks(conn, from)?;
     ensure!(!blocks.is_empty(), "{from} has no blocks to move");
-    let mut left = Vec::new();
-    for block in &blocks {
-        if !plan::block_done(conn, from, block.block)? {
-            left.push(block);
-        }
-    }
+    let left = unfinished(conn, from, &blocks)?;
     ensure!(
         !left.is_empty(),
         "every block on {from} is already completed"
@@ -141,7 +136,7 @@ fn move_day(conn: &Connection, from: NaiveDate, to: NaiveDate, today: NaiveDate)
         "INSERT INTO day_changes (day, kind, other_day) VALUES (?1, 'extra', ?2)",
         params![to.to_string(), from.to_string()],
     )?;
-    insert_blocks(&tx, to, left.iter().copied(), true)?;
+    insert_blocks(&tx, to, left.iter(), true)?;
     tx.commit()?;
     Ok(Output {
         text: format!(
@@ -161,7 +156,7 @@ const PUSH_DAYS: i64 = 28;
 fn push(conn: &Connection, from: NaiveDate, today: NaiveDate) -> Result<Output> {
     ensure!(from >= today, "{from} is in the past; pick today or later");
     ensure_not_skipped(conn, from)?;
-    let blocks = plan::blocks(conn, from)?;
+    let blocks = plan::base_blocks(conn, from)?;
     ensure!(!blocks.is_empty(), "{from} has no blocks to push");
     let mut carry = unfinished(conn, from, &blocks)?;
     ensure!(
@@ -175,7 +170,7 @@ fn push(conn: &Connection, from: NaiveDate, today: NaiveDate) -> Result<Output> 
     let mut ended = false;
     for ahead in 1..=PUSH_DAYS {
         let date = from + Duration::days(ahead);
-        let planned = plan::blocks(conn, date)?;
+        let planned = plan::base_blocks(conn, date)?;
         // A skipped day takes nothing; the blocks go on to the day after it.
         if plan::change(conn, date)?.is_some_and(|change| change.kind == "skip") {
             continue;
@@ -237,15 +232,17 @@ fn push(conn: &Connection, from: NaiveDate, today: NaiveDate) -> Result<Output> 
     })
 }
 
-/// The blocks of `date` with no session logged.
+/// The blocks of `date` with no session logged. A pushed-back block is not among them:
+/// its course has already moved on, and its place stays so the push still holds.
 fn unfinished(
     conn: &Connection,
     date: NaiveDate,
     blocks: &[PlannedBlock],
 ) -> Result<Vec<PlannedBlock>> {
+    let pushed = plan::pushed(conn, date)?;
     let mut left = Vec::new();
     for block in blocks {
-        if !plan::block_done(conn, date, block.block)? {
+        if !pushed.contains(&block.block) && !plan::block_done(conn, date, block.block)? {
             left.push(block.clone());
         }
     }
@@ -289,7 +286,7 @@ fn ensure_unchanged(conn: &Connection, date: NaiveDate) -> Result<()> {
 fn ensure_free(conn: &Connection, date: NaiveDate) -> Result<()> {
     ensure_unchanged(conn, date)?;
     ensure!(
-        !plan::has_blocks(conn, date)?,
+        plan::base_blocks(conn, date)?.is_empty(),
         "{date} is a study day already; pick a day with no blocks"
     );
     Ok(())
@@ -315,7 +312,8 @@ fn ensure_not_skipped(conn: &Connection, date: NaiveDate) -> Result<()> {
 }
 
 /// Marks `date` skipped, keeping only the blocks that already have a session so the
-/// week's totals still count them. `blocks` is what was planned there until now.
+/// week's totals still count them, and the pushed-back ones, whose courses have moved on.
+/// `blocks` is what was planned there until now.
 fn retire(
     conn: &Connection,
     date: NaiveDate,
@@ -323,12 +321,11 @@ fn retire(
     moved_to: Option<NaiveDate>,
     note: &str,
 ) -> Result<()> {
-    let mut done = Vec::new();
-    for block in blocks {
-        if plan::block_done(conn, date, block.block)? {
-            done.push(block);
-        }
-    }
+    let open = unfinished(conn, date, blocks)?;
+    let done: Vec<&PlannedBlock> = blocks
+        .iter()
+        .filter(|block| !open.iter().any(|left| left.block == block.block))
+        .collect();
     conn.execute(
         "INSERT INTO day_changes (day, kind, other_day, note) VALUES (?1, 'skip', ?2, ?3)
          ON CONFLICT (day) DO UPDATE

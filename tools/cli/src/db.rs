@@ -101,6 +101,15 @@ CREATE TABLE IF NOT EXISTS day_blocks (
     kind       TEXT NOT NULL CHECK (kind IN ('study', 'tutor', 'review')),
     PRIMARY KEY (day, block)
 );
+-- A block whose course moved, and every later course with it: 1 when it could not be
+-- done and its course waits for the next block; -1 when its course was already done and
+-- it takes the next one.
+CREATE TABLE IF NOT EXISTS block_shifts (
+    day   TEXT NOT NULL,
+    block INTEGER NOT NULL CHECK (block >= 1),
+    shift INTEGER NOT NULL CHECK (shift IN (-1, 1)),
+    PRIMARY KEY (day, block)
+);
 CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL

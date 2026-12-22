@@ -6,7 +6,7 @@ Agreed 2026-12-13. Map of subjects: `roadmap.html`. Books: `books.md`.
 Pure mathematics, proof-based, from first proofs through the graduate core (PhD qualifying-exam level), then one or two research areas. Roughly four years: undergraduate core in 2–2.5 years, graduate core in about 2 more.
 
 ## Time
-- 4–5 days a week, 2–3 blocks a day, 60–90 minutes each (about 8–13 hours a week). From 2026-12-21: 4 days, Monday to Thursday, 3 blocks a day (`maths schedule days` sets 3 to 7). The Friday review slot is set aside until the week grows again; the tutor's re-tests carry review meanwhile.
+- 4–5 days a week, 2–3 blocks a day, 60–90 minutes each (about 8–13 hours a week). From 2026-12-21: 4 days, Monday to Thursday, 3 blocks a day (`maths schedule days` sets 3 to 7). The Friday review slot is set aside until the week grows again; the tutor's re-tests carry review meanwhile. Easing in from 2026-12-21: 1 block a day that week, 2 from 2026-12-28, all three from 2027-01-04, taking the courses in the week's order (Proofs, Linear Algebra, Calculus, Proofs, …). Proofs was done on 2026-12-15, so the queue starts at Linear Algebra (`maths block ahead 2026-12-21 1`): Mon Linear Algebra, Tue Calculus, Wed Proofs, Thu Linear Algebra. A block that cannot be done is pushed back one block (`maths block push`) rather than dropped, so no course loses its turn.
 - Two main subjects plus one light subject at any time. Phase 1 is the exception: it has two light subjects, Calculus (Monday, block 3) and Group Theory (Wednesday, block 3), since Group Theory was added on 2026-12-13.
 - Block 1: main subject A. Block 2: main subject B. Block 3 (when available): light subject or a tutoring session.
 - Both main subjects appear on every study day.

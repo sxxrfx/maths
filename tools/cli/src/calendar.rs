@@ -45,6 +45,8 @@ pub struct CalendarDay {
     pub planned: Vec<PlannedBlock>,
     /// Set when the day was skipped, added or moved.
     pub change: Option<DayChange>,
+    /// Blocks pushed back, whose courses moved to the next block.
+    pub pushed: Vec<i64>,
     pub sessions: Vec<Session>,
     pub tests: Vec<DayTest>,
     pub homework: Vec<DayHomework>,
@@ -163,6 +165,7 @@ pub fn build(conn: &Connection, month_day: NaiveDate, today: NaiveDate) -> Resul
             minutes: sessions.iter().map(|session| session.minutes).sum(),
             planned: plan::blocks(conn, date)?,
             change: plan::change(conn, date)?,
+            pushed: plan::pushed(conn, date)?,
             sessions,
             tests: tests.remove(&key).unwrap_or_default(),
             homework: homework.remove(&key).unwrap_or_default(),

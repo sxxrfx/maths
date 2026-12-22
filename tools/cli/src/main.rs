@@ -4,6 +4,7 @@
 //! `progress.md` is regenerated from it after every change.
 
 mod app;
+mod block;
 mod calendar;
 mod commands;
 mod courses;
@@ -87,6 +88,9 @@ enum Command {
     /// Skip a day, study on a free day, or move a day's blocks.
     #[command(subcommand)]
     Day(days::DayCommand),
+    /// Push back a block that cannot be done: its course and every later one move a block along.
+    #[command(subcommand)]
+    Block(block::BlockCommand),
     /// Rules for scheduling tests and making up missed days.
     #[command(subcommand)]
     Rules(rules::RulesCommand),
@@ -171,8 +175,9 @@ fn run(conn: &rusqlite::Connection, command: Command, today: chrono::NaiveDate) 
         Command::Video(command) => commands::video(conn, command, today),
         Command::Test(command) => commands::test(conn, command, today),
         Command::Skill(command) => commands::skill(conn, command, today),
-        Command::Schedule(command) => commands::schedule(conn, command),
+        Command::Schedule(command) => commands::schedule(conn, command, today),
         Command::Day(command) => days::run(conn, command, today),
+        Command::Block(command) => block::run(conn, command, today),
         Command::Rules(command) => rules::run(conn, command),
         Command::Course(command) => courses::run(conn, command),
         Command::Resource(command) => resources::run(conn, command),
@@ -202,6 +207,7 @@ impl Command {
                 | Command::Skill(SkillCommand::List { .. })
                 | Command::Schedule(ScheduleCommand::Show)
                 | Command::Day(days::DayCommand::List)
+                | Command::Block(block::BlockCommand::List)
                 | Command::Rules(rules::RulesCommand::Show)
                 | Command::Course(courses::CourseCommand::List)
                 | Command::Resource(
