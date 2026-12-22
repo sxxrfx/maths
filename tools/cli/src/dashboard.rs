@@ -26,6 +26,10 @@ pub struct Dashboard {
     pub blocks: Vec<Block>,
     /// Set when today was skipped, added or moved.
     pub change: Option<DayChange>,
+    /// Today's blocks pushed back, whose courses moved to the next block.
+    pub pushed: Vec<i64>,
+    /// Where the ramp-up stands, while it still limits the plan.
+    pub ramp: Option<plan::Ramp>,
     /// Set only on a day with no blocks.
     pub next_study_day: Option<String>,
     /// The first day from today on with nothing planned, for an extra or moved day.
@@ -201,6 +205,8 @@ pub fn build(conn: &Connection, today: NaiveDate) -> Result<Dashboard> {
         weekday: Day::from(today.weekday()).long_name().to_owned(),
         blocks,
         change: plan::change(conn, today)?,
+        pushed: plan::pushed(conn, today)?,
+        ramp: plan::ramp(conn, today)?,
         next_study_day,
         next_free_day: plan::free_day_from(conn, today)?.map(|date| date.to_string()),
         missed: missed(conn, today, rules.missed_days)?,
@@ -631,11 +637,28 @@ impl Dashboard {
             self.week.blocks_planned,
             self.streak_days
         )?;
+        if let Some(ramp) = &self.ramp {
+            if ramp.week > 0 {
+                writeln!(
+                    out,
+                    "Easing in: week {} of {}, {} block{} a day; all {} from {}",
+                    ramp.week,
+                    ramp.weeks,
+                    ramp.week,
+                    if ramp.week == 1 { "" } else { "s" },
+                    ramp.weeks,
+                    ramp.full_from
+                )?;
+            }
+        }
 
         writeln!(out, "\nBlocks today")?;
         if self.blocks.is_empty() {
             let next = self.next_study_day.as_deref().unwrap_or("none scheduled");
             writeln!(out, "  none (next study day: {next})")?;
+        }
+        for block in &self.pushed {
+            writeln!(out, "  [>] {block} pushed back to the next block")?;
         }
         for block in &self.blocks {
             let mark = if block.done { "x" } else { " " };

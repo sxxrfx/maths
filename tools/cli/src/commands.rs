@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use anyhow::{bail, ensure, Context, Result};
-use chrono::NaiveDate;
+use chrono::{Datelike, Duration, NaiveDate};
 use clap::{Args, Subcommand};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
@@ -15,7 +15,7 @@ use crate::{
         name, Day, Difficulty, ExerciseResult, Role, SessionKind, SubjectStatus, TestKind,
         TestOutcome,
     },
-    rules,
+    plan, rules,
 };
 
 /// The word used in place of a subject id for a review block.
@@ -397,6 +397,18 @@ pub enum ScheduleCommand {
     Days {
         #[arg(value_parser = clap::value_parser!(u8).range(3..=7))]
         count: u8,
+    },
+    /// Ease in: one block a day the first week, two the next, and so on until every
+    /// block is back. The courses keep the order the week lays them out in, so the blocks
+    /// left out hand theirs on to the next ones. Starts this week unless `--from` names
+    /// another.
+    Ramp {
+        /// A day in the week to start; it starts on that week's Monday.
+        #[arg(long, conflicts_with = "off")]
+        from: Option<NaiveDate>,
+        /// Stop easing in: every day has all its blocks again.
+        #[arg(long)]
+        off: bool,
     },
 }
 
@@ -1144,7 +1156,7 @@ pub fn skill(conn: &Connection, command: SkillCommand, today: NaiveDate) -> Resu
     }
 }
 
-pub fn schedule(conn: &Connection, command: ScheduleCommand) -> Result<Output> {
+pub fn schedule(conn: &Connection, command: ScheduleCommand, today: NaiveDate) -> Result<Output> {
     match command {
         ScheduleCommand::Show => {
             let mut stmt = conn.prepare(
@@ -1212,7 +1224,43 @@ pub fn schedule(conn: &Connection, command: ScheduleCommand) -> Result<Output> {
             ))
         }
         ScheduleCommand::Days { count } => study_days(conn, count),
+        ScheduleCommand::Ramp { from, off } => ramp(conn, from.unwrap_or(today), off),
     }
+}
+
+fn ramp(conn: &Connection, from: NaiveDate, off: bool) -> Result<Output> {
+    if off {
+        conn.execute("DELETE FROM settings WHERE key = ?1", [plan::RAMP_KEY])?;
+        return Ok(Output::new(
+            "every study day has all its blocks again".to_owned(),
+            json!({ "ramp": null }),
+        ));
+    }
+    let monday = from - Duration::days(i64::from(from.weekday().num_days_from_monday()));
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        params![plan::RAMP_KEY, monday.to_string()],
+    )?;
+    let Some(ramp) = plan::ramp(conn, monday)? else {
+        conn.execute("DELETE FROM settings WHERE key = ?1", [plan::RAMP_KEY])?;
+        bail!("no study day has more than one block, so there is nothing to ease into");
+    };
+    let date = |text: &str| {
+        text.parse::<NaiveDate>().map_or_else(
+            |_| text.to_owned(),
+            |day| day.format("%a %-d %b").to_string(),
+        )
+    };
+    Ok(Output::new(
+        format!(
+            "easing in from {}: 1 block a day that week, one more each week, all {} from {}; the courses keep their order",
+            date(&ramp.from),
+            ramp.weeks,
+            date(&ramp.full_from)
+        ),
+        serde_json::to_value(&ramp)?,
+    ))
 }
 
 /// Where the days a shorter week set aside are kept, to come back in a longer one.

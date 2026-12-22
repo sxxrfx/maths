@@ -85,6 +85,8 @@ layout is now focus
 | Set and grade exercises | `maths exercise add <subject> <unit> 1 2 3 --difficulty medium`, `maths exercise mark <subject> <unit> 2 unaided\|hint\|unsolved` |
 | Tests | `maths test add`, `maths test result`, `maths test sync` (schedules what the rules call for), `maths rules` |
 | Move days | `maths day skip\|move\|push <date>`, `maths day extra`, `maths schedule set wed 3 groups`, `maths schedule days 4` |
+| Push back a block | `maths block push <date> <block>`: its course takes the next block and every later course moves one along; `maths block ahead` moves every course a block earlier when one was already done; `maths block undo` takes either back |
+| Ease in | `maths schedule ramp`: 1 block a day this week, 2 the next, then all of them, with the courses kept in order; `--off` stops it |
 | Lectures | `maths video add`, `maths video done <id>` |
 | Curriculum and books | `maths course list`, `maths resource list --course <id>`, `maths resource file <id> <path>` |
 | The app | `maths app show`, `maths app set <key> <value>`, `maths app open calendar` |

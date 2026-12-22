@@ -67,6 +67,8 @@ struct DayPlan {
     var change: DayChange?
     /// A past day before the first logged session.
     var beforeStart = false
+    /// Blocks pushed back, whose courses moved to the next block.
+    var pushed: [Int] = []
 
     var doneCount: Int { blocks.filter(\.done).count }
     var skipped: Bool { change?.kind == "skip" }
@@ -213,7 +215,8 @@ struct Home {
             minutes: day?.minutes ?? (isToday ? dashboard.week.days.first { $0.today }?.minutes ?? 0 : 0),
             tests: day?.tests ?? [], homework: day?.homework ?? [],
             change: day?.change ?? (isToday ? dashboard.change : nil),
-            beforeStart: date < today && (dashboard.startedOn.map { date < $0 } ?? true))
+            beforeStart: date < today && (dashboard.startedOn.map { date < $0 } ?? true),
+            pushed: (isToday ? dashboard.pushed : nil) ?? day?.pushed ?? [])
     }
 
     /// The weekdays of the weekly plan that have blocks, as `mon`…`sun` with their block counts.
@@ -620,6 +623,47 @@ struct SetupButton: View {
     }
 }
 
+/// For a block that cannot be done: its course moves to the next block, later today, the
+/// next study day or the next week, and every later course moves one block along.
+struct PushBlockButton: View {
+    let home: Home
+    let date: String
+    let block: DayBlock
+
+    var body: some View {
+        let scale = home.prefs.textSize.scale
+        Button {
+            home.store.pushBlock(day: date, block: block.number)
+        } label: {
+            Image(systemName: "forward")
+                .font(.app(12, .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 32 * scale, height: 32 * scale)
+                .background(Circle().fill(Glass.fill))
+                .overlay(Circle().strokeBorder(Glass.line))
+        }
+        .buttonStyle(PressStyle())
+        .focusRing(.circle)
+        .help("Can't do it now: \(block.title) moves to the next block, and every later block's course moves one along")
+        .accessibilityLabel("Push \(block.title) back a block")
+    }
+}
+
+/// Takes back the day's last push: that block gets its course back and later courses move back one.
+struct UndoPushButton: View {
+    let home: Home
+    let plan: DayPlan
+
+    var body: some View {
+        if let last = plan.pushed.last {
+            Button("Undo push") { home.store.undoPush(day: plan.date, block: last) }
+                .buttonStyle(GlassPillStyle())
+                .focusRing(.capsule)
+                .help("Block \(last) gets its course back, and every later block's course moves back one")
+        }
+    }
+}
+
 /// A full card for one block: its section, its checklist and the complete button.
 struct BlockCard: View {
     let home: Home
@@ -652,7 +696,10 @@ struct BlockCard: View {
                 }
                 Spacer(minLength: Space.xs)
                 if !brief {
-                    if !block.done, date >= home.today { SetupButton(home: home, block: block) }
+                    if !block.done, date >= home.today {
+                        PushBlockButton(home: home, date: date, block: block)
+                        SetupButton(home: home, block: block)
+                    }
                     CompleteButton(home: home, date: date, block: block, primary: current)
                 }
             }
@@ -661,7 +708,10 @@ struct BlockCard: View {
                 HStack(spacing: Space.s) {
                     CompleteButton(home: home, date: date, block: block, primary: current)
                     Spacer(minLength: 0)
-                    if !block.done, date >= home.today { SetupButton(home: home, block: block) }
+                    if !block.done, date >= home.today {
+                        PushBlockButton(home: home, date: date, block: block)
+                        SetupButton(home: home, block: block)
+                    }
                 }
             }
         }
@@ -821,6 +871,7 @@ struct DayActions: View {
     var body: some View {
         // An unfinished past day moves to the next free day; a coming day only moves later.
         let free = home.dashboard.nextFreeDay.flatMap { plan.date < home.today || $0 > plan.date ? $0 : nil }
+        UndoPushButton(home: home, plan: plan)
         if plan.change != nil {
             Button(undoTitle) { home.store.restore(day: plan.date) }
                 .buttonStyle(GlassPillStyle())

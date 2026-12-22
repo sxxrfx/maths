@@ -7,6 +7,10 @@ struct Dashboard: Decodable, Equatable {
     var blocks: [Block]
     /// Set when today was skipped, added or moved.
     var change: DayChange?
+    /// Today's blocks pushed back, whose courses moved to the next block.
+    var pushed: [Int]?
+    /// Where easing in stands, while it still limits the plan.
+    var ramp: Ramp?
     var nextStudyDay: String?
     /// The first day from today on with nothing planned.
     var nextFreeDay: String?
@@ -118,6 +122,18 @@ struct ResourceCheck: Decodable, Equatable, Identifiable {
     var text: String
 
     var id: String { what }
+}
+
+/// Easing in: one block a day the first week, one more each week until every block is back.
+struct Ramp: Decodable, Equatable {
+    /// The Monday it started.
+    var from: String
+    /// The week it is in, from 1; 0 before it starts.
+    var week: Int
+    /// Weeks until every block is back.
+    var weeks: Int
+    /// The Monday every block is back.
+    var fullFrom: String
 }
 
 /// A day that departs from the weekly plan: `skip` or `extra`.
@@ -347,6 +363,8 @@ struct CalendarDay: Decodable, Equatable, Identifiable {
     var minutes: Int
     var planned: [PlannedBlock]
     var change: DayChange?
+    /// Blocks pushed back, whose courses moved to the next block.
+    var pushed: [Int]?
     var sessions: [SessionItem]
     var tests: [DayTest]
     var homework: [DayHomework]

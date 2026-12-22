@@ -471,6 +471,7 @@ private struct FocusLayout: View {
                         }
                     }
                 }
+                UndoPushButton(home: home, plan: plan)
                 NoticeStack(home: home, limit: 1)
             }
             .frame(width: 240)
@@ -500,31 +501,49 @@ private struct FocusLayout: View {
                 HStack(spacing: Space.s) {
                     CompleteButton(home: home, date: home.today, block: block, primary: true)
                     Spacer(minLength: 0)
-                    if block.done, let next {
-                        Button {
-                            focus = next.number
-                        } label: {
-                            Label("Next block", systemImage: "arrow.right")
-                        }
-                        .buttonStyle(GlassPillStyle())
-                        .focusRing(.capsule)
+                    actions(block, next: next, tint: tint)
+                }
+                if !block.done {
+                    Button {
+                        home.store.pushBlock(day: home.today, block: block.number)
+                    } label: {
+                        Label("Can't do it now? Push it back a block", systemImage: "forward")
+                            .font(.app(12.5))
+                            .foregroundStyle(.secondary)
                     }
-                    if let id = block.subjectId, !block.done {
-                        Button {
-                            home.store.planSetup(subject: id)
-                        } label: {
-                            Label("Set up", systemImage: home.prefs.setupLayout.symbol)
-                        }
-                        .buttonStyle(PillStyle(tint: tint))
-                        .focusRing(.capsule)
-                        .help("Set up \(block.title): \(home.prefs.setupLayout.help)")
-                    }
+                    .buttonStyle(PressStyle())
+                    .focusRing()
+                    .help("\(block.title) moves to the next block, and every later block's course moves one along")
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .card(padding: Space.l)
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// The buttons after Complete: the next block once this one is done, otherwise set up.
+    @ViewBuilder
+    private func actions(_ block: DayBlock, next: DayBlock?, tint: Color) -> some View {
+        if block.done, let next {
+            Button {
+                focus = next.number
+            } label: {
+                Label("Next block", systemImage: "arrow.right")
+            }
+            .buttonStyle(GlassPillStyle())
+            .focusRing(.capsule)
+        }
+        if let id = block.subjectId, !block.done {
+            Button {
+                home.store.planSetup(subject: id)
+            } label: {
+                Label("Set up", systemImage: home.prefs.setupLayout.symbol)
+            }
+            .buttonStyle(PillStyle(tint: tint))
+            .focusRing(.capsule)
+            .help("Set up \(block.title): \(home.prefs.setupLayout.help)")
+        }
     }
 
     private func pick(_ block: DayBlock, current: Bool) -> some View {

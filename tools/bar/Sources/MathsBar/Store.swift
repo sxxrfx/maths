@@ -600,6 +600,15 @@ final class Store: ObservableObject {
     /// Moves a day's unfinished blocks to the next day, and every study day after it one day along.
     func push(day: String) { perform(["day", "push", day]) }
 
+    /// A block that cannot be done: its course moves to the next block and every later course one along.
+    func pushBlock(day: String, block: Int) { perform(["block", "push", day, String(block)]) }
+
+    /// Gives a pushed-back block its course again, moving later courses back.
+    func undoPush(day: String, block: Int) { perform(["block", "undo", day, String(block)]) }
+
+    /// Eases in from this week: one block a day, one more each week. Off puts every block back.
+    func setRamp(_ on: Bool) { perform(["schedule", "ramp"] + (on ? [] : ["--off"])) }
+
     /// Puts a skipped, added or moved day back on the weekly plan.
     func restore(day: String) { perform(["day", "clear", day]) }
 

@@ -333,6 +333,7 @@ mod tests {
              CREATE TABLE schedule (weekday INTEGER, block INTEGER, subject_id TEXT, kind TEXT);
              CREATE TABLE day_changes (day TEXT PRIMARY KEY, kind TEXT, other_day TEXT, note TEXT);
              CREATE TABLE day_blocks (day TEXT, block INTEGER, subject_id TEXT, kind TEXT);
+             CREATE TABLE block_shifts (day TEXT, block INTEGER, shift INTEGER);
              INSERT INTO subjects VALUES ('la', 'Linear Algebra', 'active', 1);
              -- Monday to Friday are study days.
              INSERT INTO schedule VALUES (1, 1, 'la', 'study'), (2, 1, 'la', 'study'),
