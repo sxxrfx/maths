@@ -100,14 +100,14 @@ struct LayoutToast: View {
             HStack(spacing: 4) {
                 ForEach(HomeLayout.allCases) { item in
                     Circle()
-                        .fill(item == layout ? Color.accentColor : Color.primary.opacity(0.25))
+                        .fill(item == layout ? Theme.accent : Color.primary.opacity(0.25))
                         .frame(width: 6, height: 6)
                 }
             }
         }
         .padding(.horizontal, Space.l)
         .padding(.vertical, Space.s)
-        .background(.regularMaterial, in: Capsule())
+        .background(Theme.sheet, in: Capsule())
         .overlay(Capsule().strokeBorder(Color.primary.opacity(0.12)))
         .shadow(color: .black.opacity(0.25), radius: 10, y: 3)
         .padding(.bottom, Space.l)

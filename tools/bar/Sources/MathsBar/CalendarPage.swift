@@ -108,7 +108,7 @@ private struct DayCell: View {
                     Text("\(day.day)")
                         .font(.app(12.5, day.today ? .bold : .regular))
                         .monospacedDigit()
-                        .foregroundStyle(day.today ? Color.accentColor : day.inMonth ? Color.primary : Color.secondary.opacity(0.6))
+                        .foregroundStyle(day.today ? Theme.accent : day.inMonth ? Color.primary : Color.secondary.opacity(0.6))
                     if plan.skipped {
                         Image(systemName: "forward.end.fill").font(.system(size: 8)).foregroundStyle(.secondary)
                     } else if plan.extra, day.minutes == 0 {
@@ -138,8 +138,8 @@ private struct DayCell: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
             .frame(maxWidth: .infinity, minHeight: 64, maxHeight: 64, alignment: .topLeading)
-            .background(shape.fill(selected ? Color.accentColor.opacity(0.22) : Color.primary.opacity(hovering ? 0.09 : day.inMonth ? 0.05 : 0.02)))
-            .overlay(shape.strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
+            .background(shape.fill(selected ? Theme.accent.opacity(0.22) : Color.primary.opacity(hovering ? 0.09 : day.inMonth ? 0.05 : 0.02)))
+            .overlay(shape.strokeBorder(selected ? Theme.accent : .clear, lineWidth: 1.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())

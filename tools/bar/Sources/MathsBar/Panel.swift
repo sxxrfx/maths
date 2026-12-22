@@ -45,6 +45,9 @@ struct PanelView: View {
         }
         .animation(Motion.quick, value: store.setup == nil)
         .animation(Motion.quick, value: toast)
+        // A new theme draws every view again, since the colours are read as each view draws.
+        .id(prefs.theme)
+        .themed(prefs.theme)
         .frame(width: PanelSize.width, height: PanelSize.height)
         .background(GlassBackground())
         // Rounder and continuous, where macOS gives the panel a tight circular corner.
@@ -174,15 +177,15 @@ struct TopBar: View {
                     .font(.app(13, .medium))
                     .padding(.horizontal, Space.m + 2)
                     .frame(height: 34)
-                    .background(Capsule().fill(Color.accentColor.opacity(0.3)))
-                    .overlay(CapsuleLine().stroke(Color.accentColor.opacity(0.6), lineWidth: 1))
+                    .background(Capsule().fill(Theme.accent.opacity(0.3)))
+                    .overlay(CapsuleLine().stroke(Theme.accent.opacity(0.6), lineWidth: 1))
                     .contentShape(Capsule())
             }
             .buttonStyle(PressStyle())
             .focusRing(.capsule)
             .help("Set up the day: \(Preferences.shared.setupLayout.help)")
             HStack(spacing: 2) {
-                nav("house", "Today", .overview, key: "1", tint: .accentColor)
+                nav("house", "Today", .overview, key: "1", tint: Theme.accent)
                 nav("calendar", "Calendar", .calendar, key: "2", tint: Palette.info)
                 nav("checklist", "Tests and homework", .deadlines, key: "3", tint: Palette.warn, badge: badge)
                 nav("graduationcap", "Courses", .courses, key: "4", tint: Palette.ok)

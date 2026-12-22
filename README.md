@@ -75,6 +75,8 @@ $ maths skill set proofs induction 4
 proofs · induction: level 4/5
 $ maths app set layout focus
 layout is now focus
+$ maths app set theme ink
+theme is now ink
 ```
 
 | To | Run |

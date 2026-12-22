@@ -105,7 +105,10 @@ struct SettingsView: View {
                 .background(Color.red.opacity(0.08))
             }
         }
+        .id(prefs.theme)
+        .themed(prefs.theme)
         .frame(width: SettingsSize.width, height: SettingsSize.height)
+        .background(prefs.theme == .ink ? Ink.background : .clear)
         .background(KeyboardFocusWatcher())
     }
 
@@ -118,7 +121,7 @@ struct SettingsView: View {
                 Image(systemName: item.symbol).font(.system(size: 19)).frame(height: 24)
                 Text(item.title).font(.app(11.5, .medium))
             }
-            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+            .foregroundStyle(selected ? Theme.accent : Color.secondary)
             .frame(width: 86, height: 52)
             .background(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(Color.primary.opacity(selected ? 0.09 : 0)))
             .contentShape(Rectangle())
@@ -261,14 +264,14 @@ private struct LayoutPane: View {
                     Text(layout.title).font(.app(12.5, .medium)).lineLimit(1)
                     Spacer(minLength: 0)
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Theme.accent)
                         .opacity(selected ? 1 : 0)
                 }
                 .padding(.horizontal, 2)
             }
             .padding(Space.s)
-            .background(shape.fill(selected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.05)))
-            .overlay(shape.strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.09), lineWidth: selected ? 2 : 1))
+            .background(shape.fill(selected ? Theme.accent.opacity(0.16) : Color.primary.opacity(0.05)))
+            .overlay(shape.strokeBorder(selected ? Theme.accent : Color.primary.opacity(0.09), lineWidth: selected ? 2 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -820,6 +823,14 @@ private struct GeneralPane: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                    Text("Theme").font(.app(13)).padding(.top, Space.xs)
+                    Picker("Theme", selection: $prefs.theme) {
+                        ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    Text(prefs.theme.blurb).font(.app(11.5)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 SettingsCard(title: "Start") {
                     SettingsRow(label: "Open at login") {

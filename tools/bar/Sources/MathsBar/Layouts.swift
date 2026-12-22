@@ -209,8 +209,8 @@ private struct FeedLayout: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
             .foregroundStyle(Color.primary)
-            .background(Capsule().fill(selected ? Color.accentColor.opacity(0.28) : Glass.card))
-            .overlay(CapsuleLine().stroke(selected ? Color.accentColor.opacity(0.7) : Glass.line, lineWidth: 1))
+            .background(Capsule().fill(selected ? Theme.accent.opacity(0.28) : Glass.card))
+            .overlay(CapsuleLine().stroke(selected ? Theme.accent.opacity(0.7) : Glass.line, lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(PressStyle())
@@ -345,8 +345,8 @@ private struct WeekBoardLayout: View {
         .padding(Space.s)
         .frame(maxWidth: .infinity)
         .frame(height: CGFloat(78 + 33 * max(mostBlocks, 1)) * home.prefs.textSize.scale)
-        .background(shape.fill(picked ? Color.accentColor.opacity(0.16) : Glass.card))
-        .overlay(shape.strokeBorder(picked ? Color.accentColor.opacity(0.75) : Glass.line, lineWidth: picked ? 1.5 : 1))
+        .background(shape.fill(picked ? Theme.accent.opacity(0.16) : Glass.card))
+        .overlay(shape.strokeBorder(picked ? Theme.accent.opacity(0.75) : Glass.line, lineWidth: picked ? 1.5 : 1))
     }
 
     /// Ticks the block off right on the board.
@@ -425,8 +425,8 @@ private struct DayListLayout: View {
             }
             .padding(.horizontal, Space.m)
             .padding(.vertical, Space.s)
-            .background(shape.fill(picked ? Color.accentColor.opacity(0.2) : Glass.card))
-            .overlay(shape.strokeBorder(picked ? Color.accentColor.opacity(0.75) : Glass.line, lineWidth: picked ? 1.5 : 1))
+            .background(shape.fill(picked ? Theme.accent.opacity(0.2) : Glass.card))
+            .overlay(shape.strokeBorder(picked ? Theme.accent.opacity(0.75) : Glass.line, lineWidth: picked ? 1.5 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -566,8 +566,8 @@ private struct FocusLayout: View {
                 }
             }
             .padding(Space.s)
-            .background(shape.fill(current ? Color.accentColor.opacity(0.2) : Glass.card))
-            .overlay(shape.strokeBorder(current ? Color.accentColor.opacity(0.75) : Glass.line, lineWidth: current ? 1.5 : 1))
+            .background(shape.fill(current ? Theme.accent.opacity(0.2) : Glass.card))
+            .overlay(shape.strokeBorder(current ? Theme.accent.opacity(0.75) : Glass.line, lineWidth: current ? 1.5 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())

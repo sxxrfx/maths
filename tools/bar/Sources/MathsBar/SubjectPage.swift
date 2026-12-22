@@ -278,7 +278,7 @@ private struct UnitRow: View, Equatable {
             if unit.status == "done" {
                 ("checkmark.circle.fill", .green, "done", "not started", "todo")
             } else if underWay {
-                ("circle.lefthalf.filled", .accentColor, unit.read ? "read, with exercises left" : "in progress", "done", "done")
+                ("circle.lefthalf.filled", Theme.accent, unit.read ? "read, with exercises left" : "in progress", "done", "done")
             } else {
                 ("circle", .secondary, "not started", "in progress", "start")
             }

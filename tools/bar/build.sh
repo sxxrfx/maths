@@ -10,6 +10,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/MathsBar "$app/Contents/MacOS/MathsBar"
 # The icon is drawn by design/icon/build-icon.sh; run it again after changing the drawing.
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+# DM Sans, the Ink theme's typeface, under the SIL Open Font License.
+cp Resources/Fonts/DMSans.ttf Resources/Fonts/DMSans-OFL.txt "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
