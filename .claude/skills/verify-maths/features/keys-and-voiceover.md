@@ -1,0 +1,27 @@
+# Keyboard and VoiceOver
+
+Everything on a page can be reached and pressed without a mouse, and has a name.
+
+## Sub-features
+
+- Tab, Shift-Tab, Up and Down move; Return and Space press; Escape closes.
+- Every text and control has a name in the accessibility tree.
+
+## How to get to it (user POV)
+
+On any page.
+
+## Driving it with verify.py
+
+```
+.claude/skills/verify-maths/verify.py run keys-and-voiceover
+```
+
+It is proven when `log.txt` has a ✓ before each of these:
+
+- every control and text has a name
+- Escape closes
+
+## Gotchas
+
+- Keys go to the window without bringing it to the front. That the window has the keyboard when a person opens it is not proven here.
