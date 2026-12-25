@@ -151,6 +151,8 @@ fn set(text: &str, kind: Font, hex: u32, width: f64, wrap: bool) -> Vec<Line> {
     const END: u32 = 1;
     /// How much closer letters may stand so that more of a long name fits.
     const CLOSER: f64 = 0.45;
+    // Measured and drawn with the same bit over, or rounding would cut the last letter.
+    let width = width + 2.0;
     let coloured = |text: &str, closer: f64| {
         // SAFETY: each key is paired with the type it wants.
         unsafe {
@@ -223,8 +225,7 @@ struct Words {
 
 impl Words {
     fn new(text: &str, kind: Font, hex: u32, at: NSPoint, width: f64) -> Self {
-        // A little more than measured, or rounding would cut the last letter.
-        let lines = set(text, kind, hex, width + 2.0, false);
+        let lines = set(text, kind, hex, width, false);
         Self { lines, kind, at }
     }
 
@@ -591,7 +592,7 @@ impl Sheet {
                         Ink::Soft => colours.soft,
                         Ink::Pen => colours.pen,
                     };
-                    let lines = set(text, *font, hex, at.size.width + 2.0, *wrap);
+                    let lines = set(text, *font, hex, at.size.width, *wrap);
                     let mut corner = at.origin;
                     if *right && let Some(line) = lines.first() {
                         corner.x += at.size.width - line.1;
@@ -761,5 +762,17 @@ impl Sheet {
             self.root.renderInContext(&context);
             owned(apple::CGBitmapContextCreateImage(&context))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_title_drawn_in_one_line_gets_the_room_of_one() {
+        apple::load(apple::APP_KIT);
+        let tall = measure("Check: 1 Whole numbers", Font::Title, 372.0).1;
+        assert!((tall - Font::Title.line()).abs() < 0.1, "{tall}");
     }
 }
