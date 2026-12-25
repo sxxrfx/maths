@@ -20,9 +20,10 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 |---|---|
 | Start of a session | `maths` says what is next, what follows, and which checks are open |
 | Studying starts | `maths start [subject]` opens the tutor and the book, and the clock runs |
-| Studying ends | `maths stop`, with `--finish` when the section is done, `--minutes <n>` when the clock is wrong, `--note "..."` |
+| Studying ends | `maths stop <subject>`, with `--finish` when the section is done, `--minutes <n>` when the clock is wrong, `--note "..."` |
 | It was not started with `maths start` | `maths log <subject> <minutes> [--finish] [--kind tutor] [--day YYYY-MM-DD]`; `maths log review <minutes>` for review |
-| Recorded by mistake | `maths undo` takes back the last session, its finished section and its turn |
+| Recorded by mistake | `maths undo <subject>` takes back the last session, its finished section and its turn. With your subject's name, `stop`, `discard` and `undo` never reach a session of another thread |
+| A command was cut off | Look with `maths subject <subject>` before repeating it. `start`, `stop` and `log` refuse to record the same sitting twice; `undo`, `log review` and `--again` do it once more |
 | Another course should come next | `maths first <subject>` |
 | See a course, or one section | `maths subject <subject> [section]` |
 | A section is finished, or is not after all | `maths unit done <subject> <section>`, `maths unit todo <subject> <section>` |
@@ -54,7 +55,8 @@ Every command takes `--json`. Record things as they happen: mark each exercise w
 One program with two names. Opened as `Maths` it is the app, called as `maths` it is the command. `src/` is the shared part (the record, the order, what each page says), `src/bin/maths/` the command, the window and the drawing. `docs/DECISIONS.md` says why it is built this way.
 
 - `app/build.sh` builds `dist/Maths.app`. `cargo test` runs the tests, and `MATHS_OLD=<copy of the old maths.db> cargo test real -- --ignored` checks the import on real data.
-- `MATHS_HOME=<folder>` and `MATHS_TODAY=YYYY-MM-DD` point the program at another record and another day. `MATHS_OPEN=off` keeps it from opening tutors, books and videos. Set all three when trying a change, so that it never touches the real record or the user's windows. Keep the folder's path short: the app's socket lives in it.
+- `MATHS_HOME=<folder>` and `MATHS_TODAY=YYYY-MM-DD` point the program at another record and another day. `MATHS_OPEN=off` writes what it would open to `opened` in that folder, and tells macOS of no reminder. Set all three when trying a change, so that it never touches the real record or the user's windows. Keep the folder's path short: the app's socket lives in it.
 - See a change without touching the pointer: `maths show la`, `maths state`, `maths press "<control>"`, `maths screenshot page.png --dark`, `maths quit`.
+- `.claude/skills/verify-maths` drives every feature of the built app and keeps pictures. `.claude/skills/verify-maths-record` checks with TLA+ that nothing recorded is lost or doubled. Use the first after a change to what a user sees, the second after a change to the record.
 - A page is described once, in `src/page.rs`, as text, squares and controls with names. Drawing, clicks, the keyboard, VoiceOver and `maths state` all read that description, so a new control works in all of them.
 - Every control needs a name that says what it does. Keep words on the page short and say each thing once.
