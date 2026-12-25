@@ -3,7 +3,10 @@
 
 use std::{
     io::{self, BufRead, BufReader, Write},
-    os::unix::{fs::PermissionsExt, net::{UnixListener, UnixStream}},
+    os::unix::{
+        fs::PermissionsExt,
+        net::{UnixListener, UnixStream},
+    },
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -18,7 +21,10 @@ const LONGEST: usize = 103;
 fn path(home: &Path) -> Result<PathBuf> {
     let path = home.join("app.sock");
     if path.as_os_str().len() > LONGEST {
-        return refuse(format!("{} is too long a path for the app. Choose a shorter MATHS_HOME.", home.display()));
+        return refuse(format!(
+            "{} is too long a path for the app. Choose a shorter MATHS_HOME.",
+            home.display()
+        ));
     }
     Ok(path)
 }
@@ -27,7 +33,12 @@ fn path(home: &Path) -> Result<PathBuf> {
 pub fn ask(home: &Path, words: &[String]) -> Result<Option<Value>> {
     let mut stream = match UnixStream::connect(path(home)?) {
         Ok(stream) => stream,
-        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused) => {
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+            ) =>
+        {
             return Ok(None);
         }
         Err(error) => return Err(error.into()),

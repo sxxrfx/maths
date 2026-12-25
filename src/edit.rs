@@ -17,42 +17,76 @@ struct Kind {
 }
 
 const KINDS: [Kind; 9] = [
-    Kind { name: "subject", fields: &["id", "name", "book", "file", "thread", "status", "role", "cover", "position"] },
+    Kind {
+        name: "subject",
+        fields: &[
+            "id", "name", "book", "file", "thread", "status", "role", "cover", "position",
+        ],
+    },
     Kind {
         name: "section",
-        fields: &["subject", "label", "title", "chapter", "page", "status", "read_on", "done_on", "position"],
+        fields: &[
+            "subject", "label", "title", "chapter", "page", "status", "read_on", "done_on",
+            "position",
+        ],
     },
-    Kind { name: "exercise", fields: &["label", "difficulty", "result", "due_on"] },
+    Kind {
+        name: "exercise",
+        fields: &["label", "difficulty", "result", "due_on"],
+    },
     Kind {
         name: "video",
-        fields: &["subject", "section", "title", "url", "minutes", "image", "status", "done_on", "position"],
+        fields: &[
+            "subject", "section", "title", "url", "minutes", "image", "status", "done_on",
+            "position",
+        ],
     },
-    Kind { name: "skill", fields: &["name", "level"] },
-    Kind { name: "session", fields: &["day", "minutes", "kind", "note"] },
-    Kind { name: "exam", fields: &["subject", "chapter", "title", "kind", "due_on", "status", "score", "taken_on"] },
+    Kind {
+        name: "skill",
+        fields: &["name", "level"],
+    },
+    Kind {
+        name: "session",
+        fields: &["day", "minutes", "kind", "note"],
+    },
+    Kind {
+        name: "exam",
+        fields: &[
+            "subject", "chapter", "title", "kind", "due_on", "status", "score", "taken_on",
+        ],
+    },
     Kind {
         name: "course",
-        fields: &["id", "title", "phase", "strand", "harvard", "book", "note", "subject", "status", "position"],
+        fields: &[
+            "id", "title", "phase", "strand", "harvard", "book", "note", "subject", "status",
+            "position",
+        ],
     },
     Kind {
         name: "book",
         fields: &[
-            "course", "kind", "author", "title", "edition", "level", "role", "why", "url", "file", "chosen", "plan",
-            "position",
+            "course", "kind", "author", "title", "edition", "level", "role", "why", "url", "file",
+            "chosen", "plan", "position",
         ],
     },
 ];
 
 /// The names `add`, `set` and `remove` take, with their fields, for the help text.
 pub fn help() -> String {
-    KINDS.iter().map(|kind| format!("  {:<9} {}\n", kind.name, kind.fields.join(" "))).collect()
+    KINDS
+        .iter()
+        .map(|kind| format!("  {:<9} {}\n", kind.name, kind.fields.join(" ")))
+        .collect()
 }
 
 fn kind(name: &str) -> Result<&'static Kind> {
     let name = if name == "check" { "exam" } else { name };
     match KINDS.iter().find(|kind| kind.name == name) {
         Some(kind) => Ok(kind),
-        None => refuse(format!("There is no \"{name}\". Choose one of:\n{}", help())),
+        None => refuse(format!(
+            "There is no \"{name}\". Choose one of:\n{}",
+            help()
+        )),
     }
 }
 
@@ -64,18 +98,30 @@ fn find(store: &Store, kind: &Kind, key: &str) -> Result<(String, Vec<Sql>)> {
             let Some((place, label)) = key.rsplit_once('/') else {
                 return refuse("Name an exercise as subject/section/exercise, such as la/1A/3.");
             };
-            ("section = ?1 AND label = ?2", vec![Sql::Integer(section(store, place)?), Sql::Text(label.into())])
+            (
+                "section = ?1 AND label = ?2",
+                vec![
+                    Sql::Integer(section(store, place)?),
+                    Sql::Text(label.into()),
+                ],
+            )
         }
         "skill" => {
             let Some((subject, name)) = key.split_once('/') else {
                 return refuse("Name a skill as subject/skill, such as \"la/Span\".");
             };
-            ("subject = ?1 AND name = ?2", vec![Sql::Text(subject.into()), Sql::Text(name.into())])
+            (
+                "subject = ?1 AND name = ?2",
+                vec![Sql::Text(subject.into()), Sql::Text(name.into())],
+            )
         }
         _ => ("id = ?1", vec![Sql::Text(key.into())]),
     };
     let query = format!("SELECT 1 FROM {} WHERE {filter}", kind.name);
-    if store.one(&query, rusqlite::params_from_iter(&values), |_| Ok(()))?.is_none() {
+    if store
+        .one(&query, rusqlite::params_from_iter(&values), |_| Ok(()))?
+        .is_none()
+    {
         return refuse(format!("There is no {} {key}.", kind.name));
     }
     Ok((filter.to_owned(), values))
@@ -84,9 +130,15 @@ fn find(store: &Store, kind: &Kind, key: &str) -> Result<(String, Vec<Sql>)> {
 /// The id of the section `subject/label` names.
 pub fn section(store: &Store, key: &str) -> Result<i64> {
     let Some((subject, label)) = key.split_once('/') else {
-        return refuse(format!("Name a section as subject/section, such as la/1A, not {key}."));
+        return refuse(format!(
+            "Name a section as subject/section, such as la/1A, not {key}."
+        ));
     };
-    match store.one("SELECT id FROM section WHERE subject = ?1 AND label = ?2", [subject, label], |row| row.get(0))? {
+    match store.one(
+        "SELECT id FROM section WHERE subject = ?1 AND label = ?2",
+        [subject, label],
+        |row| row.get(0),
+    )? {
         Some(id) => Ok(id),
         None => refuse(format!("{subject} has no section {label}.")),
     }
@@ -95,7 +147,11 @@ pub fn section(store: &Store, key: &str) -> Result<i64> {
 /// Reads `field=value` words. An empty value clears the field.
 fn fields(kind: &Kind, words: &[String]) -> Result<Vec<(&'static str, Sql)>> {
     if words.is_empty() {
-        return refuse(format!("Give field=value. A {} has: {}", kind.name, kind.fields.join(", ")));
+        return refuse(format!(
+            "Give field=value. A {} has: {}",
+            kind.name,
+            kind.fields.join(", ")
+        ));
     }
     words
         .iter()
@@ -104,7 +160,11 @@ fn fields(kind: &Kind, words: &[String]) -> Result<Vec<(&'static str, Sql)>> {
                 return refuse(format!("\"{word}\" is not field=value."));
             };
             let Some(name) = kind.fields.iter().find(|field| **field == name) else {
-                return refuse(format!("A {} has no {name}. It has: {}", kind.name, kind.fields.join(", ")));
+                return refuse(format!(
+                    "A {} has no {name}. It has: {}",
+                    kind.name,
+                    kind.fields.join(", ")
+                ));
             };
             Ok((*name, checked(name, value)?))
         })
@@ -117,13 +177,17 @@ fn checked(name: &str, value: &str) -> Result<Sql> {
     }
     Ok(match name {
         "thread" => Sql::Text(launch::thread_link(value)?),
-        "file" if !(value.contains("://") || value.starts_with('/') && Path::new(value).is_file()) => {
+        "file"
+            if !(value.contains("://") || value.starts_with('/') && Path::new(value).is_file()) =>
+        {
             return refuse(format!("There is no file at {value}. Give the full path."));
         }
         "day" | "due_on" | "done_on" | "read_on" | "taken_on" if Day::parse(value).is_none() => {
             return refuse(format!("{value} is not a date such as 2026-12-25."));
         }
-        "page" | "position" | "minutes" | "phase" | "chosen" | "plan" => Sql::Integer(crate::args::number(value)?),
+        "page" | "position" | "minutes" | "phase" | "chosen" | "plan" => {
+            Sql::Integer(crate::args::number(value)?)
+        }
         _ => Sql::Text(value.into()),
     })
 }
@@ -134,12 +198,23 @@ pub fn set(store: &Store, name: &str, key: &str, words: &[String]) -> Result<Str
     for (field, value) in fields(kind, words)? {
         // A course's plan follows one book.
         if kind.name == "book" && field == "plan" && value == Sql::Integer(1) {
-            store.run("UPDATE book SET plan = 0 WHERE course = (SELECT course FROM book WHERE id = ?1)", [key])?;
+            store.run(
+                "UPDATE book SET plan = 0 WHERE course = (SELECT course FROM book WHERE id = ?1)",
+                [key],
+            )?;
         }
-        let cleared = if value == Sql::Null && field == "chapter" && kind.name == "section" { Sql::Text(String::new()) } else { value };
+        let cleared = if value == Sql::Null && field == "chapter" && kind.name == "section" {
+            Sql::Text(String::new())
+        } else {
+            value
+        };
         let mut values = keys.clone();
         values.push(cleared);
-        let query = format!("UPDATE {} SET {field} = ?{} WHERE {filter}", kind.name, values.len());
+        let query = format!(
+            "UPDATE {} SET {field} = ?{} WHERE {filter}",
+            kind.name,
+            values.len()
+        );
         store.run(&query, rusqlite::params_from_iter(values))?;
     }
     Ok(format!("Changed {} {key}.", kind.name))
@@ -155,13 +230,24 @@ pub fn add(store: &Store, name: &str, words: &[String]) -> Result<String> {
     }
     let mut fields = fields(kind, words)?;
     if kind.fields.contains(&"position") && !fields.iter().any(|(name, _)| *name == "position") {
-        let last = store.one(&format!("SELECT COALESCE(MAX(position), 0) + 1 FROM {}", kind.name), [], |row| row.get(0))?;
+        let last = store.one(
+            &format!("SELECT COALESCE(MAX(position), 0) + 1 FROM {}", kind.name),
+            [],
+            |row| row.get(0),
+        )?;
         fields.push(("position", Sql::Integer(last.unwrap_or(1))));
     }
     let names: Vec<&str> = fields.iter().map(|(name, _)| *name).collect();
     let marks = vec!["?"; names.len()].join(", ");
-    let query = format!("INSERT INTO {} ({}) VALUES ({marks})", kind.name, names.join(", "));
-    store.run(&query, rusqlite::params_from_iter(fields.into_iter().map(|(_, value)| value)))?;
+    let query = format!(
+        "INSERT INTO {} ({}) VALUES ({marks})",
+        kind.name,
+        names.join(", ")
+    );
+    store.run(
+        &query,
+        rusqlite::params_from_iter(fields.into_iter().map(|(_, value)| value)),
+    )?;
     Ok(if kind.fields.contains(&"id") || kind.name == "section" {
         format!("Added a {}.", kind.name)
     } else {
@@ -173,8 +259,13 @@ pub fn remove(store: &Store, name: &str, key: &str, again: bool) -> Result<Strin
     let kind = kind(name)?;
     let (filter, values) = find(store, kind, key)?;
     if kind.name == "subject" && !again {
-        let sessions: i64 =
-            store.one("SELECT COUNT(*) FROM session WHERE subject = ?1", [key], |row| row.get(0))?.unwrap_or(0);
+        let sessions: i64 = store
+            .one(
+                "SELECT COUNT(*) FROM session WHERE subject = ?1",
+                [key],
+                |row| row.get(0),
+            )?
+            .unwrap_or(0);
         if sessions > 0 {
             return refuse(format!(
                 "{key} has {sessions} recorded sessions, which would go with it. Mark it done with \
@@ -182,6 +273,9 @@ pub fn remove(store: &Store, name: &str, key: &str, again: bool) -> Result<Strin
             ));
         }
     }
-    store.run(&format!("DELETE FROM {} WHERE {filter}", kind.name), rusqlite::params_from_iter(values))?;
+    store.run(
+        &format!("DELETE FROM {} WHERE {filter}", kind.name),
+        rusqlite::params_from_iter(values),
+    )?;
     Ok(format!("Removed {} {key}.", kind.name))
 }

@@ -58,11 +58,17 @@ const SAME: [(&str, &str); 10] = [
 fn rows(db: &Connection, query: &str) -> Vec<Vec<Value>> {
     let mut read = db.prepare(query).unwrap();
     let width = read.column_count();
-    read.query_map([], |row| (0..width).map(|column| row.get(column)).collect()).unwrap().map(Result::unwrap).collect()
+    read.query_map([], |row| (0..width).map(|column| row.get(column)).collect())
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
 }
 
 fn compare(old: &Path, new: &Path) {
-    let (old, new) = (Connection::open(old).unwrap(), Connection::open(new).unwrap());
+    let (old, new) = (
+        Connection::open(old).unwrap(),
+        Connection::open(new).unwrap(),
+    );
     for (before, after) in SAME {
         assert_eq!(rows(&old, before), rows(&new, after), "{after}");
     }
@@ -71,15 +77,34 @@ fn compare(old: &Path, new: &Path) {
         assert!(rows(&new, "SELECT id, chapter FROM exam").contains(&check));
     }
     // What has no place in the new plan is kept word for word.
-    let blocks = ("sessions", "SELECT id, block FROM sessions WHERE block IS NOT NULL".to_owned());
-    let whole = ["schedule", "day_changes", "day_blocks", "block_shifts", "settings"];
-    for (table, query) in whole.map(|table| (table, format!("SELECT * FROM {table}"))).into_iter().chain([blocks]) {
-        let kept = rows(&new, &format!("SELECT row FROM retired WHERE source = '{table}'"));
+    let blocks = (
+        "sessions",
+        "SELECT id, block FROM sessions WHERE block IS NOT NULL".to_owned(),
+    );
+    let whole = [
+        "schedule",
+        "day_changes",
+        "day_blocks",
+        "block_shifts",
+        "settings",
+    ];
+    for (table, query) in whole
+        .map(|table| (table, format!("SELECT * FROM {table}")))
+        .into_iter()
+        .chain([blocks])
+    {
+        let kept = rows(
+            &new,
+            &format!("SELECT row FROM retired WHERE source = '{table}'"),
+        );
         let expected = rows(&old, &query);
         assert_eq!(kept.len(), expected.len(), "{table}");
         for (kept, expected) in kept.iter().zip(expected) {
-            let Value::Text(kept) = &kept[0] else { panic!("{table} is not text") };
-            let kept: serde_json::Map<String, serde_json::Value> = serde_json::from_str(kept).unwrap();
+            let Value::Text(kept) = &kept[0] else {
+                panic!("{table} is not text")
+            };
+            let kept: serde_json::Map<String, serde_json::Value> =
+                serde_json::from_str(kept).unwrap();
             let cells: Vec<Value> = kept
                 .values()
                 .map(|cell| match cell {
@@ -116,7 +141,9 @@ fn no_table_of_the_old_app_is_forgotten() {
     let covered: String = SAME.iter().map(|(before, _)| *before).collect::<String>()
         + " schedule day_changes day_blocks block_shifts settings";
     for table in rows(&old, "SELECT name FROM sqlite_master WHERE type = 'table'") {
-        let Value::Text(name) = &table[0] else { panic!() };
+        let Value::Text(name) = &table[0] else {
+            panic!()
+        };
         assert!(covered.contains(name.as_str()), "{name}");
     }
 }
@@ -138,10 +165,17 @@ fn the_plan_goes_on_where_it_stood() {
 fn other_files_are_refused_and_nothing_is_written() {
     let folder = Folder::empty();
     let junk = folder.0.join("junk.db");
-    std::fs::write(&junk, "not a database, only some text that is long enough to look at").unwrap();
+    std::fs::write(
+        &junk,
+        "not a database, only some text that is long enough to look at",
+    )
+    .unwrap();
     folder.no(&["import", junk.to_str().unwrap()]);
     folder.no(&["import", "/nowhere/maths.db"]);
-    Connection::open(folder.0.join("other.db")).unwrap().execute_batch("CREATE TABLE units (id)").unwrap();
+    Connection::open(folder.0.join("other.db"))
+        .unwrap()
+        .execute_batch("CREATE TABLE units (id)")
+        .unwrap();
     folder.no(&["import", folder.0.join("other.db").to_str().unwrap()]);
     assert!(!folder.file().exists());
 }
@@ -151,7 +185,10 @@ fn the_old_file_is_read_whether_or_not_the_old_app_is_open() {
     let folder = Folder::empty();
     let old = folder.old();
     let app = Connection::open(&old).unwrap();
-    app.execute_batch("PRAGMA journal_mode = WAL; UPDATE subjects SET name = 'Open' WHERE id = 'num'").unwrap();
+    app.execute_batch(
+        "PRAGMA journal_mode = WAL; UPDATE subjects SET name = 'Open' WHERE id = 'num'",
+    )
+    .unwrap();
     folder.ok(&["import", old.to_str().unwrap()]);
     assert_eq!(folder.ok(&["subject", "num"])["name"], "Open");
     drop(app);

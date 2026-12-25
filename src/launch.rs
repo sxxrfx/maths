@@ -16,7 +16,10 @@ use crate::store::{Result, refuse};
 pub enum Target {
     /// A `t3code://` link.
     Thread(String),
-    Book { file: String, page: Option<i64> },
+    Book {
+        file: String,
+        page: Option<i64>,
+    },
     Web(String),
 }
 
@@ -27,7 +30,10 @@ impl Target {
             Self::Thread(link) | Self::Web(link) => link.clone(),
             Self::Book { file, .. } if file.contains("://") => file.clone(),
             Self::Book { file, page } => {
-                let page = page.filter(|_| is_pdf(file)).map(|page| format!("#page={page}")).unwrap_or_default();
+                let page = page
+                    .filter(|_| is_pdf(file))
+                    .map(|page| format!("#page={page}"))
+                    .unwrap_or_default();
                 format!("file://{}{page}", encode(file, b"/"))
             }
         }
@@ -35,12 +41,26 @@ impl Target {
 
     /// Opens it and says so if macOS could not.
     pub fn open(&self, profile: Option<&str>) -> Result<()> {
+        if trying_out() {
+            return Ok(());
+        }
         if let Self::Book { file, .. } = self {
             if !file.contains("://") && !Path::new(file).is_file() {
-                return refuse(format!("The book is not at {file} any more. Point to it with `maths set subject <id> file=<path>`."));
+                return refuse(format!(
+                    "The book is not at {file} any more. Point to it with `maths set subject <id> file=<path>`."
+                ));
             }
             // `open` drops the page from a file link, so the browser gets it directly.
-            if is_pdf(file) && let Some(ardia) = find("ardia") {
+            if is_pdf(file)
+                && let Some(ardia) = find("ardia")
+            {
+                // The page may still be open from last time.
+                let open = already_open(&ardia, &self.link());
+                if open.is_some_and(|tab| {
+                    succeeds(Command::new(&ardia).args(["tabs", "activate", &tab]))
+                }) {
+                    return Ok(());
+                }
                 let mut command = Command::new(ardia);
                 command.args(["tabs", "open", "--activate"]);
                 if let Some(profile) = profile {
@@ -62,19 +82,45 @@ impl Target {
     }
 }
 
+/// With `MATHS_OPEN=off` nothing comes to the front: no other app is opened and the panel
+/// stays behind the other windows. Tests run this way.
+pub fn trying_out() -> bool {
+    env::var_os("MATHS_OPEN").is_some_and(|open| open == "off")
+}
+
+fn already_open(ardia: &Path, link: &str) -> Option<String> {
+    let output = Command::new(ardia)
+        .args(["tabs", "--flat", "--json"])
+        .stdin(Stdio::null())
+        .output()
+        .ok()?;
+    let tabs: Value = serde_json::from_slice(&output.stdout).ok()?;
+    let tab = tabs.as_array()?.iter().find(|tab| tab["url"] == link)?;
+    Some(tab["id"].as_str()?.to_owned())
+}
+
 fn is_pdf(file: &str) -> bool {
-    Path::new(file).extension().is_some_and(|end| end.eq_ignore_ascii_case("pdf"))
+    Path::new(file)
+        .extension()
+        .is_some_and(|end| end.eq_ignore_ascii_case("pdf"))
 }
 
 fn succeeds(command: &mut Command) -> bool {
-    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|status| status.success())
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
 }
 
 /// Percent-encodes everything but letters, digits, `-._~` and `keep`.
 fn encode(text: &str, keep: &[u8]) -> String {
     text.bytes()
         .map(|byte| match byte {
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => char::from(byte).to_string(),
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                char::from(byte).to_string()
+            }
             _ if keep.contains(&byte) => char::from(byte).to_string(),
             _ => format!("%{byte:02X}"),
         })
@@ -87,14 +133,23 @@ pub fn thread_link(link: &str) -> Result<String> {
     if link.starts_with("t3code://threads/") {
         return Ok(link.to_owned());
     }
-    if let Some((environment, thread)) = link.strip_prefix("t3-thread://v2/").and_then(|rest| rest.split_once('/')) {
-        let thread = if thread.contains('%') { thread.to_owned() } else { encode(thread, b"") };
+    if let Some((environment, thread)) = link
+        .strip_prefix("t3-thread://v2/")
+        .and_then(|rest| rest.split_once('/'))
+    {
+        let thread = if thread.contains('%') {
+            thread.to_owned()
+        } else {
+            encode(thread, b"")
+        };
         return Ok(format!("t3code://threads/{environment}/{thread}"));
     }
     if link.starts_with("https://") {
         return Ok(link.to_owned());
     }
-    refuse(format!("{link} is not a thread link. It starts with t3code://threads/ or t3-thread://v2/."))
+    refuse(format!(
+        "{link} is not a thread link. It starts with t3code://threads/ or t3-thread://v2/."
+    ))
 }
 
 /// A tool on this Mac. An app opened from Finder is given a bare PATH, so the usual places
@@ -103,7 +158,11 @@ pub fn find(name: &str) -> Option<PathBuf> {
     let home = PathBuf::from(env::var_os("HOME").unwrap_or_default());
     let path = env::var_os("PATH").unwrap_or_default();
     env::split_paths(&path)
-        .chain([home.join(".local/bin"), "/opt/homebrew/bin".into(), "/usr/local/bin".into()])
+        .chain([
+            home.join(".local/bin"),
+            "/opt/homebrew/bin".into(),
+            "/usr/local/bin".into(),
+        ])
         .map(|folder| folder.join(name))
         .find(|candidate| candidate.is_file())
 }
@@ -122,15 +181,35 @@ pub struct Area {
 /// Puts the book on the left half of `screen` and the tutor on the right, with the
 /// cua-driver that is already on this Mac. Without it the windows stay where they are.
 pub fn side_by_side(screen: Area) {
-    let Some(driver) = find("cua-driver") else { return };
+    if trying_out() {
+        return;
+    }
+    let Some(driver) = find("cua-driver") else {
+        return;
+    };
     // The windows may still be opening.
     for _ in 0..10 {
         thread::sleep(Duration::from_millis(500));
-        let Some(windows) = call(&driver, "list_windows", &json!({})) else { return };
-        let (Some(book), Some(tutor)) = (front(&windows, "Ardia"), front(&windows, "T3 Code")) else { continue };
-        let half = Area { width: (screen.width / 2.0).floor(), ..screen };
+        let Some(windows) = call(&driver, "list_windows", &json!({})) else {
+            return;
+        };
+        let (Some(book), Some(tutor)) = (front(&windows, "Ardia"), front(&windows, "T3 Code"))
+        else {
+            continue;
+        };
+        let half = Area {
+            width: (screen.width / 2.0).floor(),
+            ..screen
+        };
         place(&driver, &book, half);
-        place(&driver, &tutor, Area { x: screen.x + half.width, ..half });
+        place(
+            &driver,
+            &tutor,
+            Area {
+                x: screen.x + half.width,
+                ..half
+            },
+        );
         return;
     }
 }
@@ -161,7 +240,11 @@ fn front(listing: &Value, app: &str) -> Option<(i64, i64)> {
 }
 
 fn call(driver: &Path, tool: &str, input: &Value) -> Option<Value> {
-    let output = Command::new(driver).args(["call", tool, &input.to_string()]).stdin(Stdio::null()).output().ok()?;
+    let output = Command::new(driver)
+        .args(["call", tool, &input.to_string()])
+        .stdin(Stdio::null())
+        .output()
+        .ok()?;
     serde_json::from_slice(&output.stdout).ok()
 }
 
@@ -171,17 +254,32 @@ mod tests {
 
     #[test]
     fn links_open_the_book_at_its_page() {
-        let pdf = Target::Book { file: "/a/Axler - Done Right (4th ed).pdf".into(), page: Some(16) };
-        assert_eq!(pdf.link(), "file:///a/Axler%20-%20Done%20Right%20%284th%20ed%29.pdf#page=16");
-        let epub = Target::Book { file: "/a/b.epub".into(), page: Some(3) };
+        let pdf = Target::Book {
+            file: "/a/Axler - Done Right (4th ed).pdf".into(),
+            page: Some(16),
+        };
+        assert_eq!(
+            pdf.link(),
+            "file:///a/Axler%20-%20Done%20Right%20%284th%20ed%29.pdf#page=16"
+        );
+        let epub = Target::Book {
+            file: "/a/b.epub".into(),
+            page: Some(3),
+        };
         assert_eq!(epub.link(), "file:///a/b.epub");
     }
 
     #[test]
     fn thread_links_take_the_form_macos_opens() {
         let link = "t3code://threads/22fc/mcp%3Alaunch%3Aabc";
-        assert_eq!(thread_link("t3-thread://v2/22fc/mcp:launch:abc").unwrap(), link);
-        assert_eq!(thread_link("t3-thread://v2/22fc/mcp%3Alaunch%3Aabc").unwrap(), link);
+        assert_eq!(
+            thread_link("t3-thread://v2/22fc/mcp:launch:abc").unwrap(),
+            link
+        );
+        assert_eq!(
+            thread_link("t3-thread://v2/22fc/mcp%3Alaunch%3Aabc").unwrap(),
+            link
+        );
         assert_eq!(thread_link(link).unwrap(), link);
         assert!(thread_link("abc").is_err());
     }

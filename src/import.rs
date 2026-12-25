@@ -40,8 +40,18 @@ const COPIES: [(&str, &str, &str, &str); 9] = [
         "id, subject_id, unit_id, title, url, minutes, image_url, status, done_on, position",
         "id, subject, section, title, url, minutes, image, status, done_on, position",
     ),
-    ("sessions", "session", "id, subject_id, day, minutes, kind, note", "id, subject, day, minutes, kind, note"),
-    ("skills", "skill", "subject_id, name, level, updated_on", "subject, name, level, changed_on"),
+    (
+        "sessions",
+        "session",
+        "id, subject_id, day, minutes, kind, note",
+        "id, subject, day, minutes, kind, note",
+    ),
+    (
+        "skills",
+        "skill",
+        "subject_id, name, level, updated_on",
+        "subject, name, level, changed_on",
+    ),
     (
         "tests",
         "exam",
@@ -63,7 +73,13 @@ const COPIES: [(&str, &str, &str, &str); 9] = [
 ];
 
 /// Tables kept word for word, as they repaired a plan tied to dates.
-const RETIRED: [&str; 5] = ["schedule", "day_changes", "day_blocks", "block_shifts", "settings"];
+const RETIRED: [&str; 5] = [
+    "schedule",
+    "day_changes",
+    "day_blocks",
+    "block_shifts",
+    "settings",
+];
 
 /// What came across, for the person to compare.
 pub struct Report {
@@ -75,9 +91,13 @@ pub fn import(store: &Store, old: &Path) -> Result<Report> {
     if !old.is_file() {
         return refuse(format!("There is no file at {}.", old.display()));
     }
-    let unreadable = |error: rusqlite::Error| Error::Refused(format!("{} cannot be read: {error}", old.display()));
+    let unreadable = |error: rusqlite::Error| {
+        Error::Refused(format!("{} cannot be read: {error}", old.display()))
+    };
     let from = open_old(old).map_err(unreadable)?;
-    let version: i64 = from.query_row("PRAGMA user_version", [], |row| row.get(0)).map_err(unreadable)?;
+    let version: i64 = from
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(unreadable)?;
     let known: i64 = from
         .query_row("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('units', 'schedule', 'block_shifts')", [], |row| {
             row.get(0)
@@ -89,9 +109,14 @@ pub fn import(store: &Store, old: &Path) -> Result<Report> {
             old.display()
         ));
     }
-    let verdict: String = from.query_row("PRAGMA quick_check(1)", [], |row| row.get(0)).map_err(unreadable)?;
+    let verdict: String = from
+        .query_row("PRAGMA quick_check(1)", [], |row| row.get(0))
+        .map_err(unreadable)?;
     if verdict != "ok" {
-        return refuse(format!("{} is damaged ({verdict}). Nothing was brought in.", old.display()));
+        return refuse(format!(
+            "{} is damaged ({verdict}). Nothing was brought in.",
+            old.display()
+        ));
     }
 
     let mut rows = Vec::new();
@@ -104,7 +129,12 @@ pub fn import(store: &Store, old: &Path) -> Result<Report> {
         retired += retire(&from, store, table, &format!("SELECT * FROM {table}"))?;
     }
     // A session's block number placed it in a day's plan; the queue has no such places.
-    retired += retire(&from, store, "sessions", "SELECT id, block FROM sessions WHERE block IS NOT NULL")?;
+    retired += retire(
+        &from,
+        store,
+        "sessions",
+        "SELECT id, block FROM sessions WHERE block IS NOT NULL",
+    )?;
     rows.push(("retired", retired));
 
     order(&from, store)?;
@@ -124,8 +154,15 @@ fn open_old(old: &Path) -> rusqlite::Result<Connection> {
     match begun {
         // The old app writes through a side file. When it is closed that file is gone, and SQLite
         // will not read the rest without making a new one unless told that nobody is writing.
-        Err(error) if error.sqlite_error_code() == Some(ErrorCode::CannotOpen) && !Path::new(&log).exists() => {
-            let path = old.to_string_lossy().replace('%', "%25").replace('?', "%3f").replace('#', "%23");
+        Err(error)
+            if error.sqlite_error_code() == Some(ErrorCode::CannotOpen)
+                && !Path::new(&log).exists() =>
+        {
+            let path = old
+                .to_string_lossy()
+                .replace('%', "%25")
+                .replace('?', "%3f")
+                .replace('#', "%23");
             let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI;
             Connection::open_with_flags(format!("file:{path}?immutable=1"), flags)
         }
@@ -133,11 +170,20 @@ fn open_old(old: &Path) -> rusqlite::Result<Connection> {
     }
 }
 
-fn copy(from: &Connection, store: &Store, source: &str, target: &str, columns: &str, names: &str) -> Result<usize> {
+fn copy(
+    from: &Connection,
+    store: &Store,
+    source: &str,
+    target: &str,
+    columns: &str,
+    names: &str,
+) -> Result<usize> {
     let mut read = from.prepare(&format!("SELECT {columns} FROM {source}"))?;
     let width = read.column_count();
     let marks = vec!["?"; width].join(", ");
-    let mut write = store.db.prepare(&format!("INSERT INTO {target} ({names}) VALUES ({marks})"))?;
+    let mut write = store
+        .db
+        .prepare(&format!("INSERT INTO {target} ({names}) VALUES ({marks})"))?;
     let mut rows = read.query([])?;
     let mut count = 0;
     while let Some(row) = rows.next()? {
@@ -152,8 +198,13 @@ fn copy(from: &Connection, store: &Store, source: &str, target: &str, columns: &
 
 /// Hundreds of citations point at the same few syllabus pages, so each page is kept once.
 fn citations(from: &Connection, store: &Store) -> Result<usize> {
-    store.db.execute_batch("CREATE TEMP TABLE staged (book, university, course, url)")?;
-    let columns = ("resource_id, university, course, url", "book, university, course, url");
+    store
+        .db
+        .execute_batch("CREATE TEMP TABLE staged (book, university, course, url)")?;
+    let columns = (
+        "resource_id, university, course, url",
+        "book, university, course, url",
+    );
     let count = copy(from, store, "resource_uses", "staged", columns.0, columns.1)?;
     store.db.execute_batch(
         "INSERT INTO source (university, url) SELECT DISTINCT university, url FROM staged;
@@ -180,7 +231,10 @@ fn retire(from: &Connection, store: &Store, table: &str, query: &str) -> Result<
             };
             object.insert(name.clone(), value);
         }
-        store.run("INSERT INTO retired VALUES (?1, ?2)", params![table, Value::Object(object).to_string()])?;
+        store.run(
+            "INSERT INTO retired VALUES (?1, ?2)",
+            params![table, Value::Object(object).to_string()],
+        )?;
         count += 1;
     }
     Ok(count)
@@ -201,10 +255,16 @@ fn order(from: &Connection, store: &Store) -> Result<()> {
         *blocks = (*blocks + 1).min(9);
         // A review block has no course, so it counts towards the day and not the order.
         if let Some(subject) = row.get(1)? {
-            turns.push(plan::Turn { subject, kind: row.get(2)? });
+            turns.push(plan::Turn {
+                subject,
+                kind: row.get(2)?,
+            });
         }
     }
-    store.set("pace", Some(&pace.map(|blocks| blocks.to_string()).concat()))?;
+    store.set(
+        "pace",
+        Some(&pace.map(|blocks| blocks.to_string()).concat()),
+    )?;
     if turns.is_empty() {
         return Ok(());
     }
@@ -222,7 +282,9 @@ fn order(from: &Connection, store: &Store) -> Result<()> {
 
 fn settings(from: &Connection, store: &Store) -> Result<()> {
     let mut read = from.prepare("SELECT value FROM settings WHERE key = 'schedule.ramp'")?;
-    let ease: Vec<String> = read.query_map([], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
+    let ease: Vec<String> = read
+        .query_map([], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
     if let Some(start) = ease.first().filter(|text| Day::parse(text).is_some()) {
         store.set("ease", Some(start))?;
     }

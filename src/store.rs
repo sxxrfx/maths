@@ -5,7 +5,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, TransactionBehavior};
+use rusqlite::{
+    Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, TransactionBehavior,
+};
 
 use crate::day::Day;
 
@@ -34,10 +36,17 @@ impl fmt::Display for Error {
         match self {
             Self::Refused(why) => f.write_str(why),
             Self::Missing(path) => {
-                write!(f, "No study data at {}. Bring the old data in with `maths import <file>`.", path.display())
+                write!(
+                    f,
+                    "No study data at {}. Bring the old data in with `maths import <file>`.",
+                    path.display()
+                )
             }
             Self::Damaged(why) => {
-                write!(f, "The study data is damaged ({why}). `maths restore` lists the saved copies.")
+                write!(
+                    f,
+                    "The study data is damaged ({why}). `maths restore` lists the saved copies."
+                )
             }
             Self::Database(error) => write!(f, "The study data could not be used: {error}"),
             Self::Io(error) => write!(f, "A file could not be used: {error}"),
@@ -50,8 +59,12 @@ impl std::error::Error for Error {}
 impl From<rusqlite::Error> for Error {
     fn from(error: rusqlite::Error) -> Self {
         match error.sqlite_error_code() {
-            Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => Self::Damaged(error.to_string()),
-            Some(ErrorCode::ConstraintViolation) => Self::Refused(format!("That value is not allowed: {error}")),
+            Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => {
+                Self::Damaged(error.to_string())
+            }
+            Some(ErrorCode::ConstraintViolation) => {
+                Self::Refused(format!("That value is not allowed: {error}"))
+            }
             _ => Self::Database(error),
         }
     }
@@ -71,7 +84,10 @@ pub fn refuse<T>(why: impl Into<String>) -> Result<T> {
 /// Where the app keeps its things: `MATHS_HOME`, or its own folder in Application Support.
 pub fn home() -> PathBuf {
     env::var_os("MATHS_HOME").map_or_else(
-        || PathBuf::from(env::var_os("HOME").unwrap_or_default()).join("Library/Application Support/Maths"),
+        || {
+            PathBuf::from(env::var_os("HOME").unwrap_or_default())
+                .join("Library/Application Support/Maths")
+        },
         PathBuf::from,
     )
 }
@@ -102,39 +118,62 @@ impl Store {
         // The size that made the imported data smallest.
         store.db.execute_batch("PRAGMA page_size = 2048")?;
         store.db.execute_batch(SCHEMA)?;
-        store.db.pragma_update(None, "application_id", APPLICATION_ID)?;
+        store
+            .db
+            .pragma_update(None, "application_id", APPLICATION_ID)?;
         store.db.pragma_update(None, "user_version", VERSION)?;
         Ok(store)
     }
 
     fn with(db: Connection, home: &Path) -> Result<Self> {
         db.busy_timeout(std::time::Duration::from_secs(5))?;
-        db.execute_batch("PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA fullfsync = ON;")?;
+        db.execute_batch(
+            "PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA fullfsync = ON;",
+        )?;
         let (today, now): (String, i64) =
-            db.query_row("SELECT date('now', 'localtime'), unixepoch()", [], |row| Ok((row.get(0)?, row.get(1)?)))?;
+            db.query_row("SELECT date('now', 'localtime'), unixepoch()", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })?;
         let today = env::var("MATHS_TODAY").unwrap_or(today);
         let Some(today) = Day::parse(&today) else {
             return refuse(format!("{today} is not a date such as 2026-12-25"));
         };
-        Ok(Self { db, today, now, home: home.to_owned() })
+        Ok(Self {
+            db,
+            today,
+            now,
+            home: home.to_owned(),
+        })
     }
 
     fn check_identity(&self) -> Result<()> {
-        let id: i64 = self.db.query_row("PRAGMA application_id", [], |row| row.get(0))?;
-        let version: i64 = self.db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        let id: i64 = self
+            .db
+            .query_row("PRAGMA application_id", [], |row| row.get(0))?;
+        let version: i64 = self
+            .db
+            .query_row("PRAGMA user_version", [], |row| row.get(0))?;
         if id != APPLICATION_ID {
             return Err(Error::Damaged("the file is not a Maths file".into()));
         }
         if version > VERSION {
-            return refuse("The study data was saved by a newer version of Maths. Update this one.");
+            return refuse(
+                "The study data was saved by a newer version of Maths. Update this one.",
+            );
         }
         Ok(())
     }
 
     /// Reads every page and compares what they say about each other.
     pub fn check(&self) -> Result<()> {
-        let verdict: String = self.db.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
-        if verdict == "ok" { Ok(()) } else { Err(Error::Damaged(verdict)) }
+        let verdict: String = self
+            .db
+            .query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+        if verdict == "ok" {
+            Ok(())
+        } else {
+            Err(Error::Damaged(verdict))
+        }
     }
 
     /// Runs `work` so that all of it is saved or none of it is. The first change of a day
@@ -180,10 +219,15 @@ impl Store {
     pub fn save_as_current(&self) -> Result<Option<PathBuf>> {
         let path = file(&self.home);
         private_folder(&self.home)?;
-        let kept = if path.exists() { Some(set_aside(&self.home, self.now)?) } else { None };
+        let kept = if path.exists() {
+            Some(set_aside(&self.home, self.now)?)
+        } else {
+            None
+        };
         let fresh = self.home.join("maths.db.new");
         remove_if_there(&fresh)?;
-        self.db.execute("VACUUM INTO ?1", [fresh.to_string_lossy()])?;
+        self.db
+            .execute("VACUUM INTO ?1", [fresh.to_string_lossy()])?;
         private_file(&fresh)?;
         replace(&fresh, &path)?;
         Ok(kept)
@@ -191,11 +235,25 @@ impl Store {
 
     // ---- Small helpers the commands share ------------------------------------
 
-    pub fn one<T>(&self, sql: &str, values: impl Params, read: impl FnOnce(&Row) -> rusqlite::Result<T>) -> Result<Option<T>> {
-        Ok(self.db.prepare_cached(sql)?.query_row(values, read).optional()?)
+    pub fn one<T>(
+        &self,
+        sql: &str,
+        values: impl Params,
+        read: impl FnOnce(&Row) -> rusqlite::Result<T>,
+    ) -> Result<Option<T>> {
+        Ok(self
+            .db
+            .prepare_cached(sql)?
+            .query_row(values, read)
+            .optional()?)
     }
 
-    pub fn all<T>(&self, sql: &str, values: impl Params, mut read: impl FnMut(&Row) -> rusqlite::Result<T>) -> Result<Vec<T>> {
+    pub fn all<T>(
+        &self,
+        sql: &str,
+        values: impl Params,
+        mut read: impl FnMut(&Row) -> rusqlite::Result<T>,
+    ) -> Result<Vec<T>> {
         let mut statement = self.db.prepare_cached(sql)?;
         let rows = statement.query_map(values, |row| read(row))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -207,12 +265,17 @@ impl Store {
     }
 
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
-        self.one("SELECT value FROM setting WHERE key = ?1", [key], |row| row.get(0))
+        self.one("SELECT value FROM setting WHERE key = ?1", [key], |row| {
+            row.get(0)
+        })
     }
 
     pub fn set(&self, key: &str, value: Option<&str>) -> Result<()> {
         match value {
-            Some(value) => self.run("INSERT OR REPLACE INTO setting VALUES (?1, ?2)", [key, value])?,
+            Some(value) => self.run(
+                "INSERT OR REPLACE INTO setting VALUES (?1, ?2)",
+                [key, value],
+            )?,
             None => self.run("DELETE FROM setting WHERE key = ?1", [key])?,
         };
         Ok(())
@@ -245,18 +308,35 @@ pub fn list_backups(home: &Path) -> Result<Vec<PathBuf>> {
 
 /// Puts a saved copy back, after reading all of it, and keeps the file it replaces.
 pub fn restore(home: &Path, name: &str) -> Result<PathBuf> {
-    let Some(copy) = list_backups(home)?.into_iter().find(|path| path.file_stem().is_some_and(|stem| stem == name))
+    let Some(copy) = list_backups(home)?
+        .into_iter()
+        .find(|path| path.file_stem().is_some_and(|stem| stem == name))
     else {
-        return refuse(format!("There is no saved copy called {name}. `maths restore` lists them."));
+        return refuse(format!(
+            "There is no saved copy called {name}. `maths restore` lists them."
+        ));
     };
-    let store = Store::with(Connection::open_with_flags(&copy, OpenFlags::SQLITE_OPEN_READ_ONLY)?, home)?;
+    let store = Store::with(
+        Connection::open_with_flags(&copy, OpenFlags::SQLITE_OPEN_READ_ONLY)?,
+        home,
+    )?;
     store.check_identity()?;
     store.check()?;
     // Holding the lock keeps another command from writing to the file while it is swapped.
     let current = file(home);
-    let mut old = current.exists().then(|| Connection::open(&current)).transpose()?;
-    let lock = old.as_mut().and_then(|db| db.transaction_with_behavior(TransactionBehavior::Immediate).ok());
-    let kept = if current.exists() { set_aside(home, store.now)? } else { copy.clone() };
+    let mut old = current
+        .exists()
+        .then(|| Connection::open(&current))
+        .transpose()?;
+    let lock = old.as_mut().and_then(|db| {
+        db.transaction_with_behavior(TransactionBehavior::Immediate)
+            .ok()
+    });
+    let kept = if current.exists() {
+        set_aside(home, store.now)?
+    } else {
+        copy.clone()
+    };
     let fresh = home.join("maths.db.new");
     save_copy(&copy, &fresh)?;
     // A journal left by a crash belongs to the old file and would be played into the new one.
@@ -307,7 +387,10 @@ fn remove_if_there(path: &Path) -> Result<()> {
 pub fn private_folder(path: &Path) -> Result<()> {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
     if !path.exists() {
-        fs::DirBuilder::new().recursive(true).mode(0o700).create(path)?;
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(path)?;
     }
     fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
     Ok(())
@@ -315,5 +398,8 @@ pub fn private_folder(path: &Path) -> Result<()> {
 
 fn private_file(path: &Path) -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
-    Ok(fs::set_permissions(path, fs::Permissions::from_mode(0o600))?)
+    Ok(fs::set_permissions(
+        path,
+        fs::Permissions::from_mode(0o600),
+    )?)
 }

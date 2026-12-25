@@ -19,22 +19,42 @@ fn measure(text: &str, font: Font, width: f64) -> (f64, f64) {
         Font::Body | Font::Strong => 6.6,
     };
     let whole = text.chars().count() as f64 * letter;
-    (whole.min(width), (whole / width).ceil().max(1.0) * font.line())
+    (
+        whole.min(width),
+        (whole / width).ceil().max(1.0) * font.line(),
+    )
 }
 
 fn page(content: &Content) -> Vec<Item> {
-    let folds = BTreeSet::from(["num".to_owned(), "later".to_owned(), "2 Fractions".to_owned()]);
+    let folds = BTreeSet::from([
+        "num".to_owned(),
+        "later".to_owned(),
+        "2 Fractions".to_owned(),
+    ]);
     let (items, height) = lay_out(content, Some("Something went wrong."), &folds, &measure);
     for item in &items {
-        assert!(item.at.x >= 0.0 && item.at.x + item.at.w <= WIDTH, "{item:?} is wider than the page");
-        assert!(item.at.y >= 0.0 && item.at.y + item.at.h <= height, "{item:?} is past the end");
-        assert!(item.act.is_none() || !item.name.is_empty(), "{item:?} does something but has no name");
+        assert!(
+            item.at.x >= 0.0 && item.at.x + item.at.w <= WIDTH,
+            "{item:?} is wider than the page"
+        );
+        assert!(
+            item.at.y >= 0.0 && item.at.y + item.at.h <= height,
+            "{item:?} is past the end"
+        );
+        assert!(
+            item.act.is_none() || !item.name.is_empty(),
+            "{item:?} does something but has no name"
+        );
     }
-    let words: Vec<&Item> = items.iter().filter(|item| matches!(item.shape, Shape::Text { .. } | Shape::Button { .. })).collect();
+    let words: Vec<&Item> = items
+        .iter()
+        .filter(|item| matches!(item.shape, Shape::Text { .. } | Shape::Button { .. }))
+        .collect();
     for (index, one) in words.iter().enumerate() {
         for other in &words[index + 1..] {
             let (a, b) = (one.at, other.at);
-            let apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+            let apart =
+                a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
             assert!(apart, "{one:?}\ncovers\n{other:?}");
         }
     }
@@ -42,7 +62,11 @@ fn page(content: &Content) -> Vec<Item> {
 }
 
 fn names(items: &[Item]) -> Vec<&str> {
-    items.iter().map(|item| item.name.as_str()).filter(|name| !name.is_empty()).collect()
+    items
+        .iter()
+        .map(|item| item.name.as_str())
+        .filter(|name| !name.is_empty())
+        .collect()
 }
 
 fn today(folder: &Folder) -> Vec<Item> {
@@ -57,11 +81,15 @@ fn today_offers_what_the_moment_allows() {
     assert!(names(&today(&folder)).contains(&"Start"));
     folder.ok(&["start", "--quiet"]);
     let running = today(&folder);
-    assert!(names(&running).contains(&"Finish A") && names(&running).contains(&"Stop here for now"));
+    assert!(
+        names(&running).contains(&"Finish A") && names(&running).contains(&"Stop here for now")
+    );
     assert!(!names(&running).contains(&"Start"));
     folder.ok(&["stop"]);
     let done = today(&folder);
-    assert!(names(&done).contains(&"Done for today") && names(&done).contains(&"Undo the last session"));
+    assert!(
+        names(&done).contains(&"Done for today") && names(&done).contains(&"Undo the last session")
+    );
 }
 
 #[test]
@@ -70,25 +98,46 @@ fn a_check_ends_in_passed_or_not() {
     folder.ok(&["unit", "done", "geo", "A"]);
     folder.ok(&["unit", "done", "geo", "B"]);
     folder.ok(&["start", "--quiet"]);
-    let names: Vec<String> = names(&today(&folder)).into_iter().map(str::to_owned).collect();
+    let names: Vec<String> = names(&today(&folder))
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
     assert!(names.contains(&"Passed".to_owned()) && names.contains(&"Not passed".to_owned()));
 }
 
 #[test]
 fn the_other_pages_hold_together() {
     let folder = Folder::new();
-    folder.ok(&["exercise", "add", "num", "1.2", "1", "2", "--difficulty", "routine"]);
+    folder.ok(&[
+        "exercise",
+        "add",
+        "num",
+        "1.2",
+        "1",
+        "2",
+        "--difficulty",
+        "routine",
+    ]);
     folder.ok(&["unit", "done", "num", "1.2"]);
     let today = Today::load(&folder.store()).unwrap();
     for subject in &today.subjects {
         page(&Content::Subject(&today, subject));
     }
-    let books = [folder.ok(&["course", "num"]), folder.ok(&["course", "later"])];
-    let courses = page(&Content::Courses { courses: &folder.ok(&["courses"]), books: &books });
+    let books = [
+        folder.ok(&["course", "num"]),
+        folder.ok(&["course", "later"]),
+    ];
+    let courses = page(&Content::Courses {
+        courses: &folder.ok(&["courses"]),
+        books: &books,
+    });
     assert!(names(&courses).contains(&"Open One, A Book of Numbers"));
     page(&Content::Missing(Some("/old/maths.db".into())));
     page(&Content::Missing(None));
-    page(&Content::Damaged("Why".into(), vec!["2026-12-24".into(), "2026-12-23".into()]));
+    page(&Content::Damaged(
+        "Why".into(),
+        vec!["2026-12-24".into(), "2026-12-23".into()],
+    ));
 }
 
 #[test]
@@ -106,7 +155,9 @@ fn every_button_runs_a_command_that_exists() {
     let mut seen = 0;
     for start in [false, true] {
         for item in state() {
-            let Some(Act::Run(words)) = item.act else { continue };
+            let Some(Act::Run(words)) = item.act else {
+                continue;
+            };
             // From the same moment each time, so one press cannot spoil the next.
             let fresh = Folder::new();
             fresh.ok(&["set", "subject", "geo", "thread=t3code://threads/env/geo"]);

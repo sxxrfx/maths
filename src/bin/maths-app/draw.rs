@@ -3,12 +3,15 @@
 use maths::page::{Font, Ink, Item, Mark, Rect, Shape};
 use objc2::{AnyThread, rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{
-    NSBezierPath, NSColor, NSFont, NSFontAttributeName, NSFontWeightRegular, NSFontWeightSemibold,
-    NSForegroundColorAttributeName, NSLineBreakMode, NSMutableParagraphStyle, NSParagraphStyleAttributeName,
-    NSStringDrawingOptions, NSTextAlignment, NSUnderlineStyleAttributeName, NSBaselineOffsetAttributeName,
-    NSAttributedStringNSExtendedStringDrawing,
+    NSAttributedStringNSExtendedStringDrawing, NSBaselineOffsetAttributeName, NSBezierPath,
+    NSColor, NSFont, NSFontAttributeName, NSFontWeightRegular, NSFontWeightSemibold,
+    NSForegroundColorAttributeName, NSLineBreakMode, NSMutableParagraphStyle,
+    NSParagraphStyleAttributeName, NSStringDrawingOptions, NSTextAlignment,
+    NSUnderlineStyleAttributeName,
 };
-use objc2_foundation::{NSAttributedString, NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{
+    NSAttributedString, NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString,
+};
 
 /// Paper and ink by day, a blackboard by night.
 pub struct Colours {
@@ -22,10 +25,22 @@ pub struct Colours {
 }
 
 const PAPER: Colours = Colours {
-    paper: 0xffffff, ink: 0x17191e, soft: 0x5d636e, line: 0xdfe1e5, pen: 0x1c43b8, on_pen: 0xffffff, hover: 0xf1f3f7,
+    paper: 0xffffff,
+    ink: 0x17191e,
+    soft: 0x5d636e,
+    line: 0xdfe1e5,
+    pen: 0x1c43b8,
+    on_pen: 0xffffff,
+    hover: 0xf1f3f7,
 };
 const BOARD: Colours = Colours {
-    paper: 0x131816, ink: 0xeceee8, soft: 0x9ca59f, line: 0x2b332f, pen: 0xf0d374, on_pen: 0x17191e, hover: 0x1d2421,
+    paper: 0x131816,
+    ink: 0xeceee8,
+    soft: 0x9ca59f,
+    line: 0x2b332f,
+    pen: 0xf0d374,
+    on_pen: 0x17191e,
+    hover: 0x1d2421,
 };
 
 pub fn colours(dark: bool) -> &'static Colours {
@@ -53,27 +68,52 @@ fn font(kind: Font) -> Retained<NSFont> {
     }
 }
 
-fn styled(text: &str, kind: Font, hex: u32, right: bool, wrap: bool, underline: bool) -> Retained<NSAttributedString> {
+fn styled(
+    text: &str,
+    kind: Font,
+    hex: u32,
+    right: bool,
+    wrap: bool,
+    underline: bool,
+) -> Retained<NSAttributedString> {
     let font = font(kind);
     let style = NSMutableParagraphStyle::new();
     style.setMinimumLineHeight(kind.line());
     style.setMaximumLineHeight(kind.line());
-    style.setAlignment(if right { NSTextAlignment::Right } else { NSTextAlignment::Left });
-    style.setLineBreakMode(if wrap { NSLineBreakMode::ByWordWrapping } else { NSLineBreakMode::ByTruncatingTail });
+    style.setAlignment(if right {
+        NSTextAlignment::Right
+    } else {
+        NSTextAlignment::Left
+    });
+    style.setLineBreakMode(if wrap {
+        NSLineBreakMode::ByWordWrapping
+    } else {
+        NSLineBreakMode::ByTruncatingTail
+    });
     // A fixed line height puts all the spare room above the letters; half of it belongs below.
     let spare = (kind.line() - (font.ascender() - font.descender())) / 2.0;
     // SAFETY: the keys are constants AppKit always has, each paired below with the type it wants.
     unsafe {
         let keys = [
-            NSFontAttributeName, NSForegroundColorAttributeName, NSParagraphStyleAttributeName,
-            NSBaselineOffsetAttributeName, NSUnderlineStyleAttributeName,
+            NSFontAttributeName,
+            NSForegroundColorAttributeName,
+            NSParagraphStyleAttributeName,
+            NSBaselineOffsetAttributeName,
+            NSUnderlineStyleAttributeName,
         ];
         let values: [Retained<AnyObject>; 5] = [
-            font.into(), colour(hex).into(), style.into(), NSNumber::new_f64(spare).into(),
+            font.into(),
+            colour(hex).into(),
+            style.into(),
+            NSNumber::new_f64(spare).into(),
             NSNumber::new_isize(isize::from(underline)).into(),
         ];
         let attributes = NSDictionary::from_retained_objects(&keys, &values);
-        NSAttributedString::initWithString_attributes(NSAttributedString::alloc(), &NSString::from_str(text), Some(&attributes))
+        NSAttributedString::initWithString_attributes(
+            NSAttributedString::alloc(),
+            &NSString::from_str(text),
+            Some(&attributes),
+        )
     }
 }
 
@@ -84,7 +124,10 @@ pub fn measure(text: &str, kind: Font, width: f64) -> (f64, f64) {
         .boundingRectWithSize_options_context(NSSize::new(width, 10_000.0), options, None)
         .size;
     // Whole lines only, so that rows keep their rhythm.
-    (size.width, (size.height / kind.line()).round().max(1.0) * kind.line())
+    (
+        size.width,
+        (size.height / kind.line()).round().max(1.0) * kind.line(),
+    )
 }
 
 pub fn rect(at: &Rect) -> NSRect {
@@ -92,7 +135,8 @@ pub fn rect(at: &Rect) -> NSRect {
 }
 
 fn write(text: &Retained<NSAttributedString>, at: NSRect) {
-    let options = NSStringDrawingOptions::UsesLineFragmentOrigin | NSStringDrawingOptions::TruncatesLastVisibleLine;
+    let options = NSStringDrawingOptions::UsesLineFragmentOrigin
+        | NSStringDrawingOptions::TruncatesLastVisibleLine;
     text.drawWithRect_options_context(at, options, None);
 }
 
@@ -101,7 +145,13 @@ fn rounded(at: NSRect, radius: f64) -> Retained<NSBezierPath> {
 }
 
 /// Draws a page into the current context, whose top left is the page's.
-pub fn page(items: &[Item], colours: &Colours, hover: Option<usize>, focus: Option<usize>, visible: NSRect) {
+pub fn page(
+    items: &[Item],
+    colours: &Colours,
+    hover: Option<usize>,
+    focus: Option<usize>,
+    visible: NSRect,
+) {
     colour(colours.paper).setFill();
     NSBezierPath::fillRect(visible);
     let bottom = visible.origin.y + visible.size.height;
@@ -129,16 +179,29 @@ fn grow(at: NSRect, by: f64) -> NSRect {
 fn shape(item: &Item, colours: &Colours, hover: bool) {
     let at = rect(&item.at);
     match &item.shape {
-        Shape::Text { text, font, ink, right, wrap } => {
+        Shape::Text {
+            text,
+            font,
+            ink,
+            right,
+            wrap,
+        } => {
             let hex = match ink {
                 Ink::Ink => colours.ink,
                 Ink::Soft => colours.soft,
                 Ink::Pen => colours.pen,
             };
             // A little wider than measured, or rounding would cut the last letter.
-            let room = if *right { NSPoint::new(at.origin.x - 2.0, at.origin.y) } else { at.origin };
+            let room = if *right {
+                NSPoint::new(at.origin.x - 2.0, at.origin.y)
+            } else {
+                at.origin
+            };
             let at = NSRect::new(room, NSSize::new(at.size.width + 2.0, at.size.height));
-            write(&styled(text, *font, hex, *right, *wrap, hover && item.act.is_some()), at);
+            write(
+                &styled(text, *font, hex, *right, *wrap, hover && item.act.is_some()),
+                at,
+            );
         }
         Shape::Button { text, main } => {
             if *main {
@@ -153,13 +216,19 @@ fn shape(item: &Item, colours: &Colours, hover: bool) {
                 rounded(grow(at, -0.5), 7.5).stroke();
             }
             let hex = if *main { colours.on_pen } else { colours.ink };
-            let inner = NSRect::new(NSPoint::new(at.origin.x + 18.0, at.origin.y + 9.0), NSSize::new(at.size.width - 34.0, 18.0));
+            let inner = NSRect::new(
+                NSPoint::new(at.origin.x + 18.0, at.origin.y + 9.0),
+                NSSize::new(at.size.width - 34.0, 18.0),
+            );
             write(&styled(text, Font::Strong, hex, false, false, hover), inner);
         }
         Shape::Square(mark) => square(at, *mark, 1.5, colours, colours.ink),
         Shape::Strip(cells) => {
             for (x, y, mark) in cells {
-                let cell = NSRect::new(NSPoint::new(at.origin.x + x, at.origin.y + y), NSSize::new(6.0, 6.0));
+                let cell = NSRect::new(
+                    NSPoint::new(at.origin.x + x, at.origin.y + y),
+                    NSSize::new(6.0, 6.0),
+                );
                 match mark {
                     // The one being studied is filled, or it would be lost among so many.
                     Mark::Now => {
@@ -172,10 +241,18 @@ fn shape(item: &Item, colours: &Colours, hover: bool) {
         }
         Shape::Level(level) => {
             for step in 0..5 {
-                colour(if step < *level { colours.ink } else { colours.line }).setFill();
+                colour(if step < *level {
+                    colours.ink
+                } else {
+                    colours.line
+                })
+                .setFill();
                 #[expect(clippy::cast_precision_loss, reason = "five small steps")]
                 let x = at.origin.x + step as f64 * 15.0;
-                NSBezierPath::fillRect(NSRect::new(NSPoint::new(x, at.origin.y), NSSize::new(12.0, 4.0)));
+                NSBezierPath::fillRect(NSRect::new(
+                    NSPoint::new(x, at.origin.y),
+                    NSSize::new(12.0, 4.0),
+                ));
             }
         }
         Shape::Line => {
@@ -198,7 +275,12 @@ fn square(at: NSRect, mark: Mark, width: f64, colours: &Colours, outline: u32) {
             NSBezierPath::fillRect(at);
         }
         Mark::Now | Mark::Open => {
-            colour(if mark == Mark::Now { colours.pen } else { outline }).setStroke();
+            colour(if mark == Mark::Now {
+                colours.pen
+            } else {
+                outline
+            })
+            .setStroke();
             let path = NSBezierPath::bezierPathWithRect(grow(at, -width / 2.0));
             path.setLineWidth(width);
             path.stroke();

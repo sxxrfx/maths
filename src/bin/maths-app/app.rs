@@ -26,16 +26,19 @@ use objc2::{
     sel,
 };
 use objc2_app_kit::{
-    NSAffineTransformNSAppKitAdditions, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication,
-    NSApplicationActivationPolicy, NSApplicationDelegate, NSBezierPath, NSBitmapImageFileType, NSBitmapImageRep,
-    NSColor, NSControlStateValueOff, NSControlStateValueOn, NSDeviceRGBColorSpace, NSEventMask, NSEventType,
-    NSGraphicsContext, NSImage, NSMenu, NSMenuItem, NSScreen, NSStatusBar, NSStatusItem, NSWorkspace,
+    NSAffineTransformNSAppKitAdditions, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
+    NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSBezierPath,
+    NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSControlStateValueOff,
+    NSControlStateValueOn, NSDeviceRGBColorSpace, NSEventMask, NSEventType, NSGraphicsContext,
+    NSImage, NSMenu, NSMenuItem, NSScreen, NSStatusBar, NSStatusItem, NSWorkspace,
 };
 use objc2_foundation::{
-    NSAffineTransform, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject, NSObjectProtocol,
-    NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL,
+    NSAffineTransform, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
+    NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL,
 };
-use objc2_user_notifications::{UNNotificationResponse, UNUserNotificationCenter, UNUserNotificationCenterDelegate};
+use objc2_user_notifications::{
+    UNNotificationResponse, UNUserNotificationCenter, UNUserNotificationCenterDelegate,
+};
 use serde_json::{Value, json};
 
 use crate::{
@@ -212,19 +215,29 @@ impl App {
             }
         };
         // The thread ends with the process.
-        thread::Builder::new().name("socket".into()).stack_size(256 * 1024).spawn(move || {
-            socket::serve(&listener, |words| {
-                let answer = Mutex::new(Value::Null);
-                DispatchQueue::main().exec_sync(|| {
-                    let said = with(|app| app.answer(&words)).unwrap_or_else(|| refuse("Maths is closing."));
-                    let said = said.unwrap_or_else(|error| json!({ "ok": false, "message": error.to_string() }));
-                    *answer.lock().expect("nothing panics while holding it") = said;
+        thread::Builder::new()
+            .name("socket".into())
+            .stack_size(256 * 1024)
+            .spawn(move || {
+                socket::serve(&listener, |words| {
+                    let answer = Mutex::new(Value::Null);
+                    DispatchQueue::main().exec_sync(|| {
+                        let said = with(|app| app.answer(&words))
+                            .unwrap_or_else(|| refuse("Maths is closing."));
+                        let said = said.unwrap_or_else(
+                            |error| json!({ "ok": false, "message": error.to_string() }),
+                        );
+                        *answer.lock().expect("nothing panics while holding it") = said;
+                    });
+                    answer
+                        .into_inner()
+                        .expect("nothing panics while holding it")
                 });
-                answer.into_inner().expect("nothing panics while holding it")
-            });
-        }).expect("a thread can start");
+            })
+            .expect("a thread can start");
 
-        let status = NSStatusBar::systemStatusBar().statusItemWithLength(objc2_app_kit::NSSquareStatusItemLength);
+        let status = NSStatusBar::systemStatusBar()
+            .statusItemWithLength(objc2_app_kit::NSSquareStatusItemLength);
         if let Some(button) = status.button(self.mtm()) {
             // SAFETY: the app outlives the button and answers `clicked:`.
             unsafe {
@@ -237,7 +250,10 @@ impl App {
         // SAFETY: the app outlives the notification centre's use of it and answers `dayChanged:`.
         unsafe {
             NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
-                self, sel!(dayChanged:), Some(objc2_foundation::NSCalendarDayChangedNotification), None,
+                self,
+                sel!(dayChanged:),
+                Some(objc2_foundation::NSCalendarDayChangedNotification),
+                None,
             );
         }
         system::answer_reminders(ProtocolObject::from_ref(self));
@@ -255,7 +271,8 @@ impl App {
         // SAFETY: both names are constants AppKit always has.
         unsafe {
             let names = NSArray::from_slice(&[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]);
-            look.bestMatchFromAppearancesWithNames(&names).is_some_and(|name| &*name == NSAppearanceNameDarkAqua)
+            look.bestMatchFromAppearancesWithNames(&names)
+                .is_some_and(|name| &*name == NSAppearanceNameDarkAqua)
         }
     }
 
@@ -264,34 +281,56 @@ impl App {
         let state = self.ivars();
         let notice = state.notice.borrow();
         let folds = state.folds.borrow();
-        let lay = |content: &Content| page::lay_out(content, notice.as_deref(), &folds, &draw::measure);
+        let lay =
+            |content: &Content| page::lay_out(content, notice.as_deref(), &folds, &draw::measure);
         let run = |words: &[&str]| {
             let words: Vec<String> = words.iter().map(ToString::to_string).collect();
             command::run(&state.home, &words).map(|output| output.json)
         };
         let page = state.page.borrow().clone();
-        let result = Store::open(&state.home).and_then(|store| Today::load(&store)).and_then(|today| match &page {
-            Page::Today => Ok(lay(&Content::Today(&today))),
-            Page::Subject(id) => Ok(match today.subjects.iter().find(|subject| subject.id == *id) {
-                Some(subject) => lay(&Content::Subject(&today, subject)),
-                // It was removed while its page was open.
-                None => lay(&Content::Today(&today)),
-            }),
-            Page::Courses => {
-                let courses = run(&["courses"])?;
-                let ids = courses.as_array().into_iter().flatten().filter_map(|course| course["id"].as_str());
-                let books = ids.filter(|id| folds.contains(*id)).map(|id| run(&["course", id])).collect::<Result<Vec<_>>>()?;
-                Ok(lay(&Content::Courses { courses: &courses, books: &books }))
-            }
-        });
+        let result = Store::open(&state.home)
+            .and_then(|store| Today::load(&store))
+            .and_then(|today| match &page {
+                Page::Today => Ok(lay(&Content::Today(&today))),
+                Page::Subject(id) => Ok(
+                    match today.subjects.iter().find(|subject| subject.id == *id) {
+                        Some(subject) => lay(&Content::Subject(&today, subject)),
+                        // It was removed while its page was open.
+                        None => lay(&Content::Today(&today)),
+                    },
+                ),
+                Page::Courses => {
+                    let courses = run(&["courses"])?;
+                    let ids = courses
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|course| course["id"].as_str());
+                    let books = ids
+                        .filter(|id| folds.contains(*id))
+                        .map(|id| run(&["course", id]))
+                        .collect::<Result<Vec<_>>>()?;
+                    Ok(lay(&Content::Courses {
+                        courses: &courses,
+                        books: &books,
+                    }))
+                }
+            });
         result.unwrap_or_else(|error| match error {
             Error::Missing(_) => {
                 let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
-                lay(&Content::Missing(Some(home.join("maths/data/maths.db")).filter(|old| old.is_file())))
+                lay(&Content::Missing(
+                    Some(home.join("maths/data/maths.db")).filter(|old| old.is_file()),
+                ))
             }
             error => {
-                let copies = run(&["restore"]).ok().and_then(|copies| serde_json::from_value(copies["copies"].clone()).ok());
-                lay(&Content::Damaged(error.to_string(), copies.unwrap_or_default()))
+                let copies = run(&["restore"])
+                    .ok()
+                    .and_then(|copies| serde_json::from_value(copies["copies"].clone()).ok());
+                lay(&Content::Damaged(
+                    error.to_string(),
+                    copies.unwrap_or_default(),
+                ))
             }
         })
     }
@@ -301,12 +340,20 @@ impl App {
             let reminder = system::Reminder::plan(&store)?;
             Ok((Today::load(&store)?, reminder))
         });
-        if let Some(button) = self.ivars().status.get().and_then(|status| status.button(self.mtm())) {
+        if let Some(button) = self
+            .ivars()
+            .status
+            .get()
+            .and_then(|status| status.button(self.mtm()))
+        {
             let (share, name) = match &today {
                 Ok((today, _)) if today.target > 0 => {
                     #[expect(clippy::cast_precision_loss, reason = "a day has a handful of blocks")]
                     let share = (today.done as f64 / today.target as f64).min(1.0);
-                    (share, format!("Maths, {} of {} blocks done", today.done, today.target))
+                    (
+                        share,
+                        format!("Maths, {} of {} blocks done", today.done, today.target),
+                    )
                 }
                 Ok(_) => (0.0, "Maths, free day".into()),
                 Err(_) => (0.0, "Maths".into()),
@@ -337,12 +384,19 @@ impl App {
             let panel = Panel::new(&view, self.mtm());
             let every = RcBlock::new(|_: std::ptr::NonNull<NSTimer>| refresh());
             // SAFETY: the timer runs on the main run loop, where the block belongs.
-            let tick = unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(20.0, true, &every) };
-            self.ivars().window.replace(Some(Window { panel, view, tick }));
+            let tick = unsafe {
+                NSTimer::scheduledTimerWithTimeInterval_repeats_block(20.0, true, &every)
+            };
+            self.ivars()
+                .window
+                .replace(Some(Window { panel, view, tick }));
             self.refresh();
         }
         if let Some(window) = &*self.ivars().window.borrow() {
-            if keyboard {
+            if launch::trying_out() {
+                window.panel.setLevel(objc2_app_kit::NSNormalWindowLevel);
+                window.panel.orderBack(None);
+            } else if keyboard {
                 window.panel.makeKeyAndOrderFront(None);
             } else {
                 window.panel.orderFrontRegardless();
@@ -366,16 +420,26 @@ impl App {
     /// Gives the panel its page and hangs it under the square in the menu bar.
     fn fit(&self, items: Vec<Item>, height: f64) {
         let window = self.ivars().window.borrow();
-        let Some(Window { panel, view, .. }) = &*window else { return };
+        let Some(Window { panel, view, .. }) = &*window else {
+            return;
+        };
         view.show(items, height, self.dark());
-        let button = self.ivars().status.get().and_then(|status| status.button(self.mtm()));
-        let anchor = button.and_then(|button| Some((button.window()?.frame(), button.window()?.screen()?)));
+        let button = self
+            .ivars()
+            .status
+            .get()
+            .and_then(|status| status.button(self.mtm()));
+        let anchor =
+            button.and_then(|button| Some((button.window()?.frame(), button.window()?.screen()?)));
         let (anchor, screen) = match anchor {
             Some((frame, screen)) => (frame, screen.visibleFrame()),
             // Without a place in the menu bar, the top right corner.
             None => match NSScreen::mainScreen(self.mtm()).map(|screen| screen.visibleFrame()) {
                 Some(screen) => {
-                    let corner = NSPoint::new(screen.origin.x + screen.size.width, screen.origin.y + screen.size.height);
+                    let corner = NSPoint::new(
+                        screen.origin.x + screen.size.width,
+                        screen.origin.y + screen.size.height,
+                    );
                     (NSRect::new(corner, NSSize::ZERO), screen)
                 }
                 None => return,
@@ -383,9 +447,14 @@ impl App {
         };
         let tall = height.min(screen.size.height - 16.0);
         let right = screen.origin.x + screen.size.width - WIDTH - 8.0;
-        let x = (anchor.origin.x + anchor.size.width / 2.0 - WIDTH / 2.0).min(right).max(screen.origin.x + 8.0);
+        let x = (anchor.origin.x + anchor.size.width / 2.0 - WIDTH / 2.0)
+            .min(right)
+            .max(screen.origin.x + 8.0);
         let y = screen.origin.y + screen.size.height - 6.0 - tall;
-        panel.setFrame_display(NSRect::new(NSPoint::new(x, y), NSSize::new(WIDTH, tall)), true);
+        panel.setFrame_display(
+            NSRect::new(NSPoint::new(x, y), NSSize::new(WIDTH, tall)),
+            true,
+        );
         panel.paint(&draw::colour(draw::colours(self.dark()).paper));
         panel.invalidateShadow();
     }
@@ -422,7 +491,8 @@ impl App {
         let output = command::run(&self.ivars().home, words)?;
         if !output.open.is_empty() {
             let store = Store::open(&self.ivars().home)?;
-            let both = words[0] == "start" && store.setting("side-by-side")?.as_deref() != Some("off");
+            let both =
+                words[0] == "start" && store.setting("side-by-side")?.as_deref() != Some("off");
             open(output.open, store.setting("browser-profile")?, both);
         }
         Ok(output.text)
@@ -433,7 +503,9 @@ impl App {
             Choice::Run(words) => self.run(&words).map(drop),
             Choice::Login => system::toggle_login(),
             Choice::Folder => {
-                let folder = NSURL::fileURLWithPath(&NSString::from_str(&self.ivars().home.to_string_lossy()));
+                let folder = NSURL::fileURLWithPath(&NSString::from_str(
+                    &self.ivars().home.to_string_lossy(),
+                ));
                 NSWorkspace::sharedWorkspace().openURL(&folder);
                 Ok(())
             }
@@ -442,7 +514,9 @@ impl App {
                 Ok(())
             }
         };
-        self.ivars().notice.replace(done.err().map(|error| error.to_string()));
+        self.ivars()
+            .notice
+            .replace(done.err().map(|error| error.to_string()));
         self.refresh();
     }
 
@@ -456,19 +530,49 @@ impl App {
             self.settings(&menu, &store, &mut choices);
         }
         if let Some(on) = system::login() {
-            self.line(&menu, "Open at Login", Some(on), Choice::Login, &mut choices);
+            self.line(
+                &menu,
+                "Open at Login",
+                Some(on),
+                Choice::Login,
+                &mut choices,
+            );
         }
-        self.line(&menu, "Show Study Data in Finder", None, Choice::Folder, &mut choices);
+        self.line(
+            &menu,
+            "Show Study Data in Finder",
+            None,
+            Choice::Folder,
+            &mut choices,
+        );
         menu.addItem(&NSMenuItem::separatorItem(self.mtm()));
         self.line(&menu, "Quit Maths", None, Choice::Quit, &mut choices);
         self.ivars().choices.replace(choices);
 
         self.ivars().menu_open.set(true);
-        let window = self.ivars().window.borrow().as_ref().map(|window| window.view.clone());
+        let window = self
+            .ivars()
+            .window
+            .borrow()
+            .as_ref()
+            .map(|window| window.view.clone());
         if let Some(view) = window {
-            menu.popUpMenuPositioningItem_atLocation_inView(None, NSPoint::new(WIDTH - 180.0, 48.0), Some(&view));
-        } else if let Some(button) = self.ivars().status.get().and_then(|status| status.button(self.mtm())) {
-            menu.popUpMenuPositioningItem_atLocation_inView(None, NSPoint::new(0.0, 26.0), Some(&button));
+            menu.popUpMenuPositioningItem_atLocation_inView(
+                None,
+                NSPoint::new(WIDTH - 180.0, 48.0),
+                Some(&view),
+            );
+        } else if let Some(button) = self
+            .ivars()
+            .status
+            .get()
+            .and_then(|status| status.button(self.mtm()))
+        {
+            menu.popUpMenuPositioningItem_atLocation_inView(
+                None,
+                NSPoint::new(0.0, 26.0),
+                Some(&button),
+            );
         }
         self.ivars().menu_open.set(false);
     }
@@ -478,31 +582,78 @@ impl App {
         let pace = plan::pace(store).unwrap_or_default();
         let most = pace.iter().copied().max().unwrap_or(3).max(1);
         let pace_words = |pace: [i64; 7]| {
-            std::iter::once("pace".to_owned()).chain(pace.iter().map(ToString::to_string)).collect::<Vec<_>>()
+            std::iter::once("pace".to_owned())
+                .chain(pace.iter().map(ToString::to_string))
+                .collect::<Vec<_>>()
         };
 
         let days = self.submenu(menu, "Study Days");
-        for (day, name) in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].into_iter().enumerate() {
+        for (day, name) in [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let mut changed = pace;
             changed[day] = if pace[day] > 0 { 0 } else { most };
-            self.line(&days, name, Some(pace[day] > 0), run(pace_words(changed)), choices);
+            self.line(
+                &days,
+                name,
+                Some(pace[day] > 0),
+                run(pace_words(changed)),
+                choices,
+            );
         }
         let blocks = self.submenu(menu, "Blocks a Day");
         for count in 1..=5 {
             let changed = pace.map(|blocks| if blocks > 0 { count } else { 0 });
-            self.line(&blocks, &count.to_string(), Some(count == most), run(pace_words(changed)), choices);
+            self.line(
+                &blocks,
+                &count.to_string(),
+                Some(count == most),
+                run(pace_words(changed)),
+                choices,
+            );
         }
         if let Ok(Some(_)) = store.setting("ease") {
-            self.line(menu, "Ease In, One More Block Each Week", Some(true), run(vec!["ease".into(), "off".into()]), choices);
+            self.line(
+                menu,
+                "Ease In, One More Block Each Week",
+                Some(true),
+                run(vec!["ease".into(), "off".into()]),
+                choices,
+            );
         }
         menu.addItem(&NSMenuItem::separatorItem(self.mtm()));
-        let setting = |key: &str, value: &str| run(vec!["setting".into(), key.into(), value.into()]);
+        let setting =
+            |key: &str, value: &str| run(vec!["setting".into(), key.into(), value.into()]);
         let on = |key: &str| store.setting(key).ok().flatten();
         let reminded = on("remind").is_some();
-        let title = format!("Remind Me at {} on Study Days", on("remind").as_deref().unwrap_or(system::REMIND_AT));
-        self.line(menu, &title, Some(reminded), setting("remind", if reminded { "off" } else { system::REMIND_AT }), choices);
+        let title = format!(
+            "Remind Me at {} on Study Days",
+            on("remind").as_deref().unwrap_or(system::REMIND_AT)
+        );
+        self.line(
+            menu,
+            &title,
+            Some(reminded),
+            setting("remind", if reminded { "off" } else { system::REMIND_AT }),
+            choices,
+        );
         let beside = on("side-by-side").as_deref() != Some("off");
-        self.line(menu, "Book and Tutor Side by Side", Some(beside), setting("side-by-side", if beside { "no" } else { "off" }), choices);
+        self.line(
+            menu,
+            "Book and Tutor Side by Side",
+            Some(beside),
+            setting("side-by-side", if beside { "no" } else { "off" }),
+            choices,
+        );
     }
 
     fn submenu(&self, menu: &NSMenu, title: &str) -> Retained<NSMenu> {
@@ -514,7 +665,14 @@ impl App {
         inner
     }
 
-    fn line(&self, menu: &NSMenu, title: &str, on: Option<bool>, choice: Choice, choices: &mut Vec<Choice>) {
+    fn line(
+        &self,
+        menu: &NSMenu,
+        title: &str,
+        on: Option<bool>,
+        choice: Choice,
+        choices: &mut Vec<Choice>,
+    ) {
         let item = NSMenuItem::new(self.mtm());
         item.setTitle(&NSString::from_str(title));
         // SAFETY: the app outlives the menu and answers `chosen:`.
@@ -522,7 +680,11 @@ impl App {
             item.setTarget(Some(self));
             item.setAction(Some(sel!(chosen:)));
         }
-        item.setState(if on == Some(true) { NSControlStateValueOn } else { NSControlStateValueOff });
+        item.setState(if on == Some(true) {
+            NSControlStateValueOn
+        } else {
+            NSControlStateValueOff
+        });
         item.setTag(choices.len().try_into().unwrap_or(-1));
         menu.addItem(&item);
         choices.push(choice);
@@ -544,8 +706,13 @@ impl App {
                     Some("courses") => Page::Courses,
                     Some(id) => {
                         let store = Store::open(&self.ivars().home)?;
-                        if !plan::subjects(&store)?.iter().any(|subject| subject.id == id) {
-                            return refuse(format!("There is no page {id}. Show today, courses or a subject."));
+                        if !plan::subjects(&store)?
+                            .iter()
+                            .any(|subject| subject.id == id)
+                        {
+                            return refuse(format!(
+                                "There is no page {id}. Show today, courses or a subject."
+                            ));
                         }
                         Page::Subject(id.to_owned())
                     }
@@ -575,7 +742,9 @@ impl App {
                 args.finish()?;
                 let act = find(&self.page().0, &name)?;
                 if act == Act::Menu {
-                    return refuse("The menu needs a person. Its choices are `maths pace`, `maths ease` and `maths setting`.");
+                    return refuse(
+                        "The menu needs a person. Its choices are `maths pace`, `maths ease` and `maths setting`.",
+                    );
                 }
                 let text = self.act(&act)?;
                 self.refresh();
@@ -583,7 +752,11 @@ impl App {
             }
             "screenshot" => {
                 let file = args.need("where to save the picture")?;
-                let dark = if args.flag("light") { false } else { args.flag("dark") || self.dark() };
+                let dark = if args.flag("light") {
+                    false
+                } else {
+                    args.flag("dark") || self.dark()
+                };
                 args.finish()?;
                 let (items, height) = self.page();
                 picture(&items, height, dark, Path::new(&file))?;
@@ -598,7 +771,9 @@ impl App {
         let (items, height) = self.page();
         let window = self.ivars().window.borrow();
         let named = |pressable: bool| -> Vec<&str> {
-            let wanted = items.iter().filter(|item| !item.name.is_empty() && item.act.is_some() == pressable);
+            let wanted = items
+                .iter()
+                .filter(|item| !item.name.is_empty() && item.act.is_some() == pressable);
             wanted.map(|item| item.name.as_str()).collect()
         };
         json!({
@@ -620,33 +795,54 @@ impl App {
 
 /// The control with this name, or the only one whose name has it.
 fn find(items: &[Item], name: &str) -> Result<Act> {
-    let controls: Vec<(&str, &Act)> =
-        items.iter().filter_map(|item| Some((item.name.as_str(), item.act.as_ref()?))).collect();
+    let controls: Vec<(&str, &Act)> = items
+        .iter()
+        .filter_map(|item| Some((item.name.as_str(), item.act.as_ref()?)))
+        .collect();
     if let Some((_, act)) = controls.iter().find(|(control, _)| *control == name) {
         return Ok((*act).clone());
     }
     let wanted = name.to_lowercase();
-    let near: Vec<_> = controls.iter().filter(|(control, _)| control.to_lowercase().contains(&wanted)).collect();
+    let near: Vec<_> = controls
+        .iter()
+        .filter(|(control, _)| control.to_lowercase().contains(&wanted))
+        .collect();
     match near[..] {
         [(_, act)] => Ok((*act).clone()),
-        [] => refuse(format!("Nothing here is called \"{name}\". `maths state` lists the controls.")),
+        [] => refuse(format!(
+            "Nothing here is called \"{name}\". `maths state` lists the controls."
+        )),
         _ => {
             let names: Vec<&str> = near.iter().map(|(control, _)| *control).collect();
-            refuse(format!("\"{name}\" could be any of these:\n  {}", names.join("\n  ")))
+            refuse(format!(
+                "\"{name}\" could be any of these:\n  {}",
+                names.join("\n  ")
+            ))
         }
     }
 }
 
 /// Opens links away from the main thread, since other apps may take their time.
 fn open(targets: Vec<launch::Target>, profile: Option<String>, side_by_side: bool) {
-    let screen = side_by_side.then(MainThreadMarker::new).flatten().and_then(NSScreen::mainScreen).map(|screen| {
-        // From AppKit's bottom left to the top left that other tools count from.
-        let (whole, free) = (screen.frame(), screen.visibleFrame());
-        let y = whole.size.height - free.origin.y - free.size.height;
-        launch::Area { x: free.origin.x, y, width: free.size.width, height: free.size.height }
-    });
+    let screen = side_by_side
+        .then(MainThreadMarker::new)
+        .flatten()
+        .and_then(NSScreen::mainScreen)
+        .map(|screen| {
+            // From AppKit's bottom left to the top left that other tools count from.
+            let (whole, free) = (screen.frame(), screen.visibleFrame());
+            let y = whole.size.height - free.origin.y - free.size.height;
+            launch::Area {
+                x: free.origin.x,
+                y,
+                width: free.size.width,
+                height: free.size.height,
+            }
+        });
     thread::spawn(move || {
-        let failed = targets.iter().find_map(|target| target.open(profile.as_deref()).err());
+        let failed = targets
+            .iter()
+            .find_map(|target| target.open(profile.as_deref()).err());
         if let Some(error) = failed {
             let text = error.to_string();
             DispatchQueue::main().exec_async(move || {
@@ -665,13 +861,20 @@ fn open(targets: Vec<launch::Target>, profile: Option<String>, side_by_side: boo
 fn icon(share: f64) -> Retained<NSImage> {
     let block = RcBlock::new(move |_: NSRect| {
         NSColor::blackColor().set();
-        let outline = NSBezierPath::bezierPathWithRect(NSRect::new(NSPoint::new(3.75, 3.75), NSSize::new(10.5, 10.5)));
+        let outline = NSBezierPath::bezierPathWithRect(NSRect::new(
+            NSPoint::new(3.75, 3.75),
+            NSSize::new(10.5, 10.5),
+        ));
         outline.setLineWidth(1.5);
         outline.stroke();
-        NSBezierPath::fillRect(NSRect::new(NSPoint::new(3.0, 3.0), NSSize::new(12.0, 12.0 * share)));
+        NSBezierPath::fillRect(NSRect::new(
+            NSPoint::new(3.0, 3.0),
+            NSSize::new(12.0, 12.0 * share),
+        ));
         true.into()
     });
-    let image = NSImage::imageWithSize_flipped_drawingHandler(NSSize::new(18.0, 18.0), false, &block);
+    let image =
+        NSImage::imageWithSize_flipped_drawingHandler(NSSize::new(18.0, 18.0), false, &block);
     // The menu bar colours it to match the other icons.
     image.setTemplate(true);
     image
@@ -680,30 +883,44 @@ fn icon(share: f64) -> Retained<NSImage> {
 /// Draws a page into a file without a window, twice as large as on paper so letters stay sharp.
 fn picture(items: &[Item], height: f64, dark: bool, file: &Path) -> Result<()> {
     const SCALE: f64 = 2.0;
-    #[expect(clippy::cast_possible_truncation, reason = "a page is far smaller than the limit")]
-    let (wide, tall) = ((WIDTH * SCALE) as isize, (height * SCALE).ceil() as isize);
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a page is far smaller than the limit"
+    )]
+    let (wide, tall) = ((WIDTH * SCALE) as isize, (height * SCALE) as isize);
     // SAFETY: no planes are given, so AppKit allocates them to match the numbers.
     let bitmap = unsafe {
         NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
             NSBitmapImageRep::alloc(), std::ptr::null_mut(), wide, tall, 8, 4, true, false, NSDeviceRGBColorSpace, 0, 0,
         )
     };
-    let context = bitmap.as_ref().and_then(|bitmap| NSGraphicsContext::graphicsContextWithBitmapImageRep(bitmap));
+    let context = bitmap
+        .as_ref()
+        .and_then(|bitmap| NSGraphicsContext::graphicsContextWithBitmapImageRep(bitmap));
     let (Some(bitmap), Some(context)) = (bitmap, context) else {
         return refuse("macOS could not make the picture.");
     };
     // Text and shapes count from the top left, as they do in the panel.
-    let context = NSGraphicsContext::graphicsContextWithCGContext_flipped(&context.CGContext(), true);
+    let context =
+        NSGraphicsContext::graphicsContextWithCGContext_flipped(&context.CGContext(), true);
     NSGraphicsContext::saveGraphicsState_class();
     NSGraphicsContext::setCurrentContext(Some(&context));
     let turn = NSAffineTransform::new();
     turn.translateXBy_yBy(0.0, height * SCALE);
     turn.scaleXBy_yBy(SCALE, -SCALE);
     turn.concat();
-    draw::page(items, draw::colours(dark), None, None, NSRect::new(NSPoint::ZERO, NSSize::new(WIDTH, height)));
+    draw::page(
+        items,
+        draw::colours(dark),
+        None,
+        None,
+        NSRect::new(NSPoint::ZERO, NSSize::new(WIDTH, height)),
+    );
     NSGraphicsContext::restoreGraphicsState_class();
     // SAFETY: a PNG needs no properties.
-    let png = unsafe { bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) };
+    let png = unsafe {
+        bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
+    };
     match png {
         Some(png) => Ok(std::fs::write(file, png.to_vec())?),
         None => refuse("macOS could not make the picture."),

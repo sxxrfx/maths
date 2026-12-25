@@ -65,11 +65,19 @@ pub struct Output {
 impl Output {
     fn said(text: impl Into<String>) -> Self {
         let text = text.into();
-        Self { json: json!({ "ok": true, "message": text }), text, open: Vec::new() }
+        Self {
+            json: json!({ "ok": true, "message": text }),
+            text,
+            open: Vec::new(),
+        }
     }
 
     fn new(text: String, json: Value) -> Self {
-        Self { text, json, open: Vec::new() }
+        Self {
+            text,
+            json,
+            open: Vec::new(),
+        }
     }
 }
 
@@ -83,13 +91,18 @@ pub fn run(home: &Path, words: &[String]) -> Result<Output> {
         "restore" => return restore(home, args),
         "help" => {
             let topic = args.take();
-            return Ok(Output::said(if topic.as_deref() == Some("edit") { edit_help() } else { HELP.into() }));
+            return Ok(Output::said(if topic.as_deref() == Some("edit") {
+                edit_help()
+            } else {
+                HELP.into()
+            }));
         }
         _ => {}
     }
     let mut store = Store::open(home)?;
     let reading = matches!(verb, "today" | "subject" | "courses" | "course" | "open")
-        || (matches!(verb, "order" | "pace" | "setting") && words.len() < if verb == "setting" { 3 } else { 2 });
+        || (matches!(verb, "order" | "pace" | "setting")
+            && words.len() < if verb == "setting" { 3 } else { 2 });
     if reading {
         return read(&store, verb, args);
     }
@@ -136,8 +149,15 @@ fn read(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
         }
         "order" => {
             let order: Vec<String> = plan::rotation(store)?.iter().map(turn_word).collect();
-            let next: Vec<String> = plan::upcoming(store, order.len())?.iter().map(turn_word).collect();
-            let text = format!("One round: {}\nFrom here:  {}\n", order.join(" "), next.join(" "));
+            let next: Vec<String> = plan::upcoming(store, order.len())?
+                .iter()
+                .map(turn_word)
+                .collect();
+            let text = format!(
+                "One round: {}\nFrom here:  {}\n",
+                order.join(" "),
+                next.join(" ")
+            );
             Ok(Output::new(text, json!({ "round": order, "next": next })))
         }
         "pace" => {
@@ -145,23 +165,36 @@ fn read(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
             let ease = store.setting("ease")?;
             let today = plan::target(store, store.today)?;
             let days: Vec<String> = pace.iter().map(ToString::to_string).collect();
-            let mut text = format!("Blocks from Monday to Sunday: {}. Today: {today}.\n", days.join(" "));
+            let mut text = format!(
+                "Blocks from Monday to Sunday: {}. Today: {today}.\n",
+                days.join(" ")
+            );
             if let Some(ease) = &ease {
                 _ = writeln!(text, "Easing in from {ease}.");
             }
-            Ok(Output::new(text, json!({ "blocks": pace, "ease": ease, "today": today })))
+            Ok(Output::new(
+                text,
+                json!({ "blocks": pace, "ease": ease, "today": today }),
+            ))
         }
         _ => {
             let key = args.need("which setting")?;
             args.finish()?;
             let value = store.setting(setting_key(&key)?)?;
-            Ok(Output::new(format!("{}\n", value.as_deref().unwrap_or("off")), json!({ "value": value })))
+            Ok(Output::new(
+                format!("{}\n", value.as_deref().unwrap_or("off")),
+                json!({ "value": value }),
+            ))
         }
     }
 }
 
 fn turn_word(turn: &Turn) -> String {
-    if turn.kind == "tutor" { format!("{}:tutor", turn.subject) } else { turn.subject.clone() }
+    if turn.kind == "tutor" {
+        format!("{}:tutor", turn.subject)
+    } else {
+        turn.subject.clone()
+    }
 }
 
 fn setting_key(name: &str) -> Result<&'static str> {
@@ -170,7 +203,9 @@ fn setting_key(name: &str) -> Result<&'static str> {
         "browser-profile" => Ok("browser-profile"),
         "remind" => Ok("remind"),
         "side-by-side" => Ok("side-by-side"),
-        _ => refuse(format!("There is no setting {name}. There are planning, browser-profile, remind and side-by-side.")),
+        _ => refuse(format!(
+            "There is no setting {name}. There are planning, browser-profile, remind and side-by-side."
+        )),
     }
 }
 
@@ -179,7 +214,10 @@ fn named(subjects: &[Subject], id: &str) -> Result<usize> {
         Some(index) => Ok(index),
         None => {
             let known: Vec<&str> = subjects.iter().map(|subject| subject.id.as_str()).collect();
-            refuse(format!("There is no subject {id}. There are: {}", known.join(", ")))
+            refuse(format!(
+                "There is no subject {id}. There are: {}",
+                known.join(", ")
+            ))
         }
     }
 }
@@ -196,7 +234,14 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
     let videos = store.all(
         "SELECT id, title, url, status FROM video WHERE subject = ?1 ORDER BY position, id",
         [id],
-        |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?, row.get::<_, String>(3)?)),
+        |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+            ))
+        },
     )?;
     let sessions = store.all(
         "SELECT e.id, e.day, e.minutes, e.kind, e.note, s.label FROM session e LEFT JOIN section s ON s.id = e.section
@@ -211,14 +256,24 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
         },
     )?;
 
-    let mut text = format!("{}\n{}\n{} in {} sessions\n", subject.name, subject.book, duration(subject.minutes), subject.sessions);
+    let mut text = format!(
+        "{}\n{}\n{} in {} sessions\n",
+        subject.name,
+        subject.book,
+        duration(subject.minutes),
+        subject.sessions
+    );
     for (chapter, sections) in subject.chapters() {
         _ = writeln!(text, "\n{chapter}");
         for section in sections {
             let mark = if section.done { "■" } else { "□" };
             let note = section.exercises();
             let gap = if note.is_empty() { "" } else { "  · " };
-            _ = writeln!(text, "  {mark} {:<5} {}{gap}{note}", section.label, section.title);
+            _ = writeln!(
+                text,
+                "  {mark} {:<5} {}{gap}{note}",
+                section.label, section.title
+            );
         }
     }
     if !subject.skills.is_empty() {
@@ -244,7 +299,11 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
             })
         })
         .collect();
-    json["skills"] = subject.skills.iter().map(|(name, level)| json!({ "name": name, "level": level })).collect();
+    json["skills"] = subject
+        .skills
+        .iter()
+        .map(|(name, level)| json!({ "name": name, "level": level }))
+        .collect();
     json["checks"] = subject.exams.iter().map(exam_json).collect();
     json["videos"] = videos.iter().map(|(id, title, url, status)| json!({ "id": id, "title": title, "url": url, "done": status == "done" })).collect();
     json["log"] = sessions.into();
@@ -263,15 +322,26 @@ fn open(store: &Store, id: &str, what: Option<&str>, label: Option<&str>) -> Res
     let section = match (label, subject.step(today.date, 0)) {
         (Some(label), _) => {
             edit::section(store, &format!("{id}/{label}"))?;
-            subject.sections.iter().find(|section| section.label == label)
+            subject
+                .sections
+                .iter()
+                .find(|section| section.label == label)
         }
         (None, Step::Section(section)) => subject.sections.get(section),
         (None, Step::Check(_) | Step::Final) => None,
     };
     let page = section.and_then(|section| section.page);
-    let tutor = today.thread(index).map(|link| launch::Target::Thread(link.to_owned()));
-    let book = subject.file.clone().map(|file| launch::Target::Book { file, page });
-    let video = subject.video.as_ref().map(|video| launch::Target::Web(video.url.clone()));
+    let tutor = today
+        .thread(index)
+        .map(|link| launch::Target::Thread(link.to_owned()));
+    let book = subject
+        .file
+        .clone()
+        .map(|file| launch::Target::Book { file, page });
+    let video = subject
+        .video
+        .as_ref()
+        .map(|video| launch::Target::Web(video.url.clone()));
     let wanted = match what {
         // The tutor comes last, so it is the window in front.
         None => vec![book, tutor],
@@ -288,7 +358,10 @@ fn finish_open(name: &str, open: Vec<launch::Target>) -> Result<Output> {
         return refuse(format!("{name} has nothing like that to open yet."));
     }
     let links: Vec<String> = open.iter().map(launch::Target::link).collect();
-    let mut output = Output::new(format!("Opening {}\n", links.join("\n        ")), json!({ "ok": true, "open": links }));
+    let mut output = Output::new(
+        format!("Opening {}\n", links.join("\n        ")),
+        json!({ "ok": true, "open": links }),
+    );
     output.open = open;
     Ok(output)
 }
@@ -313,7 +386,11 @@ fn courses(store: &Store) -> Result<Output> {
     for course in &courses {
         if course["phase"] != phase {
             phase = course["phase"].clone();
-            _ = writeln!(text, "{}Phase {phase}", if text.is_empty() { "" } else { "\n" });
+            _ = writeln!(
+                text,
+                "{}Phase {phase}",
+                if text.is_empty() { "" } else { "\n" }
+            );
         }
         let mark = match (course["subject"].as_str(), course["status"].as_str()) {
             (_, Some("done")) => ", done",
@@ -328,11 +405,15 @@ fn courses(store: &Store) -> Result<Output> {
 }
 
 fn course(store: &Store, id: &str) -> Result<Output> {
-    let Some((title, note)) = store.one("SELECT title, note FROM course WHERE id = ?1", [id], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-    })?
+    let Some((title, note)) = store.one(
+        "SELECT title, note FROM course WHERE id = ?1",
+        [id],
+        |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+    )?
     else {
-        return refuse(format!("There is no course {id}. `maths courses` lists them."));
+        return refuse(format!(
+            "There is no course {id}. `maths courses` lists them."
+        ));
     };
     let mut books = store.all(
         "SELECT id, kind, author, title, edition, level, role, why, url, file, chosen, plan
@@ -360,7 +441,11 @@ fn course(store: &Store, id: &str) -> Result<Output> {
         },
     )?;
     for (book, cite) in cites {
-        if let Some(cited) = books.iter_mut().find(|found| found["id"] == book).and_then(|book| book["cited_by"].as_array_mut()) {
+        if let Some(cited) = books
+            .iter_mut()
+            .find(|found| found["id"] == book)
+            .and_then(|book| book["cited_by"].as_array_mut())
+        {
             cited.push(cite);
         }
     }
@@ -373,12 +458,23 @@ fn course(store: &Store, id: &str) -> Result<Output> {
             book["id"],
             word("author"),
             word("title"),
-            if book["plan"] == true { " · your plan" } else { "" },
-            if word("level").is_empty() { String::new() } else { format!(" · {}", word("level")) },
+            if book["plan"] == true {
+                " · your plan"
+            } else {
+                ""
+            },
+            if word("level").is_empty() {
+                String::new()
+            } else {
+                format!(" · {}", word("level"))
+            },
             book["cited_by"].as_array().map_or(0, Vec::len),
         );
     }
-    Ok(Output::new(text, json!({ "id": id, "title": title, "note": note, "books": books })))
+    Ok(Output::new(
+        text,
+        json!({ "id": id, "title": title, "note": note, "books": books }),
+    ))
 }
 
 // ---- Changing ----------------------------------------------------------------
@@ -421,12 +517,25 @@ fn write(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
             match what.as_str() {
                 "done" => {
                     finish_section(store, id)?;
-                    let bare = store.one("SELECT 1 FROM exercise WHERE section = ?1", [id], |_| Ok(()))?.is_none();
-                    let warning = if bare { " No exercises are set for it." } else { "" };
+                    let bare = store
+                        .one(
+                            "SELECT 1 FROM exercise WHERE section = ?1",
+                            [id],
+                            |_| Ok(()),
+                        )?
+                        .is_none();
+                    let warning = if bare {
+                        " No exercises are set for it."
+                    } else {
+                        ""
+                    };
                     Ok(Output::said(format!("{subject} {label} is done.{warning}")))
                 }
                 "todo" => {
-                    store.run("UPDATE section SET status = 'todo', done_on = NULL WHERE id = ?1", [id])?;
+                    store.run(
+                        "UPDATE section SET status = 'todo', done_on = NULL WHERE id = ?1",
+                        [id],
+                    )?;
                     Ok(Output::said(format!("{subject} {label} is open again.")))
                 }
                 _ => refuse("Say done or todo."),
@@ -435,7 +544,10 @@ fn write(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
         "exercise" => exercise(store, args),
         "skill" => {
             let (what, subject) = (args.need("set")?, args.need("which subject")?);
-            let (name, level) = (args.need("which skill")?, number(&args.need("a level from 0 to 5")?)?);
+            let (name, level) = (
+                args.need("which skill")?,
+                number(&args.need("a level from 0 to 5")?)?,
+            );
             args.finish()?;
             if what != "set" || !(0..=5).contains(&level) {
                 return refuse("Use: maths skill set <subject> <skill> <0-5>");
@@ -464,10 +576,18 @@ fn write(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
             args.finish()?;
             let day = done.then(|| store.today.to_string());
             let state = if done { "done" } else { "todo" };
-            if store.run("UPDATE video SET status = ?2, done_on = ?3 WHERE id = ?1", params![id, state, day])? == 0 {
+            if store.run(
+                "UPDATE video SET status = ?2, done_on = ?3 WHERE id = ?1",
+                params![id, state, day],
+            )? == 0
+            {
                 return refuse(format!("There is no video {id}."));
             }
-            Ok(Output::said(if done { "Watched." } else { "Back on the list." }))
+            Ok(Output::said(if done {
+                "Watched."
+            } else {
+                "Back on the list."
+            }))
         }
         "order" => {
             let subjects = plan::subjects(store)?;
@@ -475,21 +595,33 @@ fn write(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
             for word in args.rest() {
                 let (id, kind) = word.split_once(':').unwrap_or((&word, "study"));
                 named(&subjects, id)?;
-                order.push(Turn { subject: id.into(), kind: kind.into() });
+                order.push(Turn {
+                    subject: id.into(),
+                    kind: kind.into(),
+                });
             }
             args.finish()?;
             plan::agree(store, &order)?;
-            Ok(Output::said(format!("Agreed. {} turns in a round, starting now.", order.len())))
+            Ok(Output::said(format!(
+                "Agreed. {} turns in a round, starting now.",
+                order.len()
+            )))
         }
         "pace" => {
             let days = args.rest();
             args.finish()?;
-            let valid = days.len() == 7 && days.iter().all(|day| day.len() == 1 && day.as_bytes()[0].is_ascii_digit());
+            let valid = days.len() == 7
+                && days
+                    .iter()
+                    .all(|day| day.len() == 1 && day.as_bytes()[0].is_ascii_digit());
             if !valid {
                 return refuse("Give seven numbers from Monday to Sunday, such as 3 3 3 3 0 0 0.");
             }
             store.set("pace", Some(&days.concat()))?;
-            Ok(Output::said(format!("{} blocks a week.", days.iter().map(|day| number(day).unwrap_or(0)).sum::<i64>())))
+            Ok(Output::said(format!(
+                "{} blocks a week.",
+                days.iter().map(|day| number(day).unwrap_or(0)).sum::<i64>()
+            )))
         }
         "ease" => {
             let from = args.need("the day it starts, or off")?;
@@ -504,7 +636,10 @@ fn write(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
             // Weeks are counted from their Monday.
             let monday = Day(day.0 - i64::try_from(day.weekday()).unwrap_or(0));
             store.set("ease", Some(&monday.to_string()))?;
-            Ok(Output::said(format!("Easing in from {}: one block a day, then one more each week.", monday.long())))
+            Ok(Output::said(format!(
+                "Easing in from {}: one block a day, then one more each week.",
+                monday.long()
+            )))
         }
         "setting" => {
             let (key, value) = (args.need("which setting")?, args.need("a value")?);
@@ -515,7 +650,10 @@ fn write(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
                 (_, value) => Some(value.to_owned()),
             };
             store.set(setting_key(&key)?, value.as_deref())?;
-            Ok(Output::said(format!("{key}: {}", value.as_deref().unwrap_or("off"))))
+            Ok(Output::said(format!(
+                "{key}: {}",
+                value.as_deref().unwrap_or("off")
+            )))
         }
         "add" => {
             let kind = args.need("what to add")?;
@@ -530,11 +668,17 @@ fn write(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
             edit::set(store, &kind, &key, &fields).map(Output::said)
         }
         "remove" => {
-            let (kind, key, again) = (args.need("what to remove")?, args.need("which one")?, args.flag("again"));
+            let (kind, key, again) = (
+                args.need("what to remove")?,
+                args.need("which one")?,
+                args.flag("again"),
+            );
             args.finish()?;
             edit::remove(store, &kind, &key, again).map(Output::said)
         }
-        _ => refuse(format!("There is no command \"{verb}\". `maths help` lists them.")),
+        _ => refuse(format!(
+            "There is no command \"{verb}\". `maths help` lists them."
+        )),
     }
 }
 
@@ -553,7 +697,9 @@ fn start(store: &Store, id: Option<&str>, quiet: bool) -> Result<Output> {
             (index, today.subjects[index].step(today.date, 0))
         }
         (None, Some(next)) => (next.subject, next.step.clone()),
-        (None, None) => return refuse("The order is empty. Agree one with `maths order <subject> ...`."),
+        (None, None) => {
+            return refuse("The order is empty. Agree one with `maths order <subject> ...`.");
+        }
     };
     let subject = &today.subjects[index];
     plan::start_clock(store, subject, &step)?;
@@ -561,9 +707,16 @@ fn start(store: &Store, id: Option<&str>, quiet: bool) -> Result<Output> {
     if !quiet {
         // The tutor comes last, so it is the window in front.
         if let (Some(file), Step::Section(section)) = (&subject.file, &step) {
-            output.open.push(launch::Target::Book { file: file.clone(), page: subject.sections[*section].page });
+            output.open.push(launch::Target::Book {
+                file: file.clone(),
+                page: subject.sections[*section].page,
+            });
         }
-        output.open.extend(today.thread(index).map(|link| launch::Target::Thread(link.to_owned())));
+        output.open.extend(
+            today
+                .thread(index)
+                .map(|link| launch::Target::Thread(link.to_owned())),
+        );
     }
     output.json["open"] = output.open.iter().map(launch::Target::link).collect();
     Ok(output)
@@ -575,7 +728,11 @@ fn stop(store: &Store, mut args: Args) -> Result<Output> {
         (true, true) => return refuse("Say --passed or --failed, not both."),
         (passed, failed) => (passed || failed).then_some(passed),
     };
-    let (score, minutes, note) = (args.option("score"), args.number("minutes")?, args.option("note"));
+    let (score, minutes, note) = (
+        args.option("score"),
+        args.number("minutes")?,
+        args.option("note"),
+    );
     args.finish()?;
     let subjects = plan::subjects(store)?;
     let Some(clock) = plan::clock(store, &subjects)? else {
@@ -586,23 +743,33 @@ fn stop(store: &Store, mut args: Args) -> Result<Output> {
     let subject = &subjects[named(&subjects, &clock.subject)?];
     let section = match (&clock.step, result) {
         (Step::Section(index), None) => Some(subject.sections[*index].id),
-        (Step::Section(_), Some(_)) => return refuse("This was a section, not a check. Use --finish when it is done."),
-        (Step::Check(_) | Step::Final, None) if finish => return refuse("Say whether the check was --passed or --failed."),
+        (Step::Section(_), Some(_)) => {
+            return refuse("This was a section, not a check. Use --finish when it is done.");
+        }
+        (Step::Check(_) | Step::Final, None) if finish => {
+            return refuse("Say whether the check was --passed or --failed.");
+        }
         _ => None,
     };
     store.set("clock", None)?;
-    record(store, &Entry {
-        subject: Some(&clock.subject),
-        section,
-        day: store.today,
-        minutes,
-        kind: None,
-        note: note.as_deref().unwrap_or_default(),
-        finish,
-    })?;
+    record(
+        store,
+        &Entry {
+            subject: Some(&clock.subject),
+            section,
+            day: store.today,
+            minutes,
+            kind: None,
+            note: note.as_deref().unwrap_or_default(),
+            finish,
+        },
+    )?;
     let mut text = format!("Recorded {} of {}.", duration(minutes), subject.name);
     if let Some(passed) = result {
-        text = format!("{text} {}", take_check(store, subject, &clock.step, passed, score.as_deref())?);
+        text = format!(
+            "{text} {}",
+            take_check(store, subject, &clock.step, passed, score.as_deref())?
+        );
     }
     Ok(Output::said(text))
 }
@@ -627,7 +794,9 @@ fn record(store: &Store, entry: &Entry) -> Result<()> {
         Some(subject) if entry.kind != Some("review") => plan::take(store, subject)?,
         _ => None,
     };
-    let kind = entry.kind.unwrap_or_else(|| turn.as_ref().map_or("study", |turn| turn.kind.as_str()));
+    let kind = entry
+        .kind
+        .unwrap_or_else(|| turn.as_ref().map_or("study", |turn| turn.kind.as_str()));
     // Undo reopens a section only if this session is what closed it.
     let finished = match entry.section {
         Some(section) if entry.finish => finish_section(store, section)?,
@@ -657,9 +826,15 @@ fn log(store: &Store, mut args: Args) -> Result<Output> {
     let id = args.need("which subject, or review")?;
     let minutes = number(&args.need("how many minutes")?)?;
     let (finish, again) = (args.flag("finish"), args.flag("again"));
-    let (kind, note, day) = (args.option("kind"), args.option("note").unwrap_or_default(), args.option("day"));
+    let (kind, note, day) = (
+        args.option("kind"),
+        args.option("note").unwrap_or_default(),
+        args.option("day"),
+    );
     if args.option("block").is_some() {
-        return refuse("There are no numbered blocks any more. Leave --block out; the order looks after itself.");
+        return refuse(
+            "There are no numbered blocks any more. Leave --block out; the order looks after itself.",
+        );
     }
     args.finish()?;
     let day = match day {
@@ -671,8 +846,22 @@ fn log(store: &Store, mut args: Args) -> Result<Output> {
         None => store.today,
     };
     if id == "review" {
-        record(store, &Entry { subject: None, section: None, day, minutes, kind: Some("review"), note: &note, finish: false })?;
-        return Ok(Output::said(format!("Recorded {} of review.", duration(minutes))));
+        record(
+            store,
+            &Entry {
+                subject: None,
+                section: None,
+                day,
+                minutes,
+                kind: Some("review"),
+                note: &note,
+                finish: false,
+            },
+        )?;
+        return Ok(Output::said(format!(
+            "Recorded {} of review.",
+            duration(minutes)
+        )));
     }
     let subjects = plan::subjects(store)?;
     let subject = &subjects[named(&subjects, &id)?];
@@ -694,11 +883,30 @@ fn log(store: &Store, mut args: Args) -> Result<Output> {
     }
     let section = match subject.step(store.today, 0) {
         Step::Section(index) => Some(subject.sections[index].id),
-        Step::Check(_) | Step::Final if finish => return refuse(format!("A check is next. Use `maths check {id} passed|failed`.")),
+        Step::Check(_) | Step::Final if finish => {
+            return refuse(format!(
+                "A check is next. Use `maths check {id} passed|failed`."
+            ));
+        }
         Step::Check(_) | Step::Final => None,
     };
-    record(store, &Entry { subject: Some(&id), section, day, minutes, kind: kind.as_deref(), note: &note, finish })?;
-    Ok(Output::said(format!("Recorded {} of {}.", duration(minutes), subject.name)))
+    record(
+        store,
+        &Entry {
+            subject: Some(&id),
+            section,
+            day,
+            minutes,
+            kind: kind.as_deref(),
+            note: &note,
+            finish,
+        },
+    )?;
+    Ok(Output::said(format!(
+        "Recorded {} of {}.",
+        duration(minutes),
+        subject.name
+    )))
 }
 
 fn undo(store: &Store) -> Result<Output> {
@@ -712,14 +920,20 @@ fn undo(store: &Store) -> Result<Output> {
         return refuse("Nothing is recorded yet.");
     };
     if let (Some(section), true) = (section, finished) {
-        store.run("UPDATE section SET status = 'todo', done_on = NULL WHERE id = ?1", [section])?;
+        store.run(
+            "UPDATE section SET status = 'todo', done_on = NULL WHERE id = ?1",
+            [section],
+        )?;
     }
     store.run("DELETE FROM session WHERE id = ?1", [id])?;
     let name = subject.clone().unwrap_or_else(|| "review".into());
     if let (Some(subject), Some(kind)) = (subject, took) {
         plan::give_back(store, Turn { subject, kind })?;
     }
-    Ok(Output::said(format!("Took back {} of {name}.", duration(minutes))))
+    Ok(Output::said(format!(
+        "Took back {} of {name}.",
+        duration(minutes)
+    )))
 }
 
 fn exercise(store: &Store, mut args: Args) -> Result<Output> {
@@ -738,7 +952,9 @@ fn exercise(store: &Store, mut args: Args) -> Result<Output> {
         let changed = match (what.as_str(), &result) {
             ("add", _) => {
                 let Some(difficulty) = &difficulty else {
-                    return refuse("Say how hard they are with --difficulty routine, medium or hard.");
+                    return refuse(
+                        "Say how hard they are with --difficulty routine, medium or hard.",
+                    );
                 };
                 // Setting one again keeps the mark it already has.
                 store.run(
@@ -749,16 +965,19 @@ fn exercise(store: &Store, mut args: Args) -> Result<Output> {
             }
             ("mark", Some(result)) => {
                 if !["unaided", "hint", "unsolved", "assigned"].contains(&result.as_str()) {
-                    return refuse(format!("Mark it unaided, hint, unsolved or assigned, not {result}."));
+                    return refuse(format!(
+                        "Mark it unaided, hint, unsolved or assigned, not {result}."
+                    ));
                 }
                 store.run(
                     "UPDATE exercise SET result = ?3, changed_on = ?4 WHERE section = ?1 AND label = ?2",
                     params![section, exercise, result, day],
                 )?
             }
-            ("remove", _) => {
-                store.run("DELETE FROM exercise WHERE section = ?1 AND label = ?2", params![section, exercise])?
-            }
+            ("remove", _) => store.run(
+                "DELETE FROM exercise WHERE section = ?1 AND label = ?2",
+                params![section, exercise],
+            )?,
             _ => return refuse("Say add, mark or remove."),
         };
         if changed == 0 {
@@ -766,9 +985,17 @@ fn exercise(store: &Store, mut args: Args) -> Result<Output> {
         }
     }
     let subjects = plan::subjects(store)?;
-    let now = subjects.iter().flat_map(|subject| &subject.sections).find(|found| found.id == section);
-    let (standing, secure) = now.map_or((String::new(), false), |now| (now.exercises(), now.secure()));
-    let mut output = Output::said(format!("{subject} {label}: {standing}{}", if secure { ", secure." } else { "." }));
+    let now = subjects
+        .iter()
+        .flat_map(|subject| &subject.sections)
+        .find(|found| found.id == section);
+    let (standing, secure) = now.map_or((String::new(), false), |now| {
+        (now.exercises(), now.secure())
+    });
+    let mut output = Output::said(format!(
+        "{subject} {label}: {standing}{}",
+        if secure { ", secure." } else { "." }
+    ));
     output.json["secure"] = secure.into();
     Ok(output)
 }
@@ -779,14 +1006,27 @@ fn check(store: &Store, which: &str, passed: bool, score: Option<&str>) -> Resul
         if set_result(store, id, passed, score)? == 0 {
             return refuse(format!("There is no check {id}."));
         }
-        return Ok(Output::said(if passed { "Passed." } else { "Recorded. It stays open." }));
+        return Ok(Output::said(if passed {
+            "Passed."
+        } else {
+            "Recorded. It stays open."
+        }));
     }
     let subjects = plan::subjects(store)?;
     let subject = &subjects[named(&subjects, which)?];
-    let waiting = subject.chapters().into_iter().map(|(chapter, _)| chapter).find(|chapter| subject.check_opens(chapter).is_some());
+    let waiting = subject
+        .chapters()
+        .into_iter()
+        .map(|(chapter, _)| chapter)
+        .find(|chapter| subject.check_opens(chapter).is_some());
     let step = match (waiting, subject.step(store.today, 0)) {
         (Some(chapter), _) => Step::Check(chapter.to_owned()),
-        (None, Step::Section(_)) => return refuse(format!("{} has no chapter waiting for its check.", subject.name)),
+        (None, Step::Section(_)) => {
+            return refuse(format!(
+                "{} has no chapter waiting for its check.",
+                subject.name
+            ));
+        }
         (None, step) => step,
     };
     take_check(store, subject, &step, passed, score).map(Output::said)
@@ -795,16 +1035,33 @@ fn check(store: &Store, which: &str, passed: bool, score: Option<&str>) -> Resul
 fn set_result(store: &Store, id: i64, passed: bool, score: Option<&str>) -> Result<usize> {
     store.run(
         "UPDATE exam SET status = ?2, score = ?3, taken_on = ?4 WHERE id = ?1",
-        params![id, if passed { "passed" } else { "failed" }, score, store.today.to_string()],
+        params![
+            id,
+            if passed { "passed" } else { "failed" },
+            score,
+            store.today.to_string()
+        ],
     )
 }
 
-fn take_check(store: &Store, subject: &Subject, step: &Step, passed: bool, score: Option<&str>) -> Result<String> {
+fn take_check(
+    store: &Store,
+    subject: &Subject,
+    step: &Step,
+    passed: bool,
+    score: Option<&str>,
+) -> Result<String> {
     let (kind, chapter, title) = match step {
-        Step::Check(chapter) => ("chapter", Some(chapter.as_str()), format!("Check: {chapter}")),
+        Step::Check(chapter) => (
+            "chapter",
+            Some(chapter.as_str()),
+            format!("Check: {chapter}"),
+        ),
         _ => ("final", None, "Final assessment".into()),
     };
-    let known = subject.exams.iter().find(|exam| exam.kind == kind && exam.chapter.as_deref() == chapter && exam.status != "passed");
+    let known = subject.exams.iter().find(|exam| {
+        exam.kind == kind && exam.chapter.as_deref() == chapter && exam.status != "passed"
+    });
     let id = match known {
         Some(exam) => exam.id,
         None => {
@@ -817,11 +1074,21 @@ fn take_check(store: &Store, subject: &Subject, step: &Step, passed: bool, score
     };
     set_result(store, id, passed, score)?;
     if kind == "final" && passed {
-        store.run("UPDATE subject SET status = 'done' WHERE id = ?1", [&subject.id])?;
-        store.run("UPDATE course SET status = 'done' WHERE subject = ?1", [&subject.id])?;
+        store.run(
+            "UPDATE subject SET status = 'done' WHERE id = ?1",
+            [&subject.id],
+        )?;
+        store.run(
+            "UPDATE course SET status = 'done' WHERE subject = ?1",
+            [&subject.id],
+        )?;
         return Ok(format!("{} is finished.", subject.name));
     }
-    Ok(if passed { "Passed.".into() } else { "It comes back in a few days.".into() })
+    Ok(if passed {
+        "Passed.".into()
+    } else {
+        "It comes back in a few days.".into()
+    })
 }
 
 // ---- The file itself ---------------------------------------------------------
@@ -831,7 +1098,9 @@ fn bring_in(home: &Path, mut args: Args) -> Result<Output> {
     let replace = args.flag("replace");
     args.finish()?;
     if store::file(home).exists() && !replace {
-        return refuse("There is study data here already. Add --replace to put the old data in its place; a copy is kept.");
+        return refuse(
+            "There is study data here already. Add --replace to put the old data in its place; a copy is kept.",
+        );
     }
     let fresh = Store::in_memory(home)?;
     let report = import::import(&fresh, Path::new(&old))?;
@@ -849,8 +1118,15 @@ fn bring_in(home: &Path, mut args: Args) -> Result<Output> {
     if let Some(kept) = &kept {
         _ = writeln!(text, "The data that was here is kept at {}", kept.display());
     }
-    let rows: serde_json::Map<String, Value> = report.rows.iter().map(|(name, count)| ((*name).into(), (*count).into())).collect();
-    Ok(Output::new(text, json!({ "ok": true, "rows": rows, "kept": kept })))
+    let rows: serde_json::Map<String, Value> = report
+        .rows
+        .iter()
+        .map(|(name, count)| ((*name).into(), (*count).into()))
+        .collect();
+    Ok(Output::new(
+        text,
+        json!({ "ok": true, "rows": rows, "kept": kept }),
+    ))
 }
 
 fn restore(home: &Path, mut args: Args) -> Result<Output> {
@@ -863,11 +1139,17 @@ fn restore(home: &Path, mut args: Args) -> Result<Output> {
         let text = if copies.is_empty() {
             "No copies yet. One is kept each day before the first change.\n".into()
         } else {
-            format!("Copies, each from before that day's first change:\n  {}\n", copies.join("\n  "))
+            format!(
+                "Copies, each from before that day's first change:\n  {}\n",
+                copies.join("\n  ")
+            )
         };
         return Ok(Output::new(text, json!({ "copies": copies })));
     };
     args.finish()?;
     let kept = store::restore(home, &day)?;
-    Ok(Output::said(format!("Put back the copy from {day}. What it replaced is at {}", kept.display())))
+    Ok(Output::said(format!(
+        "Put back the copy from {day}. What it replaced is at {}",
+        kept.display()
+    )))
 }

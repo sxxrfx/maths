@@ -51,9 +51,14 @@ fn a_session_left_running_overnight_is_not_a_night_of_study() {
     let folder = Folder::new();
     folder.ok(&["start", "--quiet"]);
     let mut store = folder.store();
-    store.change(|store| store.set("clock", Some("1000 geo s21"))).unwrap();
+    store
+        .change(|store| store.set("clock", Some("1000 geo s21")))
+        .unwrap();
     folder.ok(&["stop"]);
-    assert_eq!(folder.ok(&["subject", "geo"])["log"][0]["minutes"], maths::plan::LONGEST);
+    assert_eq!(
+        folder.ok(&["subject", "geo"])["log"][0]["minutes"],
+        maths::plan::LONGEST
+    );
 }
 
 #[test]
@@ -93,7 +98,14 @@ fn a_chapter_check_opens_three_days_after_its_last_section() {
     folder.ok(&["unit", "done", "num", "1.2"]);
     let next = |days: i64| {
         let today = Today::load(&folder.later(days)).unwrap();
-        today.then.iter().chain(&today.next).find(|lead| today.subjects[lead.subject].id == "num").unwrap().title.clone()
+        today
+            .then
+            .iter()
+            .chain(&today.next)
+            .find(|lead| today.subjects[lead.subject].id == "num")
+            .unwrap()
+            .title
+            .clone()
     };
     assert_eq!(next(2), "Halves, ½");
     assert_eq!(next(3), "Check: 1 Whole numbers");
@@ -121,20 +133,49 @@ fn easing_in_adds_a_block_a_week() {
     let folder = Folder::new();
     folder.ok(&["pace", "3", "3", "3", "3", "3", "3", "3"]);
     folder.ok(&["ease", "2026-12-23"]);
-    let target = |day: &str| maths::plan::target(&folder.store(), maths::day::Day::parse(day).unwrap()).unwrap();
-    assert_eq!([target("2026-12-21"), target("2026-12-28"), target("2027-01-04"), target("2027-02-01")], [1, 2, 3, 3]);
+    let target = |day: &str| {
+        maths::plan::target(&folder.store(), maths::day::Day::parse(day).unwrap()).unwrap()
+    };
+    assert_eq!(
+        [
+            target("2026-12-21"),
+            target("2026-12-28"),
+            target("2027-01-04"),
+            target("2027-02-01")
+        ],
+        [1, 2, 3, 3]
+    );
 }
 
 #[test]
 fn exercises_decide_when_a_section_is_secure() {
     let folder = Folder::new();
-    folder.ok(&["exercise", "add", "geo", "A", "1", "2", "3", "--difficulty", "routine"]);
+    folder.ok(&[
+        "exercise",
+        "add",
+        "geo",
+        "A",
+        "1",
+        "2",
+        "3",
+        "--difficulty",
+        "routine",
+    ]);
     folder.ok(&["exercise", "mark", "geo", "A", "1", "2", "unaided"]);
-    assert_eq!(folder.ok(&["subject", "geo"])["sections"][0]["secure"], false);
-    assert_eq!(folder.ok(&["exercise", "mark", "geo", "A", "3", "unaided"])["secure"], true);
+    assert_eq!(
+        folder.ok(&["subject", "geo"])["sections"][0]["secure"],
+        false
+    );
+    assert_eq!(
+        folder.ok(&["exercise", "mark", "geo", "A", "3", "unaided"])["secure"],
+        true
+    );
     // Setting them again keeps the marks.
     folder.ok(&["exercise", "add", "geo", "A", "1", "--difficulty", "hard"]);
-    assert_eq!(folder.ok(&["subject", "geo"])["sections"][0]["exercises"][0]["result"], "unaided");
+    assert_eq!(
+        folder.ok(&["subject", "geo"])["sections"][0]["exercises"][0]["result"],
+        "unaided"
+    );
     folder.no(&["exercise", "mark", "geo", "A", "9", "unaided"]);
     folder.no(&["exercise", "mark", "geo", "A", "1", "great"]);
 }
@@ -142,14 +183,24 @@ fn exercises_decide_when_a_section_is_secure() {
 #[test]
 fn anything_can_be_added_changed_and_removed() {
     let folder = Folder::new();
-    folder.ok(&["add", "section", "subject=geo", "label=C", "title=Planes", "page=7"]);
+    folder.ok(&[
+        "add",
+        "section",
+        "subject=geo",
+        "label=C",
+        "title=Planes",
+        "page=7",
+    ]);
     folder.ok(&["set", "section", "geo/C", "title=Planes and lines", "page="]);
     let page = folder.ok(&["subject", "geo"]);
     assert_eq!(page["sections"][2]["title"], "Planes and lines");
     assert!(page["sections"][2]["page"].is_null());
     folder.ok(&["remove", "section", "geo/C"]);
     folder.ok(&["set", "subject", "geo", "thread=t3-thread://v2/env/a:b"]);
-    assert_eq!(folder.ok(&["subject", "geo"])["thread"], "t3code://threads/env/a%3Ab");
+    assert_eq!(
+        folder.ok(&["subject", "geo"])["thread"],
+        "t3code://threads/env/a%3Ab"
+    );
     assert!(folder.no(&["remove", "subject", "num"]).contains("--again"));
     for wrong in [
         &["set", "section", "geo/A", "colour=red"][..],

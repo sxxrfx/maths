@@ -6,11 +6,16 @@ use maths::{
     store::{Result, Store, refuse},
     today::Today,
 };
-use objc2::{class, msg_send, rc::Retained, runtime::{AnyObject, Bool, ProtocolObject}};
+use objc2::{
+    class, msg_send,
+    rc::Retained,
+    runtime::{AnyObject, Bool, ProtocolObject},
+};
 use objc2_foundation::{NSBundle, NSDateComponents, NSError, NSString};
 use objc2_user_notifications::{
-    UNAuthorizationOptions, UNCalendarNotificationTrigger, UNMutableNotificationContent, UNNotificationRequest,
-    UNNotificationSound, UNUserNotificationCenter, UNUserNotificationCenterDelegate,
+    UNAuthorizationOptions, UNCalendarNotificationTrigger, UNMutableNotificationContent,
+    UNNotificationRequest, UNNotificationSound, UNUserNotificationCenter,
+    UNUserNotificationCenterDelegate,
 };
 
 #[link(name = "ServiceManagement", kind = "framework")]
@@ -37,12 +42,21 @@ pub struct Reminder {
 
 impl Reminder {
     pub fn plan(store: &Store) -> Result<Option<Self>> {
-        let Some(time) = store.setting("remind")? else { return Ok(None) };
-        let clock = time.split_once(':').and_then(|(hour, minute)| Some((hour.parse().ok()?, minute.parse().ok()?)));
+        let Some(time) = store.setting("remind")? else {
+            return Ok(None);
+        };
+        let clock = time
+            .split_once(':')
+            .and_then(|(hour, minute)| Some((hour.parse().ok()?, minute.parse().ok()?)));
         let today = Today::load(store)?;
-        let (Some((hour, minute)), Some(lead)) = (clock, &today.next) else { return Ok(None) };
+        let (Some((hour, minute)), Some(lead)) = (clock, &today.next) else {
+            return Ok(None);
+        };
         let study = plan::pace(store)?;
-        let weekdays = (0..7).filter(|&day| study[day] > 0).map(|day| (day as isize + 1) % 7 + 1).collect();
+        let weekdays = (0..7)
+            .filter(|&day| study[day] > 0)
+            .map(|day| (day as isize + 1) % 7 + 1)
+            .collect();
         Ok(Some(Self {
             hour,
             minute,
@@ -83,9 +97,14 @@ pub fn remind(reminder: Option<&Reminder>) {
         when.setWeekday(weekday);
         when.setHour(reminder.hour);
         when.setMinute(reminder.minute);
-        let trigger = UNCalendarNotificationTrigger::triggerWithDateMatchingComponents_repeats(&when, true);
+        let trigger =
+            UNCalendarNotificationTrigger::triggerWithDateMatchingComponents_repeats(&when, true);
         let name = NSString::from_str(&format!("study-{weekday}"));
-        let request = UNNotificationRequest::requestWithIdentifier_content_trigger(&name, &content, Some(&trigger));
+        let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
+            &name,
+            &content,
+            Some(&trigger),
+        );
         center.addNotificationRequest_withCompletionHandler(&request, None);
     }
 }
@@ -113,7 +132,11 @@ pub fn toggle_login() -> Result<()> {
     };
     // SAFETY: both take a place for an error and return whether they worked.
     let done: std::result::Result<(), Retained<NSError>> = unsafe {
-        if on { msg_send![&*service, unregisterAndReturnError: _] } else { msg_send![&*service, registerAndReturnError: _] }
+        if on {
+            msg_send![&*service, unregisterAndReturnError: _]
+        } else {
+            msg_send![&*service, registerAndReturnError: _]
+        }
     };
     done.or_else(|error| refuse(error.localizedDescription().to_string()))
 }
@@ -124,10 +147,12 @@ pub fn opened_at_login() -> bool {
     const LOGIN: u32 = u32::from_be_bytes(*b"lgit");
     // SAFETY: plain getters, each of which may return nothing.
     unsafe {
-        let manager: Retained<AnyObject> = msg_send![class!(NSAppleEventManager), sharedAppleEventManager];
+        let manager: Retained<AnyObject> =
+            msg_send![class!(NSAppleEventManager), sharedAppleEventManager];
         let event: Option<Retained<AnyObject>> = msg_send![&*manager, currentAppleEvent];
         let Some(event) = event else { return false };
-        let reason: Option<Retained<AnyObject>> = msg_send![&*event, paramDescriptorForKeyword: PROPERTY];
+        let reason: Option<Retained<AnyObject>> =
+            msg_send![&*event, paramDescriptorForKeyword: PROPERTY];
         let Some(reason) = reason else { return false };
         let code: u32 = msg_send![&*reason, enumCodeValue];
         code == LOGIN

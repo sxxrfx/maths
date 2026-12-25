@@ -109,7 +109,10 @@ impl Subject {
     pub fn chapters(&self) -> Vec<(&str, Vec<&Section>)> {
         let mut chapters: Vec<(&str, Vec<&Section>)> = Vec::new();
         for section in &self.sections {
-            match chapters.iter_mut().find(|(title, _)| *title == section.chapter) {
+            match chapters
+                .iter_mut()
+                .find(|(title, _)| *title == section.chapter)
+            {
                 Some((_, sections)) => sections.push(section),
                 None => chapters.push((&section.chapter, vec![section])),
             }
@@ -119,12 +122,24 @@ impl Subject {
 
     /// The day a finished chapter's check opens; `None` while a section is open or it was passed.
     pub fn check_opens(&self, chapter: &str) -> Option<Day> {
-        let sections: Vec<_> = self.sections.iter().filter(|section| section.chapter == chapter).collect();
-        if chapter.is_empty() || sections.is_empty() || sections.iter().any(|section| !section.done) {
+        let sections: Vec<_> = self
+            .sections
+            .iter()
+            .filter(|section| section.chapter == chapter)
+            .collect();
+        if chapter.is_empty() || sections.is_empty() || sections.iter().any(|section| !section.done)
+        {
             return None;
         }
-        let taken = self.exams.iter().filter(|exam| exam.kind == "chapter" && exam.chapter.as_deref() == Some(chapter));
-        let mut last = sections.iter().filter_map(|section| section.done_on).max().unwrap_or(Day(0));
+        let taken = self
+            .exams
+            .iter()
+            .filter(|exam| exam.kind == "chapter" && exam.chapter.as_deref() == Some(chapter));
+        let mut last = sections
+            .iter()
+            .filter_map(|section| section.done_on)
+            .max()
+            .unwrap_or(Day(0));
         for exam in taken {
             if exam.status == "passed" {
                 return None;
@@ -138,16 +153,27 @@ impl Subject {
     pub fn step(&self, today: Day, ahead: usize) -> Step {
         let mut steps = Vec::new();
         for (chapter, _) in self.chapters() {
-            if self.check_opens(chapter).is_some_and(|opens| opens <= today) {
+            if self
+                .check_opens(chapter)
+                .is_some_and(|opens| opens <= today)
+            {
                 steps.push(Step::Check(chapter.to_owned()));
             }
         }
-        steps.extend((0..self.sections.len()).filter(|&index| !self.sections[index].done).map(Step::Section));
+        steps.extend(
+            (0..self.sections.len())
+                .filter(|&index| !self.sections[index].done)
+                .map(Step::Section),
+        );
         if let Some(step) = steps.into_iter().nth(ahead) {
             return step;
         }
         // Nothing left to read: a check still waiting for its day is better taken early than skipped.
-        match self.chapters().iter().find(|(chapter, _)| self.check_opens(chapter).is_some()) {
+        match self
+            .chapters()
+            .iter()
+            .find(|(chapter, _)| self.check_opens(chapter).is_some())
+        {
             Some((chapter, _)) => Step::Check((*chapter).to_owned()),
             None => Step::Final,
         }
@@ -189,7 +215,11 @@ pub fn subjects(store: &Store) -> Result<Vec<Subject>> {
         },
     )?;
     let day = |text: Option<String>| text.as_deref().and_then(Day::parse);
-    let index: HashMap<String, usize> = subjects.iter().enumerate().map(|(at, s)| (s.id.clone(), at)).collect();
+    let index: HashMap<String, usize> = subjects
+        .iter()
+        .enumerate()
+        .map(|(at, s)| (s.id.clone(), at))
+        .collect();
 
     let sections = store.all(
         "SELECT s.subject, s.id, s.label, s.title, s.chapter, s.page, s.status = 'done', s.done_on,
@@ -226,14 +256,25 @@ pub fn subjects(store: &Store) -> Result<Vec<Subject>> {
     let videos = store.all(
         "SELECT subject, id, title, url FROM video WHERE status = 'todo' ORDER BY position, id",
         [],
-        |row| Ok((row.get::<_, String>(0)?, Video { id: row.get(1)?, title: row.get(2)?, url: row.get(3)? })),
+        |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                Video {
+                    id: row.get(1)?,
+                    title: row.get(2)?,
+                    url: row.get(3)?,
+                },
+            ))
+        },
     )?;
     for (subject, video) in videos {
         subjects[index[&subject]].video.get_or_insert(video);
     }
-    let skills = store.all("SELECT subject, name, level FROM skill ORDER BY level, name", [], |row| {
-        Ok((row.get::<_, String>(0)?, (row.get(1)?, row.get(2)?)))
-    })?;
+    let skills = store.all(
+        "SELECT subject, name, level FROM skill ORDER BY level, name",
+        [],
+        |row| Ok((row.get::<_, String>(0)?, (row.get(1)?, row.get(2)?))),
+    )?;
     for (subject, skill) in skills {
         subjects[index[&subject]].skills.push(skill);
     }
@@ -255,7 +296,10 @@ pub fn exams(store: &Store) -> Result<Vec<(Option<String>, Exam)>> {
                     kind: row.get(4)?,
                     status: row.get(5)?,
                     score: row.get(6)?,
-                    taken_on: row.get::<_, Option<String>>(7)?.as_deref().and_then(Day::parse),
+                    taken_on: row
+                        .get::<_, Option<String>>(7)?
+                        .as_deref()
+                        .and_then(Day::parse),
                 },
             ))
         },
@@ -271,7 +315,12 @@ fn turns(store: &Store, table: &str) -> Result<Vec<Turn>> {
              WHERE s.status = 'active' ORDER BY t.position"
         ),
         [],
-        |row| Ok(Turn { subject: row.get(0)?, kind: row.get(1)? }),
+        |row| {
+            Ok(Turn {
+                subject: row.get(0)?,
+                kind: row.get(1)?,
+            })
+        },
     )
 }
 
@@ -294,7 +343,10 @@ pub fn upcoming(store: &Store, count: usize) -> Result<Vec<Turn>> {
 fn write_queue(store: &Store, turns: &[Turn]) -> Result<()> {
     store.run("DELETE FROM queue", [])?;
     for turn in turns {
-        store.run("INSERT INTO queue (subject, kind) VALUES (?1, ?2)", params![turn.subject, turn.kind])?;
+        store.run(
+            "INSERT INTO queue (subject, kind) VALUES (?1, ?2)",
+            params![turn.subject, turn.kind],
+        )?;
     }
     Ok(())
 }
@@ -302,7 +354,11 @@ fn write_queue(store: &Store, turns: &[Turn]) -> Result<()> {
 /// This round's turns, or the whole next round once it is used up.
 fn round(store: &Store) -> Result<Vec<Turn>> {
     let left = turns(store, "queue")?;
-    if left.is_empty() { rotation(store) } else { Ok(left) }
+    if left.is_empty() {
+        rotation(store)
+    } else {
+        Ok(left)
+    }
 }
 
 /// Uses up the subject's nearest turn. A subject with none left this round studies extra,
@@ -328,7 +384,13 @@ pub fn give_back(store: &Store, turn: Turn) -> Result<()> {
 pub fn first(store: &Store, subject: &str) -> Result<()> {
     let mut left = round(store)?;
     let at = left.iter().position(|turn| turn.subject == subject);
-    let turn = at.map_or_else(|| Turn { subject: subject.into(), kind: "study".into() }, |at| left.remove(at));
+    let turn = at.map_or_else(
+        || Turn {
+            subject: subject.into(),
+            kind: "study".into(),
+        },
+        |at| left.remove(at),
+    );
     left.insert(0, turn);
     write_queue(store, &left)
 }
@@ -340,7 +402,10 @@ pub fn agree(store: &Store, order: &[Turn]) -> Result<()> {
     }
     store.run("DELETE FROM rotation", [])?;
     for turn in order {
-        store.run("INSERT INTO rotation (subject, kind) VALUES (?1, ?2)", params![turn.subject, turn.kind])?;
+        store.run(
+            "INSERT INTO rotation (subject, kind) VALUES (?1, ?2)",
+            params![turn.subject, turn.kind],
+        )?;
     }
     write_queue(store, order)
 }
@@ -389,14 +454,22 @@ pub fn clock(store: &Store, subjects: &[Subject]) -> Result<Option<Clock>> {
         return Ok(None);
     };
     let step = match step.split_at_checked(1) {
-        Some(("s", section)) => match subject.sections.iter().position(|s| s.id.to_string() == section) {
+        Some(("s", section)) => match subject
+            .sections
+            .iter()
+            .position(|s| s.id.to_string() == section)
+        {
             Some(index) => Step::Section(index),
             None => return Ok(None),
         },
         Some(("c", chapter)) => Step::Check(chapter.to_owned()),
         _ => Step::Final,
     };
-    Ok(Some(Clock { subject: id.to_owned(), since: since.parse().unwrap_or(store.now), step }))
+    Ok(Some(Clock {
+        subject: id.to_owned(),
+        since: since.parse().unwrap_or(store.now),
+        step,
+    }))
 }
 
 pub fn start_clock(store: &Store, subject: &Subject, step: &Step) -> Result<()> {
@@ -405,7 +478,10 @@ pub fn start_clock(store: &Store, subject: &Subject, step: &Step) -> Result<()> 
         Step::Check(chapter) => format!("c{chapter}"),
         Step::Final => "f".into(),
     };
-    store.set("clock", Some(&format!("{} {} {step}", store.now, subject.id)))
+    store.set(
+        "clock",
+        Some(&format!("{} {} {step}", store.now, subject.id)),
+    )
 }
 
 impl Clock {

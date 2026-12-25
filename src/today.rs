@@ -66,19 +66,28 @@ impl Today {
             |row| Ok(Last { subject: row.get(0)?, minutes: row.get(1)? }),
         )?;
         let mut turns: HashMap<String, usize> = HashMap::new();
-        let mut leads = plan::upcoming(store, THEN + 1)?.into_iter().filter_map(|turn| {
-            let index = subjects.iter().position(|subject| subject.id == turn.subject)?;
-            let ahead = turns.entry(turn.subject).or_default();
-            let step = subjects[index].step(store.today, *ahead);
-            *ahead += 1;
-            Some(lead(&subjects, index, step, turn.kind == "tutor"))
-        });
+        let mut leads = plan::upcoming(store, THEN + 1)?
+            .into_iter()
+            .filter_map(|turn| {
+                let index = subjects
+                    .iter()
+                    .position(|subject| subject.id == turn.subject)?;
+                let ahead = turns.entry(turn.subject).or_default();
+                let step = subjects[index].step(store.today, *ahead);
+                *ahead += 1;
+                Some(lead(&subjects, index, step, turn.kind == "tutor"))
+            });
         let mut next = leads.next();
         let then = leads.collect();
         let clock = plan::clock(store, &subjects)?;
         if let Some(clock) = &clock {
-            let index = subjects.iter().position(|subject| subject.id == clock.subject).unwrap_or(0);
-            let tutor = next.as_ref().is_some_and(|next| next.tutor && next.subject == index);
+            let index = subjects
+                .iter()
+                .position(|subject| subject.id == clock.subject)
+                .unwrap_or(0);
+            let tutor = next
+                .as_ref()
+                .is_some_and(|next| next.tutor && next.subject == index);
             next = Some(lead(&subjects, index, clock.step.clone(), tutor));
         }
         let open_checks = plan::exams(store)?
@@ -108,7 +117,10 @@ impl Today {
 
     /// The tutor thread for a subject: its own, or the planning one.
     pub fn thread(&self, subject: usize) -> Option<&str> {
-        self.subjects[subject].thread.as_deref().or(self.planning.as_deref())
+        self.subjects[subject]
+            .thread
+            .as_deref()
+            .or(self.planning.as_deref())
     }
 
     /// The section a lead is about, if it is about one.
@@ -133,7 +145,11 @@ impl Today {
         }
         let exercises = subject.sections[index].exercises();
         if !exercises.is_empty() {
-            _ = write!(place, "{}{exercises}", if place.is_empty() { "" } else { ". " });
+            _ = write!(
+                place,
+                "{}{exercises}",
+                if place.is_empty() { "" } else { ". " }
+            );
         }
         place
     }
@@ -187,7 +203,12 @@ impl Today {
                 Some(clock) => format!("Studying for {}", duration(clock.minutes(self.now))),
                 None => "Next".into(),
             };
-            _ = write!(text, "\n{mark}: {name}{}\n  {}\n", if lead.tutor { ", tutor session" } else { "" }, one_line(lead));
+            _ = write!(
+                text,
+                "\n{mark}: {name}{}\n  {}\n",
+                if lead.tutor { ", tutor session" } else { "" },
+                one_line(lead)
+            );
             _ = writeln!(text, "  {}", self.place(lead));
             if let Some(video) = &self.subjects[lead.subject].video {
                 _ = writeln!(text, "  Video {}: {}", video.id, video.title);
@@ -198,14 +219,23 @@ impl Today {
         }
         for lead in &self.then {
             let tutor = if lead.tutor { ", tutor session" } else { "" };
-            _ = writeln!(text, "  {}{tutor}: {}", self.subjects[lead.subject].name, one_line(lead));
+            _ = writeln!(
+                text,
+                "  {}{tutor}: {}",
+                self.subjects[lead.subject].name,
+                one_line(lead)
+            );
         }
         text += "\nSubjects\n";
         for subject in &self.subjects {
             _ = writeln!(
                 text,
                 "  {:<8} {}: {} of {} sections, {}",
-                subject.id, subject.name, subject.done(), subject.sections.len(), duration(subject.minutes)
+                subject.id,
+                subject.name,
+                subject.done(),
+                subject.sections.len(),
+                duration(subject.minutes)
             );
         }
         for exam in &self.open_checks {
@@ -216,7 +246,11 @@ impl Today {
 }
 
 fn one_line(lead: &Lead) -> String {
-    if lead.label.is_empty() { lead.title.clone() } else { format!("{} {}", lead.label, lead.title) }
+    if lead.label.is_empty() {
+        lead.title.clone()
+    } else {
+        format!("{} {}", lead.label, lead.title)
+    }
 }
 
 fn lead(subjects: &[Subject], subject: usize, step: Step, tutor: bool) -> Lead {
@@ -228,7 +262,13 @@ fn lead(subjects: &[Subject], subject: usize, step: Step, tutor: bool) -> Lead {
         Step::Check(chapter) => (String::new(), format!("Check: {chapter}")),
         Step::Final => (String::new(), "Final assessment".into()),
     };
-    Lead { subject, tutor, step, label, title }
+    Lead {
+        subject,
+        tutor,
+        step,
+        label,
+        title,
+    }
 }
 
 pub fn subject_json(subject: &Subject) -> Value {

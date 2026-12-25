@@ -10,9 +10,9 @@ use objc2::{
     runtime::AnyObject,
 };
 use objc2_app_kit::{
-    NSAccessibility, NSAccessibilityButtonRole, NSAccessibilityElement, NSAccessibilityStaticTextRole,
-    NSBackingStoreType, NSColor, NSEvent, NSEventModifierFlags, NSPanel, NSScrollView, NSTrackingArea,
-    NSTrackingAreaOptions, NSView, NSWindowStyleMask,
+    NSAccessibility, NSAccessibilityButtonRole, NSAccessibilityElement, NSAccessibilityGroupRole,
+    NSAccessibilityStaticTextRole, NSBackingStoreType, NSColor, NSEvent, NSEventModifierFlags,
+    NSPanel, NSScrollView, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowStyleMask,
 };
 use objc2_foundation::{NSArray, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 
@@ -111,7 +111,7 @@ define_class!(
             }
         }
 
-        // SAFETY (the three below): they return what NSAccessibility documents for a group.
+        // SAFETY (the four below): they return what NSAccessibility documents for a group.
         #[unsafe(method_id(accessibilityChildren))]
         fn children(&self) -> Option<Retained<NSArray>> {
             let shown = self.ivars();
@@ -129,6 +129,12 @@ define_class!(
         #[unsafe(method(isAccessibilityElement))]
         fn is_element(&self) -> bool {
             true
+        }
+
+        #[unsafe(method_id(accessibilityRole))]
+        fn role(&self) -> Option<Retained<NSString>> {
+            // SAFETY: a constant AppKit always has.
+            Some(NSString::from_str(&unsafe { NSAccessibilityGroupRole }.to_string()))
         }
 
         #[unsafe(method_id(accessibilityLabel))]
@@ -150,7 +156,11 @@ impl PageView {
         // SAFETY: the view owns the area and answers the two messages it sends.
         let area = unsafe {
             NSTrackingArea::initWithRect_options_owner_userInfo(
-                <NSTrackingArea as objc2::AnyThread>::alloc(), NSRect::ZERO, options, Some(&view), None,
+                <NSTrackingArea as objc2::AnyThread>::alloc(),
+                NSRect::ZERO,
+                options,
+                Some(&view),
+                None,
             )
         };
         view.addTrackingArea(&area);
@@ -160,8 +170,18 @@ impl PageView {
     /// Shows a page. The keyboard stays where it was if the same thing is still there.
     pub fn show(&self, items: Vec<Item>, height: f64, dark: bool) {
         let shown = self.ivars();
-        let focused = shown.focus.get().and_then(|index| shown.items.borrow().get(index).map(|item| item.name.clone()));
-        shown.focus.set(focused.and_then(|name| items.iter().position(|item| item.act.is_some() && item.name == name)));
+        let focused = shown.focus.get().and_then(|index| {
+            shown
+                .items
+                .borrow()
+                .get(index)
+                .map(|item| item.name.clone())
+        });
+        shown.focus.set(focused.and_then(|name| {
+            items
+                .iter()
+                .position(|item| item.act.is_some() && item.name == name)
+        }));
         shown.hover.set(None);
         shown.pressed.set(None);
         *shown.items.borrow_mut() = items;
@@ -174,7 +194,12 @@ impl PageView {
     fn hover_at(&self, event: &NSEvent) {
         let at = self.convertPoint_fromView(event.locationInWindow(), None);
         // The last drawn is on top.
-        let hover = self.ivars().items.borrow().iter().rposition(|item| item.act.is_some() && item.at.holds(at.x, at.y));
+        let hover = self
+            .ivars()
+            .items
+            .borrow()
+            .iter()
+            .rposition(|item| item.act.is_some() && item.at.holds(at.x, at.y));
         if self.ivars().hover.replace(hover) != hover {
             self.setNeedsDisplay(true);
         }
@@ -183,11 +208,16 @@ impl PageView {
     fn move_focus(&self, forward: bool) {
         let shown = self.ivars();
         let items = shown.items.borrow();
-        let stops: Vec<usize> = (0..items.len()).filter(|&index| items[index].act.is_some()).collect();
+        let stops: Vec<usize> = (0..items.len())
+            .filter(|&index| items[index].act.is_some())
+            .collect();
         if stops.is_empty() {
             return;
         }
-        let at = shown.focus.get().and_then(|focus| stops.iter().position(|&stop| stop == focus));
+        let at = shown
+            .focus
+            .get()
+            .and_then(|focus| stops.iter().position(|&stop| stop == focus));
         let next = match (at, forward) {
             (None, true) => 0,
             (None, false) => stops.len() - 1,
@@ -200,7 +230,8 @@ impl PageView {
     }
 
     fn press(&self, index: Option<usize>) {
-        let act: Option<Act> = index.and_then(|index| self.ivars().items.borrow().get(index)?.act.clone());
+        let act: Option<Act> =
+            index.and_then(|index| self.ivars().items.borrow().get(index)?.act.clone());
         if let Some(act) = act {
             app::press(&act);
         }
@@ -248,7 +279,10 @@ define_class!(
 
 impl Voice {
     fn new(view: &PageView, index: usize, item: &Item, mtm: MainThreadMarker) -> Retained<Self> {
-        let this = Self::alloc(mtm).set_ivars(VoiceOf { view: Weak::new(view), index });
+        let this = Self::alloc(mtm).set_ivars(VoiceOf {
+            view: Weak::new(view),
+            index,
+        });
         // SAFETY: a plain initializer, and roles that are constants AppKit always has.
         unsafe {
             let voice: Retained<Self> = msg_send![super(this), init];
@@ -260,6 +294,7 @@ impl Voice {
                 voice.setAccessibilityRole(Some(NSAccessibilityStaticTextRole));
                 voice.setAccessibilityValue(Some(&name));
             }
+            voice.setAccessibilityEnabled(true);
             voice.setAccessibilityParent(Some(view));
             voice
         }
@@ -327,7 +362,10 @@ impl Panel {
     }
     /// The colour past the ends of the page, seen when scrolling runs over.
     pub fn paint(&self, paper: &NSColor) {
-        if let Some(scroll) = self.contentView().and_then(|view| view.downcast::<NSScrollView>().ok()) {
+        if let Some(scroll) = self
+            .contentView()
+            .and_then(|view| view.downcast::<NSScrollView>().ok())
+        {
             scroll.setBackgroundColor(paper);
         }
     }

@@ -2,9 +2,27 @@
 
 use std::fmt;
 
-const WEEKDAYS: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const WEEKDAYS: [&str; 7] = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
 const MONTHS: [&str; 12] = [
-    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
     "December",
 ];
 
@@ -39,11 +57,16 @@ impl Day {
         let days = self.0 + 719_468;
         let era = days.div_euclid(146_097);
         let day_of_era = days.rem_euclid(146_097);
-        let year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+        let year_of_era =
+            (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
         let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
         let shifted = (5 * day_of_year + 2) / 153;
         let day = day_of_year - (153 * shifted + 2) / 5 + 1;
-        let month = if shifted < 10 { shifted + 3 } else { shifted - 9 };
+        let month = if shifted < 10 {
+            shifted + 3
+        } else {
+            shifted - 9
+        };
         let year = year_of_era + era * 400 + i64::from(month <= 2);
         (year, usize::try_from(month).unwrap_or(1), day)
     }
@@ -86,16 +109,33 @@ mod tests {
 
     #[test]
     fn days_read_back_as_written() {
-        for text in ["1970-01-01", "2000-02-29", "2026-12-25", "2027-01-01", "2100-02-28"] {
+        for text in [
+            "1970-01-01",
+            "2000-02-29",
+            "2026-12-25",
+            "2027-01-01",
+            "2100-02-28",
+        ] {
             assert_eq!(Day::parse(text).unwrap().to_string(), text);
         }
         assert_eq!(Day::parse("1970-01-01"), Some(Day(0)));
-        assert_eq!(Day::parse("2026-12-25").unwrap().long(), "Friday 25 December");
+        assert_eq!(
+            Day::parse("2026-12-25").unwrap().long(),
+            "Friday 25 December"
+        );
     }
 
     #[test]
     fn days_that_do_not_exist_are_refused() {
-        for text in ["2026-02-30", "2027-02-29", "2026-13-01", "2026-1-1", "today", "", "2026-12-25-1"] {
+        for text in [
+            "2026-02-30",
+            "2027-02-29",
+            "2026-13-01",
+            "2026-1-1",
+            "today",
+            "",
+            "2026-12-25-1",
+        ] {
             assert_eq!(Day::parse(text), None, "{text}");
         }
     }

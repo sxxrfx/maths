@@ -3,7 +3,9 @@
 use crate::store::{Result, refuse};
 
 /// Options that stand alone; every other `--option` takes the next word.
-const FLAGS: [&str; 8] = ["finish", "passed", "failed", "again", "quiet", "replace", "light", "dark"];
+const FLAGS: [&str; 8] = [
+    "finish", "passed", "failed", "again", "quiet", "replace", "light", "dark",
+];
 
 #[derive(Debug, Default)]
 pub struct Args {
@@ -17,7 +19,9 @@ impl Args {
         let mut words = words.iter();
         while let Some(word) = words.next() {
             match word.strip_prefix("--") {
-                Some(name) if FLAGS.contains(&name) => args.options.push((name.into(), String::new())),
+                Some(name) if FLAGS.contains(&name) => {
+                    args.options.push((name.into(), String::new()))
+                }
                 Some(name) => match words.next() {
                     Some(value) => args.options.push((name.into(), value.clone())),
                     None => return refuse(format!("--{name} needs a value")),
@@ -30,7 +34,9 @@ impl Args {
 
     /// The next value, or a sentence saying what is missing.
     pub fn need(&mut self, what: &str) -> Result<String> {
-        self.values.pop_front().map_or_else(|| refuse(format!("Say {what}.")), Ok)
+        self.values
+            .pop_front()
+            .map_or_else(|| refuse(format!("Say {what}.")), Ok)
     }
 
     pub fn take(&mut self) -> Option<String> {
@@ -67,5 +73,6 @@ impl Args {
 }
 
 pub fn number(text: &str) -> Result<i64> {
-    text.parse().or_else(|_| refuse(format!("{text} is not a whole number")))
+    text.parse()
+        .or_else(|_| refuse(format!("{text} is not a whole number")))
 }
