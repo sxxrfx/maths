@@ -1,0 +1,73 @@
+//! How the command line reaches the open app: a socket in the app's own folder that only
+//! this user can open. One line of JSON each way.
+
+use std::{
+    io::{self, BufRead, BufReader, Write},
+    os::unix::{fs::PermissionsExt, net::{UnixListener, UnixStream}},
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+use serde_json::{Value, json};
+
+use crate::store::{Result, private_folder, refuse};
+
+fn path(home: &Path) -> PathBuf {
+    home.join("app.sock")
+}
+
+/// Sends words to the app and waits for its answer; `None` when the app is not open.
+pub fn ask(home: &Path, words: &[String]) -> Result<Option<Value>> {
+    let mut stream = match UnixStream::connect(path(home)) {
+        Ok(stream) => stream,
+        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused) => {
+            return Ok(None);
+        }
+        Err(error) => return Err(error.into()),
+    };
+    stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+    writeln!(stream, "{}", json!(words))?;
+    let mut answer = String::new();
+    BufReader::new(stream).read_line(&mut answer)?;
+    match serde_json::from_str(&answer) {
+        Ok(answer) => Ok(Some(answer)),
+        Err(_) => refuse("The app closed before it answered."),
+    }
+}
+
+/// Opens the socket, unless another copy of the app already answers on it.
+pub fn listen(home: &Path) -> Result<UnixListener> {
+    private_folder(home)?;
+    let path = path(home);
+    if UnixStream::connect(&path).is_ok() {
+        return refuse("Maths is already open.");
+    }
+    if path.exists() {
+        std::fs::remove_file(&path)?;
+    }
+    // The folder is already closed to everyone else before the socket appears in it.
+    let listener = UnixListener::bind(&path)?;
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
+    Ok(listener)
+}
+
+pub fn close(home: &Path) {
+    // Left behind, it is only a dead name that the next start replaces.
+    let _ = std::fs::remove_file(path(home));
+}
+
+/// Answers every request with `answer`, one at a time, for as long as the app runs.
+pub fn serve(listener: &UnixListener, answer: impl Fn(Vec<String>) -> Value) {
+    for stream in listener.incoming().flatten() {
+        // A caller that hangs up or says nothing must not stop the next one.
+        let _ = handle(stream, &answer);
+    }
+}
+
+fn handle(mut stream: UnixStream, answer: impl Fn(Vec<String>) -> Value) -> io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    let mut line = String::new();
+    BufReader::new(stream.try_clone()?).read_line(&mut line)?;
+    let words = serde_json::from_str(&line).unwrap_or_default();
+    writeln!(stream, "{}", answer(words))
+}

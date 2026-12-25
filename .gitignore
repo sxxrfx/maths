@@ -23,3 +23,7 @@
 
 # Real study data used by the prototype.
 /prototype/data.js
+
+# Build output
+/target/
+/dist/
