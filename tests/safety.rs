@@ -257,8 +257,13 @@ fn stand_in(folder: &Folder, answer: impl Fn(Vec<String>) -> Value + Send + 'sta
 fn an_app_that_ends_while_it_is_asked_counts_as_closed() {
     let folder = Folder::empty();
     let listener = socket::listen(&folder.0).unwrap();
-    thread::spawn(move || drop(listener.accept()));
-    assert_eq!(socket::ask(&folder.0, &["state".into()]).unwrap(), None);
+    let times = 500;
+    let app = thread::spawn(move || listener.incoming().take(times).for_each(drop));
+    // It hangs up at another moment each time.
+    for _ in 0..times {
+        assert_eq!(socket::ask(&folder.0, &["state".into()]).unwrap(), None);
+    }
+    app.join().unwrap();
     assert_eq!(socket::ask(&folder.0, &["state".into()]).unwrap(), None);
 }
 

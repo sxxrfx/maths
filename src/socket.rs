@@ -57,7 +57,10 @@ pub fn ask(home: &Path, words: &[String]) -> Result<Option<Value>> {
 
 fn exchange(path: &Path, words: &[String]) -> io::Result<String> {
     let mut stream = UnixStream::connect(path)?;
-    stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+    // macOS refuses this only when the app has already hung up.
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .map_err(|_| io::ErrorKind::BrokenPipe)?;
     writeln!(stream, "{}", json!(words))?;
     let mut stream = BufReader::new(stream);
     let mut line = String::new();
