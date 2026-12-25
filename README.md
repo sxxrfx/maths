@@ -2,7 +2,7 @@
 
 Open it, see the next section, study it, close it.
 
-Maths is a small square in the Mac menu bar that keeps your place in four years of pure mathematics. Click it and it names one section, the pages to read, what that section needs and what it opens. Start puts your tutor and the book side by side. Finish records the time and moves on.
+Maths keeps your place in four years of pure mathematics. Open it and it names one section, the pages to read, what that section needs and what it opens. Start puts your tutor and the book side by side. Finish records the time and moves on.
 
 ![Today's page, and the map of one course](docs/maths.jpg)
 
@@ -15,8 +15,9 @@ Your courses are a list, not a calendar. Miss a day, or a month, and the next se
 - A check a few days after each chapter, taken with your tutor.
 - The whole path: 42 courses from first proofs to the graduate core, with 490 books and lecture series that ten mathematics departments assign for them.
 - One reminder in the morning, if you ask for it.
+- A small square in the menu bar, if you ask for it. Without it nothing runs while the page is closed.
 
-It is one file of about 1 MB, it needs no account and no internet, and it listens on no network port. Your study data is one file on your Mac, copied once a day before the first change.
+It is one file of about 1 MB, it needs no account and no internet, and it listens on no network port. Your study data is one text file on your Mac, copied once a day before the first change.
 
 ## Build it
 
@@ -56,7 +57,7 @@ $ maths skill set la "Finding a basis" 3
 
 A planning thread agrees the order of courses, and one thread per course teaches it and records what happened. [CLAUDE.md](CLAUDE.md) tells them how.
 
-They can also drive the app itself, without the pointer or the keyboard: `maths state` says what is on the page, `maths press "Start"` presses it, and `maths screenshot today.png` draws it.
+They can also drive the app itself, without the pointer or the keyboard, whether or not it is open: `maths state` says what is on the page, `maths press "Start"` presses it, and `maths screenshot today.png` draws it.
 
 ## The rest of the folder
 

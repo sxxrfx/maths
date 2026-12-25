@@ -12,7 +12,7 @@ Four threads share this folder and one record:
 
 ## The record
 
-Everything is in one file, `~/Library/Application Support/Maths/maths.db`. Read and write it only with the `maths` command. The menu bar app is the same program on the same file, so a change shows there at once.
+Everything is in one file, `~/Library/Application Support/Maths/maths.record`. Read and write it only with the `maths` command. The app is the same program on the same file, so a change shows there at once. It ends when its page closes, unless `maths setting menu-bar on` keeps it in the menu bar.
 
 The courses are a list, not a timetable. The first turn in the list waits until it is taken, however many days pass. Studying another course first takes that course's nearest turn out of the list and leaves the rest in order. So nothing is ever missed, moved, pushed or caught up.
 
@@ -51,10 +51,10 @@ Every command takes `--json`. Record things as they happen: mark each exercise w
 
 ## The program
 
-One program with two names. Opened as `Maths` it is the menu bar app, called as `maths` it is the command. `src/` is the shared part (the record, the order, what each page says), `src/bin/maths/` the command, the window and the drawing. `docs/DECISIONS.md` says why it is built this way.
+One program with two names. Opened as `Maths` it is the app, called as `maths` it is the command. `src/` is the shared part (the record, the order, what each page says), `src/bin/maths/` the command, the window and the drawing. `docs/DECISIONS.md` says why it is built this way.
 
 - `app/build.sh` builds `dist/Maths.app`. `cargo test` runs the tests, and `MATHS_OLD=<copy of the old maths.db> cargo test real -- --ignored` checks the import on real data.
 - `MATHS_HOME=<folder>` and `MATHS_TODAY=YYYY-MM-DD` point the program at another record and another day. `MATHS_OPEN=off` keeps it from opening tutors, books and videos. Set all three when trying a change, so that it never touches the real record or the user's windows. Keep the folder's path short: the app's socket lives in it.
-- See a change without touching the pointer: `maths app`, `maths show la`, `maths state`, `maths press "<control>"`, `maths screenshot page.png --dark`, `maths quit`.
+- See a change without touching the pointer: `maths show la`, `maths state`, `maths press "<control>"`, `maths screenshot page.png --dark`, `maths quit`.
 - A page is described once, in `src/page.rs`, as text, squares and controls with names. Drawing, clicks, the keyboard, VoiceOver and `maths state` all read that description, so a new control works in all of them.
 - Every control needs a name that says what it does. Keep words on the page short and say each thing once.

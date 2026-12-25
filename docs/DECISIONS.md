@@ -14,7 +14,7 @@ Study days, blocks a day and easing in only decide how many squares the day has 
 
 Kept: the order, the record, sections, exercises and their marks, tutor skill levels, chapter checks a few days after a chapter ends, videos, the 42 courses and 490 books, tutor thread links, the book opening at its page, one morning reminder.
 
-Cut: ten layouts, two themes, five book views, the calendar, week grid, streaks and hour targets, homework dates, review tests every third chapter (the chapter check covers the subject so far), the settings window, notifications about tests, `progress.md`, the web site and demo tooling. Rows from old tables with no use here are kept word for word in the `retired` table.
+Cut: ten layouts, two themes, five book views, the calendar, week grid, streaks and hour targets, homework dates, review tests every third chapter (the chapter check covers the subject so far), the settings window, notifications about tests, `progress.md`, the web site and demo tooling. Rows from old tables with no use here are kept word for word at the end of the file.
 
 ## Rust, and AppKit drawn directly
 
@@ -22,15 +22,37 @@ The same small job (open the store, read 133 rows, print JSON; 80 runs, interlea
 
 One crate and one program. Opened from the bundle as `Maths` it is the menu bar app, called as `maths` it is the command. Two programs would have carried the same rules twice. Apple's window frameworks are loaded only when the app face starts, so a command never pays for them.
 
-Dependencies: `rusqlite` using the SQLite that macOS ships, `serde_json`, and the `objc2` bindings to Apple's frameworks. Setting up Apple's SQLite costs 0.7 to 0.9 ms of each command. A copy built in could save some of that and would make the app bigger, so Apple's stays.
+Dependencies: `serde_json`, and the `objc2` bindings to Apple's frameworks. No framework is linked. The app loads the ones it needs when it needs them, so a command never waits for any.
 
 A page is one description of text, squares and named controls. Drawing, clicks, keys, VoiceOver and `maths state` all read it. There is no tree of views behind it.
 
+Only letters have pixels of their own, packed into one small picture. Squares, lines and colours are described to macOS, which draws them. A picture of the whole page took 8 MB more.
+
 `MallocSpaceEfficient=1` in the bundle asks macOS to keep less memory in reserve.
+
+## Nothing runs while the page is closed
+
+Two things used to need a program that stays: the square in the menu bar, and the morning reminder. The reminder is handed to macOS, which shows it on its own. For someone who opens the page once a day, a square is not worth 11 MB from morning to night, so the app ends when its page closes and opens in 70 ms from the Dock, Spotlight or a reminder. "Keep in the Menu Bar" in the menu brings the square back, and then the app stays.
+
+What was told to macOS is written beside the data. When a command changes the plan and the app is closed, the program starts itself once more for a moment, tells macOS, and ends.
+
+An app that a program opened with `maths state`, `press`, `screenshot` or `drive` stays for ten minutes after the last question, since another usually follows.
+
+## The start is macOS's own
+
+An empty window takes as long to appear as today's page. Reading the data, laying out the page and drawing the letters take 25 ms, and they happen on a second thread while macOS starts the app. That thread's neighbour asks for the screen and the graphics chip early, which saves another 9 ms.
+
+## The data is one plain file
+
+`maths.record` is lines of text with a checksum in the first one, except for the reading list. A command reads all of it, which takes 0.2 ms. SQLite took 0.9 ms only to set itself up.
+
+A change holds a lock on the folder, reads the file again, writes a new file beside it, has the disk take that first, and puts it in place of the old one in a single step. Whenever it is stopped, the old file or the new one is there whole. It does not wait for the disk to empty its cache, which took 3 ms more. So a power cut, unlike a crash or a kill, can cost the last change, as it could with SQLite and in the old app.
+
+Two ideas for the commands were measured and dropped. An answer prepared beforehand saves at most 0.4 ms and is wrong after midnight. A separate small program saves 0.2 ms and adds 0.4 MB.
 
 ## The reading list is squeezed
 
-490 books and 843 notes of which department uses them were most of the data. They change a few times a year and are read on one page, so they are kept as one compressed piece (LZMA, from macOS) of about 48 KB, and rewritten whole when a book changes.
+490 books and 843 notes of which department uses them were most of the data. They change a few times a year and are read on one page, so they are kept as one compressed piece (LZMA, from macOS) of about 48 KB. The rest stays readable text. Squeezing that too would save 13 KB.
 
 ## What a section needs
 
@@ -38,7 +60,7 @@ A page is one description of text, squares and named controls. Drawing, clicks, 
 
 ## Driven by a program
 
-The running app listens on a socket in its own folder, which only this user can open. `maths state`, `press`, `show` and `screenshot` go through it and need no permission from macOS. `maths drive` runs the cua-driver already installed on the Mac, and only when it is asked to.
+The app listens on a socket in its own folder, which only this user can open. `maths state`, `press`, `show` and `screenshot` go through it, open the app if it is closed, and need no permission from macOS. `maths drive` runs the cua-driver already installed on the Mac, and only when it is asked to.
 
 ## Ten designs
 

@@ -244,11 +244,21 @@ fn lock(home: &Path) -> Result<fs::File> {
     refuse("Another command has been saving for five seconds. Try again.")
 }
 
-/// Replaces a file and waits until the disk has it.
+/// Replaces a file and hands the new name to the disk.
 fn save(path: &Path, bytes: &[u8]) -> Result<()> {
     put(path, bytes)?;
-    let folder = path.parent().unwrap_or(path);
-    Ok(fs::File::open(folder)?.sync_all()?)
+    in_order(&fs::File::open(path.parent().unwrap_or(path))?)
+}
+
+/// Has the disk take what was written before anything that is written later. Waiting until it has
+/// emptied its whole cache takes several times as long, and saves only the last moment before a
+/// power cut.
+fn in_order(file: &fs::File) -> Result<()> {
+    // SAFETY: the descriptor is open, and this command takes no further argument.
+    if unsafe { fcntl(file.as_raw_fd(), F_BARRIERFSYNC) } == -1 {
+        file.sync_all()?;
+    }
+    Ok(())
 }
 
 /// Replaces a file through a second one, so that whenever this is stopped, or the power goes, the
@@ -265,10 +275,7 @@ fn put(path: &Path, bytes: &[u8]) -> Result<()> {
     file.set_permissions(fs::Permissions::from_mode(0o600))?;
     file.write_all(bytes)?;
     // The bytes reach the disk before the new name does.
-    // SAFETY: the descriptor is open, and this command takes no further argument.
-    if unsafe { fcntl(file.as_raw_fd(), F_BARRIERFSYNC) } == -1 {
-        file.sync_all()?;
-    }
+    in_order(&file)?;
     Ok(fs::rename(&fresh, path)?)
 }
 
