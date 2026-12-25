@@ -22,6 +22,7 @@ It is proven when `log.txt` has a ✓ before each of these:
 
 - the others keep their order
 - a new round is agreed
+- a course that is not studied is refused
 
 ## Gotchas
 

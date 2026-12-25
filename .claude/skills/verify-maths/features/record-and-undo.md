@@ -6,7 +6,7 @@ A session the app did not run is recorded by a command, and the last one can be 
 
 - `maths log <subject|review> <minutes>` with `--finish`, `--kind tutor`, `--day`, `--note`.
 - A second session of a course on one day needs `--again`.
-- `maths undo [subject]` takes back the session, its finished section and its turn. The page has Undo.
+- `maths undo [subject]` takes back the session, its finished section, the result of its check and its turn. The page has Undo.
 
 ## How to get to it (user POV)
 
@@ -23,6 +23,7 @@ It is proven when `log.txt` has a ✓ before each of these:
 - the plan moved on
 - undo puts everything back
 - two undos take back two sessions
+- a note can be any word
 
 ## Gotchas
 

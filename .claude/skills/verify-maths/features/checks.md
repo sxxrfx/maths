@@ -22,8 +22,10 @@ It is proven when `log.txt` has a ✓ before each of these:
 
 - the check waits three days
 - on the third day it comes first
+- undo takes the result back with its session
 - the result is kept
 - the placement test has its result
+- a passed final assessment finishes the course
 
 ## Gotchas
 

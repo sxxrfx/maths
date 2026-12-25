@@ -24,6 +24,7 @@ It is proven when `log.txt` has a ✓ before each of these:
 - state opens the app without its panel
 - press works with the panel closed
 - show opens the panel
+- a picture is saved where the command was given
 - hide closes it
 - the driver finds it
 - it listens on no network port

@@ -7,6 +7,8 @@ Everything in the plan can be added, changed and removed by command.
 - `maths add|set|remove <kind>`; `maths help edit` lists the fields.
 - The open page follows.
 - Wrong fields and unknown sections are refused and change nothing.
+- What is being studied cannot be removed.
+- A course's book is a PDF or a web page, never a program.
 
 ## How to get to it (user POV)
 
@@ -22,6 +24,8 @@ It is proven when `log.txt` has a ✓ before each of these:
 
 - removed
 - the new book is listed
+- what is being studied stays
+- a program is not a book
 
 ## Gotchas
 

@@ -7,6 +7,8 @@ Start opens the tutor and the book at its page and runs the clock; Finish record
 - Start, Finish, Stop here for now, Discard.
 - `--minutes`, `--note`, `--finish`; `--quiet` opens nothing.
 - A course without a link still starts. A second start is refused while one runs.
+- A book that is gone is said, and the tutor still opens.
+- Side by Side, on and off.
 
 ## How to get to it (user POV)
 
@@ -26,9 +28,15 @@ It is proven when `log.txt` has a ✓ before each of these:
 - one session more, of 50 minutes
 - the section is done
 - a course with nothing to open starts too
+- a session that is discarded leaves the order as it was
+- with the book gone it starts and says so
+- and the tutor opens
+- the windows go side by side from the start
+- the menu switches it off
+- and on again
 
 ## Gotchas
 
 - With `MATHS_OPEN=off` nothing opens. The links go to `opened` in the data folder instead, a line each, book first.
-- The fake book is a real file, because a missing one is refused before anything is opened.
+- The fake book is a real file until the step that moves it away.
 - Placing the two windows side by side needs the user's own windows. It is not proven here.
