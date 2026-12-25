@@ -2,7 +2,6 @@
 
 use std::{
     cell::{Cell, OnceCell, RefCell},
-    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::Mutex,
     thread,
@@ -33,7 +32,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{
     NSAffineTransform, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
-    NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL,
+    NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL, NSUserDefaults,
 };
 use serde_json::{Value, json};
 
@@ -100,7 +99,8 @@ enum Choice {
 pub struct State {
     home: PathBuf,
     page: RefCell<Page>,
-    folds: RefCell<BTreeSet<String>>,
+    /// The chapter or course that was picked on the page.
+    picked: RefCell<Option<String>>,
     /// The last thing that went wrong, until the next press.
     notice: RefCell<Option<String>>,
     window: RefCell<Option<Window>>,
@@ -176,7 +176,7 @@ impl App {
         let this = Self::alloc(mtm).set_ivars(State {
             home: store::home(),
             page: RefCell::new(Page::Today),
-            folds: RefCell::default(),
+            picked: RefCell::default(),
             notice: RefCell::default(),
             window: RefCell::default(),
             status: OnceCell::new(),
@@ -224,6 +224,25 @@ impl App {
             })
             .expect("a thread can start");
 
+        // SAFETY: the app outlives the notification centre's use of it and answers `dayChanged:`.
+        unsafe {
+            NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
+                self,
+                sel!(dayChanged:),
+                Some(name(c"NSCalendarDayChangedNotification")),
+                None,
+            );
+        }
+        // Opened by hand, the panel is what they came for, so it goes before the rest. At login,
+        // or for an agent, it waits.
+        if std::env::var_os("MATHS_QUIET").is_none() && !system::opened_at_login() {
+            self.show(true);
+        }
+        DispatchQueue::main().exec_async(|| _ = with(App::settle));
+    }
+
+    /// Puts the square in the menu bar.
+    fn settle(&self) {
         let status = NSStatusBar::systemStatusBar()
             .statusItemWithLength(objc2_app_kit::NSSquareStatusItemLength);
         if let Some(button) = status.button(self.mtm()) {
@@ -235,20 +254,7 @@ impl App {
             button.sendActionOn(NSEventMask::LeftMouseDown | NSEventMask::RightMouseDown);
         }
         _ = self.ivars().status.set(status);
-        // SAFETY: the app outlives the notification centre's use of it and answers `dayChanged:`.
-        unsafe {
-            NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
-                self,
-                sel!(dayChanged:),
-                Some(name(c"NSCalendarDayChangedNotification")),
-                None,
-            );
-        }
         self.refresh();
-        // Opened by hand, the panel is what they came for. At login, or for an agent, it waits.
-        if std::env::var_os("MATHS_QUIET").is_none() && !system::opened_at_login() {
-            self.show(true);
-        }
     }
 
     // ---- The page ------------------------------------------------------------
@@ -261,46 +267,53 @@ impl App {
             .is_some_and(|best| &*best == dark)
     }
 
-    /// Reads the data and lays the current page out.
-    fn page(&self) -> (Vec<Item>, f64) {
+    fn read(&self) -> Result<(Store, Today)> {
+        let store = Store::open(&self.ivars().home)?;
+        let today = Today::load(&store)?;
+        Ok((store, today))
+    }
+
+    /// Lays the current page out.
+    fn page(&self, read: Result<(Store, Today)>) -> (Vec<Item>, f64) {
         let state = self.ivars();
         let notice = state.notice.borrow();
-        let folds = state.folds.borrow();
-        let lay =
-            |content: &Content| page::lay_out(content, notice.as_deref(), &folds, &draw::measure);
+        let picked = state.picked.borrow();
+        let lay = |content: &Content| {
+            page::lay_out(
+                content,
+                notice.as_deref(),
+                picked.as_deref(),
+                &draw::measure,
+            )
+        };
         let run = |words: &[&str]| {
             let words: Vec<String> = words.iter().map(ToString::to_string).collect();
             command::run(&state.home, &words).map(|output| output.json)
         };
         let page = state.page.borrow().clone();
-        let result = Store::open(&state.home)
-            .and_then(|store| Today::load(&store))
-            .and_then(|today| match &page {
-                Page::Today => Ok(lay(&Content::Today(&today))),
-                Page::Subject(id) => Ok(
-                    match today.subjects.iter().find(|subject| subject.id == *id) {
-                        Some(subject) => lay(&Content::Subject(&today, subject)),
-                        // It was removed while its page was open.
-                        None => lay(&Content::Today(&today)),
-                    },
-                ),
+        let result = read.and_then(|(store, today)| {
+            // What a page is about may have been removed while it was open.
+            Ok(match &page {
+                Page::Today => None,
+                Page::Subject(id) => today
+                    .subjects
+                    .iter()
+                    .find(|subject| subject.id == *id)
+                    .map(|subject| lay(&Content::Subject(&today, subject))),
+                Page::Section(id, label) => match plan::place(&today.subjects, id, label) {
+                    Some(place) => {
+                        let exercises = plan::exercises(&store, id)?;
+                        Some(lay(&Content::Section(&today, place, &exercises)))
+                    }
+                    None => None,
+                },
                 Page::Courses => {
-                    let courses = run(&["courses"])?;
-                    let ids = courses
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|course| course["id"].as_str());
-                    let books = ids
-                        .filter(|id| folds.contains(*id))
-                        .map(|id| run(&["course", id]))
-                        .collect::<Result<Vec<_>>>()?;
-                    Ok(lay(&Content::Courses {
-                        courses: &courses,
-                        books: &books,
-                    }))
+                    let open = picked.as_ref().map(|id| run(&["course", id])).transpose()?;
+                    Some(lay(&Content::Courses(&run(&["courses"])?, open.as_ref())))
                 }
-            });
+            }
+            .unwrap_or_else(|| lay(&Content::Today(&today))))
+        });
         result.unwrap_or_else(|error| match error {
             Error::Missing(_) => {
                 let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
@@ -321,18 +334,15 @@ impl App {
     }
 
     fn refresh(&self) {
-        let today = Store::open(&self.ivars().home).and_then(|store| {
-            let reminder = system::Reminder::plan(&store)?;
-            Ok((Today::load(&store)?, reminder))
-        });
+        let read = self.read();
         if let Some(button) = self
             .ivars()
             .status
             .get()
             .and_then(|status| status.button(self.mtm()))
         {
-            let (share, name) = match &today {
-                Ok((today, _)) if today.target > 0 => {
+            let (share, name) = match &read {
+                Ok((_, today)) if today.target > 0 => {
                     #[expect(clippy::cast_precision_loss, reason = "a day has a handful of blocks")]
                     let share = (today.done as f64 / today.target as f64).min(1.0);
                     (
@@ -348,14 +358,19 @@ impl App {
             // SAFETY: a plain setter every view has.
             unsafe { msg_send![&*button, setAccessibilityLabel: &*NSString::from_str(&name)] }
         }
-        if let Ok((_, reminder)) = today
+        // Only from the menu bar on, so that nothing holds up the first page.
+        if self.ivars().status.get().is_some()
+            && let Ok(reminder) = read
+                .as_ref()
+                .map_err(drop)
+                .and_then(|(store, _)| system::Reminder::plan(store).map_err(drop))
             && *self.ivars().reminder.borrow() != reminder
         {
             system::remind(reminder.as_ref());
             self.ivars().reminder.replace(reminder);
         }
         if self.ivars().window.borrow().is_some() {
-            let (items, height) = self.page();
+            let (items, height) = self.page(read);
             self.fit(items, height);
         }
     }
@@ -397,7 +412,7 @@ impl App {
             window.panel.orderOut(None);
             self.ivars().hidden_at.set(Some(Instant::now()));
             self.ivars().page.replace(Page::Today);
-            self.ivars().folds.take();
+            self.ivars().picked.take();
             self.ivars().notice.take();
         }
     }
@@ -409,32 +424,40 @@ impl App {
             return;
         };
         view.show(items, height, self.dark());
+        let Some(screen) = NSScreen::mainScreen(self.mtm()).map(|screen| screen.visibleFrame())
+        else {
+            return;
+        };
+        // Before the square is there, the panel goes where it was the last time.
+        let place = NSUserDefaults::standardUserDefaults();
+        let key = NSString::from_str("square");
         let button = self
             .ivars()
             .status
             .get()
             .and_then(|status| status.button(self.mtm()));
-        let anchor =
-            button.and_then(|button| Some((button.window()?.frame(), button.window()?.screen()?)));
-        let (anchor, screen) = match anchor {
-            Some((frame, screen)) => (frame, screen.visibleFrame()),
-            // Without a place in the menu bar, the top right corner.
-            None => match NSScreen::mainScreen(self.mtm()).map(|screen| screen.visibleFrame()) {
-                Some(screen) => {
-                    let corner = NSPoint::new(
-                        screen.origin.x + screen.size.width,
-                        screen.origin.y + screen.size.height,
-                    );
-                    (NSRect::new(corner, NSSize::ZERO), screen)
+        let square = button.and_then(|button| {
+            Some((
+                button.window()?.frame(),
+                button.window()?.screen()?.visibleFrame(),
+            ))
+        });
+        let (middle, screen) = match square {
+            Some((frame, screen)) => {
+                let middle = frame.origin.x + frame.size.width / 2.0;
+                if place.doubleForKey(&key) != middle {
+                    place.setDouble_forKey(middle, &key);
                 }
-                None => return,
+                (middle, screen)
+            }
+            None => match place.doubleForKey(&key) {
+                0.0 => (f64::MAX, screen),
+                middle => (middle, screen),
             },
         };
         let tall = height.min(screen.size.height - 16.0);
         let right = screen.origin.x + screen.size.width - WIDTH - 8.0;
-        let x = (anchor.origin.x + anchor.size.width / 2.0 - WIDTH / 2.0)
-            .min(right)
-            .max(screen.origin.x + 8.0);
+        let x = (middle - WIDTH / 2.0).min(right).max(screen.origin.x + 8.0);
         let y = screen.origin.y + screen.size.height - 6.0 - tall;
         panel.setFrame_display(
             NSRect::new(NSPoint::new(x, y), NSSize::new(WIDTH, tall)),
@@ -451,14 +474,13 @@ impl App {
             Act::Run(words) => self.run(words),
             Act::Go(page) => {
                 self.ivars().page.replace(page.clone());
-                self.ivars().folds.take();
+                self.ivars().picked.take();
                 Ok("Opened.".into())
             }
-            Act::Fold(name) => {
-                let mut folds = self.ivars().folds.borrow_mut();
-                if !folds.remove(name) {
-                    folds.insert(name.clone());
-                }
+            Act::Pick(name) => {
+                // Picking the same one again puts it away.
+                let mut picked = self.ivars().picked.borrow_mut();
+                *picked = Some(name.clone()).filter(|name| picked.as_ref() != Some(name));
                 Ok("Done.".into())
             }
             Act::Web(link) => {
@@ -689,17 +711,21 @@ impl App {
                 let page = match args.take().as_deref() {
                     None | Some("today") => Page::Today,
                     Some("courses") => Page::Courses,
-                    Some(id) => {
-                        let store = Store::open(&self.ivars().home)?;
-                        if !plan::subjects(&store)?
-                            .iter()
-                            .any(|subject| subject.id == id)
-                        {
-                            return refuse(format!(
-                                "There is no page {id}. Show today, courses or a subject."
-                            ));
+                    Some(name) => {
+                        let subjects = plan::subjects(&Store::open(&self.ivars().home)?)?;
+                        match name.split_once('/') {
+                            Some((id, label)) if plan::place(&subjects, id, label).is_some() => {
+                                Page::Section(id.into(), label.into())
+                            }
+                            None if subjects.iter().any(|subject| subject.id == name) => {
+                                Page::Subject(name.into())
+                            }
+                            _ => {
+                                return refuse(format!(
+                                    "There is no page {name}. Show today, courses, a subject or a section such as la/1A."
+                                ));
+                            }
                         }
-                        Page::Subject(id.to_owned())
                     }
                 };
                 args.finish()?;
@@ -725,7 +751,7 @@ impl App {
             "press" => {
                 let name = args.rest().join(" ");
                 args.finish()?;
-                let act = find(&self.page().0, &name)?;
+                let act = find(&self.page(self.read()).0, &name)?;
                 if act == Act::Menu {
                     return refuse(
                         "The menu needs a person. Its choices are `maths pace`, `maths ease` and `maths setting`.",
@@ -743,7 +769,7 @@ impl App {
                     args.flag("dark") || self.dark()
                 };
                 args.finish()?;
-                let (items, height) = self.page();
+                let (items, height) = self.page(self.read());
                 picture(&items, height, dark, Path::new(&file))?;
                 said(&format!("Saved {file}"))
             }
@@ -753,7 +779,7 @@ impl App {
 
     /// Everything the page says and offers, whether or not the panel is open.
     fn state(&self) -> Value {
-        let (items, height) = self.page();
+        let (items, height) = self.page(self.read());
         let window = self.ivars().window.borrow();
         let named = |pressable: bool| -> Vec<&str> {
             let wanted = items
@@ -767,9 +793,10 @@ impl App {
             "open": window.is_some(),
             "window": window.as_ref().map(|window| window.panel.windowNumber()),
             "page": match &*self.ivars().page.borrow() {
-                Page::Today => "today",
-                Page::Courses => "courses",
-                Page::Subject(id) => id,
+                Page::Today => "today".to_owned(),
+                Page::Courses => "courses".to_owned(),
+                Page::Subject(id) => id.clone(),
+                Page::Section(id, label) => format!("{id}/{label}"),
             },
             "height": height,
             "text": named(false),

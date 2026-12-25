@@ -54,6 +54,69 @@ pub struct Section {
     pub set: i64,
     pub marked: i64,
     pub unaided: i64,
+    /// Labels of the sections it builds on, as they are stored.
+    pub needs: String,
+}
+
+/// A section, by the index of its subject and its own index there.
+pub type Place = (usize, usize);
+
+/// The section with this label.
+pub fn place(subjects: &[Subject], id: &str, label: &str) -> Option<Place> {
+    let at = subjects.iter().position(|subject| subject.id == id)?;
+    let mut sections = subjects[at].sections.iter();
+    Some((at, sections.position(|section| section.label == label)?))
+}
+
+/// `la/1B` for each place.
+pub fn keys(subjects: &[Subject], places: &[Place]) -> Vec<String> {
+    let key = |&(subject, section): &Place| {
+        let subject = &subjects[subject];
+        format!("{}/{}", subject.id, subject.sections[section].label)
+    };
+    places.iter().map(key).collect()
+}
+
+/// The sections this one builds on.
+pub fn needs(subjects: &[Subject], (subject, section): Place) -> Vec<Place> {
+    let own = &subjects[subject];
+    let words = own.sections[section].needs.split_whitespace();
+    words
+        .filter_map(|word| {
+            let (id, label) = word.split_once('/').unwrap_or((&own.id, word));
+            place(subjects, id, label)
+        })
+        .collect()
+}
+
+/// The sections that build on this one, its own subject's first.
+pub fn opens(subjects: &[Subject], place: Place) -> Vec<Place> {
+    let mut opens: Vec<Place> = subjects
+        .iter()
+        .enumerate()
+        .flat_map(|(at, subject)| (0..subject.sections.len()).map(move |index| (at, index)))
+        .filter(|&other| needs(subjects, other).contains(&place))
+        .collect();
+    opens.sort_by_key(|&(at, _)| at != place.0);
+    opens
+}
+
+#[derive(Debug, Clone)]
+pub struct Exercise {
+    pub section: i64,
+    pub label: String,
+    pub difficulty: String,
+    pub result: String,
+}
+
+/// A subject's exercises, in the order of their numbers.
+pub fn exercises(store: &Store, subject: &str) -> Result<Vec<Exercise>> {
+    store.all(
+        "SELECT section, label, difficulty, result FROM exercise
+         WHERE section IN (SELECT id FROM section WHERE subject = ?1) ORDER BY section, CAST(label AS INTEGER), label",
+        [subject],
+        |row| Ok(Exercise { section: row.get(0)?, label: row.get(1)?, difficulty: row.get(2)?, result: row.get(3)? }),
+    )
 }
 
 impl Section {
@@ -103,6 +166,11 @@ pub enum Step {
 impl Subject {
     pub fn done(&self) -> usize {
         self.sections.iter().filter(|section| section.done).count()
+    }
+
+    /// Where the subject stands: its first section still open.
+    pub fn now(&self) -> Option<usize> {
+        self.sections.iter().position(|section| !section.done)
     }
 
     /// Chapters in book order, each with its sections.
@@ -186,6 +254,16 @@ impl Subject {
         (next > first + 1).then_some(next - 1)
     }
 
+    /// `Axler, pages 16 to 25`
+    pub fn pages(&self, index: usize) -> String {
+        let author = self.author();
+        match (self.sections[index].page, self.last_page(index)) {
+            (Some(first), Some(last)) => format!("{author}, pages {first} to {last}"),
+            (Some(first), None) => format!("{author}, page {first}"),
+            (None, _) => author.into(),
+        }
+    }
+
     /// `Axler`, from `Axler, Linear Algebra Done Right (4th ed.)`.
     pub fn author(&self) -> &str {
         self.book.split(',').next().unwrap_or(&self.book)
@@ -223,7 +301,7 @@ pub fn subjects(store: &Store) -> Result<Vec<Subject>> {
 
     let sections = store.all(
         "SELECT s.subject, s.id, s.label, s.title, s.chapter, s.page, s.status = 'done', s.done_on,
-                COUNT(e.label), COALESCE(SUM(e.result <> 'assigned'), 0), COALESCE(SUM(e.result = 'unaided'), 0)
+                COUNT(e.label), COALESCE(SUM(e.result <> 'assigned'), 0), COALESCE(SUM(e.result = 'unaided'), 0), s.needs
          FROM section s LEFT JOIN exercise e ON e.section = s.id
          GROUP BY s.id ORDER BY s.position, s.id",
         [],
@@ -241,6 +319,7 @@ pub fn subjects(store: &Store) -> Result<Vec<Subject>> {
                     set: row.get(8)?,
                     marked: row.get(9)?,
                     unaided: row.get(10)?,
+                    needs: row.get(11)?,
                 },
             ))
         },

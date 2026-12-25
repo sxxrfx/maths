@@ -7,9 +7,10 @@ use serde_json::{Value, json};
 
 use crate::{
     args::{Args, number},
+    books,
     day::{Day, duration},
     edit, import, launch,
-    plan::{self, Step, Subject, Turn},
+    plan::{self, Exercise, Place, Step, Subject, Turn},
     store::{self, Result, Store, refuse},
     today::{Today, exam_json, subject_json},
 };
@@ -25,7 +26,8 @@ maths undo                         take back the last recorded session
 maths first <subject>              do this subject next; the others keep their order
 maths open <subject> [tutor|book|video] [section]
 
-maths subject <subject>            its sections, exercises, skills and sessions
+maths subject <subject> [section]  its sections, exercises, skills and sessions; or what one section
+                                   needs, what it opens and its exercises
 maths unit done|todo <subject> <section>
 maths exercise add <subject> <section> <labels...> --difficulty routine|medium|hard
 maths exercise mark <subject> <section> <labels...> unaided|hint|unsolved|assigned
@@ -44,7 +46,7 @@ maths import <old maths.db> [--replace]
 maths restore [day]                list the daily copies, or put one back
 
 maths app                          open the app in the menu bar
-maths show [today|<subject>|courses] / hide / quit
+maths show [today|<subject>[/<section>]|courses] / hide / quit
 maths state                        what the app's window shows, as JSON
 maths press <control>              press a control by its name
 maths screenshot <file.png> [--light|--dark]
@@ -129,8 +131,12 @@ fn read(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
         }
         "subject" => {
             let id = args.need("which subject")?;
+            let section = args.take();
             args.finish()?;
-            subject_page(store, &id)
+            match section {
+                Some(label) => section_page(store, &id, &label),
+                None => subject_page(store, &id),
+            }
         }
         "open" => {
             let id = args.need("which subject")?;
@@ -224,13 +230,9 @@ fn named(subjects: &[Subject], id: &str) -> Result<usize> {
 
 fn subject_page(store: &Store, id: &str) -> Result<Output> {
     let subjects = plan::subjects(store)?;
-    let subject = &subjects[named(&subjects, id)?];
-    let exercises = store.all(
-        "SELECT section, label, difficulty, result FROM exercise
-         WHERE section IN (SELECT id FROM section WHERE subject = ?1) ORDER BY section, CAST(label AS INTEGER), label",
-        [id],
-        |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?, row.get::<_, String>(3)?)),
-    )?;
+    let at = named(&subjects, id)?;
+    let subject = &subjects[at];
+    let exercises = plan::exercises(store, id)?;
     let videos = store.all(
         "SELECT id, title, url, status FROM video WHERE subject = ?1 ORDER BY position, id",
         [id],
@@ -283,21 +285,8 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
         }
     }
     let mut json = subject_json(subject);
-    json["sections"] = subject
-        .sections
-        .iter()
-        .map(|section| {
-            let own: Vec<Value> = exercises
-                .iter()
-                .filter(|(id, ..)| *id == section.id)
-                .map(|(_, label, difficulty, result)| json!({ "label": label, "difficulty": difficulty, "result": result }))
-                .collect();
-            json!({
-                "label": section.label, "title": section.title, "chapter": section.chapter, "page": section.page,
-                "done": section.done, "done_on": section.done_on.map(|day| day.to_string()),
-                "secure": section.secure(), "exercises": own,
-            })
-        })
+    json["sections"] = (0..subject.sections.len())
+        .map(|index| section_json(&subjects, (at, index), &exercises))
         .collect();
     json["skills"] = subject
         .skills
@@ -307,6 +296,65 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
     json["checks"] = subject.exams.iter().map(exam_json).collect();
     json["videos"] = videos.iter().map(|(id, title, url, status)| json!({ "id": id, "title": title, "url": url, "done": status == "done" })).collect();
     json["log"] = sessions.into();
+    Ok(Output::new(text, json))
+}
+
+fn section_json(subjects: &[Subject], place: Place, exercises: &[Exercise]) -> Value {
+    let section = &subjects[place.0].sections[place.1];
+    let own: Vec<Value> = exercises
+        .iter()
+        .filter(|exercise| exercise.section == section.id)
+        .map(
+            |one| json!({ "label": one.label, "difficulty": one.difficulty, "result": one.result }),
+        )
+        .collect();
+    json!({
+        "label": section.label, "title": section.title, "chapter": section.chapter, "page": section.page,
+        "done": section.done, "done_on": section.done_on.map(|day| day.to_string()),
+        "secure": section.secure(), "exercises": own,
+        "needs": plan::keys(subjects, &plan::needs(subjects, place)),
+        "opens": plan::keys(subjects, &plan::opens(subjects, place)),
+    })
+}
+
+/// One section: what it needs, what it opens, and its exercises.
+fn section_page(store: &Store, id: &str, label: &str) -> Result<Output> {
+    edit::section(store, &format!("{id}/{label}"))?;
+    let subjects = plan::subjects(store)?;
+    let Some(place) = plan::place(&subjects, id, label) else {
+        return refuse(format!("{id} has no section {label}."));
+    };
+    let section = &subjects[place.0].sections[place.1];
+    let mut text = format!("{label} {}\n", section.title);
+    for (word, places) in [
+        ("Needs", plan::needs(&subjects, place)),
+        ("Opens", plan::opens(&subjects, place)),
+    ] {
+        if !places.is_empty() {
+            _ = writeln!(text, "\n{word}");
+        }
+        for (subject, section) in places {
+            let (subject, section) = (&subjects[subject], &subjects[subject].sections[section]);
+            let mark = if section.done { "■" } else { "□" };
+            _ = writeln!(
+                text,
+                "  {mark} {}/{:<5} {}",
+                subject.id, section.label, section.title
+            );
+        }
+    }
+    let exercises = plan::exercises(store, id)?;
+    if section.set > 0 {
+        _ = writeln!(text, "\nExercises, {}", section.exercises());
+    }
+    for one in exercises.iter().filter(|one| one.section == section.id) {
+        _ = writeln!(
+            text,
+            "  {:<5} {:<8} {}",
+            one.label, one.difficulty, one.result
+        );
+    }
+    let json = section_json(&subjects, place, &exercises);
     Ok(Output::new(text, json))
 }
 
@@ -368,8 +416,7 @@ fn finish_open(name: &str, open: Vec<launch::Target>) -> Result<Output> {
 
 fn courses(store: &Store) -> Result<Output> {
     let courses = store.all(
-        "SELECT c.id, c.title, c.phase, c.status, c.subject, c.book, c.note, c.harvard,
-                (SELECT COUNT(*) FROM book WHERE course = c.id)
+        "SELECT c.id, c.title, c.phase, c.status, c.subject, c.book, c.note, c.harvard
          FROM course c ORDER BY c.phase, c.position",
         [],
         |row| {
@@ -377,7 +424,7 @@ fn courses(store: &Store) -> Result<Output> {
                 "id": row.get::<_, String>(0)?, "title": row.get::<_, String>(1)?, "phase": row.get::<_, i64>(2)?,
                 "status": row.get::<_, String>(3)?, "subject": row.get::<_, Option<String>>(4)?,
                 "plan": row.get::<_, String>(5)?, "note": row.get::<_, String>(6)?,
-                "harvard": row.get::<_, String>(7)?, "books": row.get::<_, i64>(8)?,
+                "harvard": row.get::<_, String>(7)?,
             }))
         },
     )?;
@@ -415,40 +462,7 @@ fn course(store: &Store, id: &str) -> Result<Output> {
             "There is no course {id}. `maths courses` lists them."
         ));
     };
-    let mut books = store.all(
-        "SELECT id, kind, author, title, edition, level, role, why, url, file, chosen, plan
-         FROM book WHERE course = ?1 ORDER BY plan DESC, chosen DESC, position",
-        [id],
-        |row| {
-            Ok(json!({
-                "id": row.get::<_, i64>(0)?, "kind": row.get::<_, String>(1)?, "author": row.get::<_, String>(2)?,
-                "title": row.get::<_, String>(3)?, "edition": row.get::<_, String>(4)?,
-                "level": row.get::<_, Option<String>>(5)?, "role": row.get::<_, String>(6)?,
-                "why": row.get::<_, String>(7)?, "url": row.get::<_, Option<String>>(8)?,
-                "file": row.get::<_, Option<String>>(9)?, "chosen": row.get::<_, bool>(10)?,
-                "plan": row.get::<_, bool>(11)?, "cited_by": [],
-            }))
-        },
-    )?;
-    let cites = store.all(
-        "SELECT cite.book, university, cite.course, source.url FROM cite JOIN source ON source.id = cite.source
-         JOIN book ON book.id = cite.book WHERE book.course = ?1 ORDER BY cite.rowid",
-        [id],
-        |row| {
-            Ok((row.get::<_, i64>(0)?, json!({
-                "university": row.get::<_, String>(1)?, "course": row.get::<_, String>(2)?, "url": row.get::<_, String>(3)?,
-            })))
-        },
-    )?;
-    for (book, cite) in cites {
-        if let Some(cited) = books
-            .iter_mut()
-            .find(|found| found["id"] == book)
-            .and_then(|book| book["cited_by"].as_array_mut())
-        {
-            cited.push(cite);
-        }
-    }
+    let books = books::of(store, id)?;
     let mut text = format!("{title}\n{note}{}", if note.is_empty() { "" } else { "\n" });
     for book in &books {
         let word = |key: &str| book[key].as_str().unwrap_or_default().to_owned();

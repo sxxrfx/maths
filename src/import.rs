@@ -1,11 +1,12 @@
 //! Brings the first Maths app's data into a new store. The old file is only read.
 
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
 use rusqlite::{Connection, ErrorCode, OpenFlags, params, types::ValueRef};
 use serde_json::{Map, Value};
 
 use crate::{
+    books,
     day::Day,
     plan,
     store::{Error, Result, Store, refuse},
@@ -15,7 +16,7 @@ use crate::{
 const OLD_VERSION: i64 = 6;
 
 /// Tables whose rows go across column by column: old name, new name, old columns, new columns.
-const COPIES: [(&str, &str, &str, &str); 9] = [
+const COPIES: [(&str, &str, &str, &str); 8] = [
     (
         "subjects",
         "subject",
@@ -63,12 +64,6 @@ const COPIES: [(&str, &str, &str, &str); 9] = [
         "course",
         "id, title, phase, strand, harvard, book, note, subject_id, status, position",
         "id, title, phase, strand, harvard, book, note, subject, status, position",
-    ),
-    (
-        "resources",
-        "book",
-        "id, course_id, kind, author, title, edition, level, role, why, url, file, chosen, plan, position",
-        "id, course, kind, author, title, edition, level, role, why, url, file, chosen, plan, position",
     ),
 ];
 
@@ -123,7 +118,9 @@ pub fn import(store: &Store, old: &Path) -> Result<Report> {
     for (source, target, columns, names) in COPIES {
         rows.push((target, copy(&from, store, source, target, columns, names)?));
     }
-    rows.push(("cite", citations(&from, store)?));
+    let [books, cites] = reading(&from, store)?;
+    rows.extend([("book", books), ("cite", cites)]);
+    first_needs(store)?;
     let mut retired = 0;
     for table in RETIRED {
         retired += retire(&from, store, table, &format!("SELECT * FROM {table}"))?;
@@ -196,30 +193,12 @@ fn copy(
     Ok(count)
 }
 
-/// Hundreds of citations point at the same few syllabus pages, so each page is kept once.
-fn citations(from: &Connection, store: &Store) -> Result<usize> {
-    store
-        .db
-        .execute_batch("CREATE TEMP TABLE staged (book, university, course, url)")?;
-    let columns = (
-        "resource_id, university, course, url",
-        "book, university, course, url",
-    );
-    let count = copy(from, store, "resource_uses", "staged", columns.0, columns.1)?;
-    store.db.execute_batch(
-        "INSERT INTO source (university, url) SELECT DISTINCT university, url FROM staged;
-         INSERT INTO cite (book, source, course)
-            SELECT book, source.id, course FROM staged JOIN source USING (university, url);
-         DROP TABLE staged;",
-    )?;
-    Ok(count)
-}
-
-fn retire(from: &Connection, store: &Store, table: &str, query: &str) -> Result<usize> {
+/// The rows of a query, each as an object of its columns.
+fn objects(from: &Connection, query: &str) -> Result<Vec<Map<String, Value>>> {
     let mut read = from.prepare(query)?;
     let names: Vec<String> = read.column_names().into_iter().map(str::to_owned).collect();
     let mut rows = read.query([])?;
-    let mut count = 0;
+    let mut objects = Vec::new();
     while let Some(row) = rows.next()? {
         let mut object = Map::new();
         for (column, name) in names.iter().enumerate() {
@@ -231,13 +210,76 @@ fn retire(from: &Connection, store: &Store, table: &str, query: &str) -> Result<
             };
             object.insert(name.clone(), value);
         }
+        objects.push(object);
+    }
+    Ok(objects)
+}
+
+/// Every course's books in their order, each with the departments that assign it.
+fn reading(from: &Connection, store: &Store) -> Result<[usize; 2]> {
+    let books = objects(
+        from,
+        "SELECT course_id AS course, id, kind, author, title, edition, level, role, why, url, file, chosen, plan
+         FROM resources ORDER BY course_id, position, id",
+    )?;
+    let cites = objects(
+        from,
+        "SELECT resource_id AS book, university, course, url FROM resource_uses ORDER BY rowid",
+    )?;
+    let counts = [books.len(), cites.len()];
+    let mut cited: HashMap<Value, Vec<Value>> = HashMap::new();
+    for mut cite in cites {
+        let book = cite.shift_remove("book").unwrap_or_default();
+        cited.entry(book).or_default().push(cite.into());
+    }
+    let mut list = books::List::new();
+    for mut book in books {
+        let course = book.shift_remove("course").unwrap_or_default();
+        for flag in ["chosen", "plan"] {
+            book[flag] = (book[flag] == 1).into();
+        }
+        let cites = cited.remove(&book["id"]).unwrap_or_default();
+        book.insert("cited_by".into(), cites.into());
+        let course = course.as_str().unwrap_or_default();
+        let kept = list
+            .entry(course)
+            .or_insert_with(|| Value::Array(Vec::new()));
+        kept.as_array_mut()
+            .expect("it was made a list")
+            .push(book.into());
+    }
+    books::save(store, &list)?;
+    Ok(counts)
+}
+
+fn retire(from: &Connection, store: &Store, table: &str, query: &str) -> Result<usize> {
+    let rows = objects(from, query)?;
+    for row in &rows {
         store.run(
             "INSERT INTO retired VALUES (?1, ?2)",
-            params![table, Value::Object(object).to_string()],
+            params![
+                table,
+                serde_json::to_string(row).expect("plain values can be written")
+            ],
         )?;
-        count += 1;
     }
-    Ok(count)
+    Ok(rows.len())
+}
+
+/// What each section of the books in this plan builds on: a first draft, for the tutors to correct.
+fn first_needs(store: &Store) -> Result<()> {
+    for line in include_str!("needs.txt").lines() {
+        let Some((subject, sections)) = line.split_once(" | ") else {
+            continue;
+        };
+        for (label, needs) in sections.split("; ").filter_map(|pair| pair.split_once('=')) {
+            store.run(
+                "UPDATE section SET needs = ?3 WHERE subject = ?1 AND label = ?2",
+                [subject, label, needs],
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// The week's blocks, read from Monday on, become the agreed order. Sessions already done use

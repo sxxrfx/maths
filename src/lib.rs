@@ -2,6 +2,7 @@
 //! app both work through [`command::run`].
 
 pub mod args;
+pub mod books;
 pub mod command;
 pub mod day;
 pub mod edit;

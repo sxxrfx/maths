@@ -5,10 +5,11 @@ mod common;
 use std::path::Path;
 
 use common::Folder;
+use maths::books;
 use rusqlite::{Connection, types::Value};
 
 /// Each query is run on the old file and its partner on the new one; the rows must be equal.
-const SAME: [(&str, &str); 10] = [
+const SAME: [(&str, &str); 8] = [
     (
         "SELECT id, name, book, book_file, thread, status, role, cover_url, position FROM subjects ORDER BY id",
         "SELECT id, name, book, file, thread, status, role, cover, position FROM subject ORDER BY id",
@@ -42,17 +43,6 @@ const SAME: [(&str, &str); 10] = [
         "SELECT id, title, phase, strand, harvard, book, note, subject_id, status, position FROM courses ORDER BY id",
         "SELECT id, title, phase, strand, harvard, book, note, subject, status, position FROM course ORDER BY id",
     ),
-    (
-        "SELECT id, course_id, kind, author, title, edition, level, role, why, url, file, chosen, plan, position
-         FROM resources ORDER BY id",
-        "SELECT id, course, kind, author, title, edition, level, role, why, url, file, chosen, plan, position
-         FROM book ORDER BY id",
-    ),
-    (
-        "SELECT resource_id, university, course, url FROM resource_uses ORDER BY 1, 2",
-        "SELECT book, university, course, url FROM (SELECT cite.book, university, cite.course, url
-         FROM cite JOIN source ON source.id = cite.source) ORDER BY 1, 2",
-    ),
 ];
 
 fn rows(db: &Connection, query: &str) -> Vec<Vec<Value>> {
@@ -64,7 +54,54 @@ fn rows(db: &Connection, query: &str) -> Vec<Vec<Value>> {
         .collect()
 }
 
-fn compare(old: &Path, new: &Path) {
+/// The books as the old app would list them, with who assigns them, from the squeezed list.
+fn same_books(old: &Connection, folder: &Folder) {
+    let kept = books::load(&folder.store()).unwrap();
+    let mut found = Vec::new();
+    let mut cited = Vec::new();
+    for (course, books) in &kept {
+        for book in books.as_array().unwrap() {
+            let text = |value: &serde_json::Value| match value {
+                serde_json::Value::Null => Value::Null,
+                serde_json::Value::Bool(on) => Value::Integer((*on).into()),
+                serde_json::Value::Number(number) => Value::Integer(number.as_i64().unwrap()),
+                other => Value::Text(other.as_str().unwrap().into()),
+            };
+            let mut row = vec![Value::Text(course.clone())];
+            row.extend(BOOK.split(", ").map(|field| text(&book[field])));
+            found.push(row);
+            for cite in book["cited_by"].as_array().unwrap() {
+                let fields = [
+                    &book["id"],
+                    &cite["university"],
+                    &cite["course"],
+                    &cite["url"],
+                ];
+                cited.push(fields.map(text).to_vec());
+            }
+        }
+    }
+    let query = format!("SELECT course_id, {BOOK} FROM resources ORDER BY course_id, position, id");
+    let order = |rows: &mut Vec<Vec<Value>>| rows.sort_by_key(|row| format!("{row:?}"));
+    let mut courses = rows(old, &query);
+    // Courses may come in any order; a course's own books may not.
+    courses.sort_by_key(|row| format!("{:?}", row[0]));
+    found.sort_by_key(|row| format!("{:?}", row[0]));
+    assert_eq!(courses, found);
+    let mut uses = rows(
+        old,
+        "SELECT resource_id, university, course, url FROM resource_uses",
+    );
+    order(&mut uses);
+    order(&mut cited);
+    assert_eq!(uses, cited);
+}
+
+const BOOK: &str = "id, kind, author, title, edition, level, role, why, url, file, chosen, plan";
+
+fn compare(old: &Path, folder: &Folder) {
+    let new = &folder.file();
+    same_books(&Connection::open(old).unwrap(), folder);
     let (old, new) = (
         Connection::open(old).unwrap(),
         Connection::open(new).unwrap(),
@@ -121,7 +158,7 @@ fn compare(old: &Path, new: &Path) {
 #[test]
 fn every_old_row_is_in_the_new_file() {
     let folder = Folder::new();
-    compare(&folder.0.join("old.db"), &folder.file());
+    compare(&folder.0.join("old.db"), &folder);
 }
 
 /// The same check on real data: `MATHS_OLD=<copy of maths.db> cargo test real -- --ignored`.
@@ -131,7 +168,7 @@ fn real_data_comes_across_whole() {
     let old = std::env::var("MATHS_OLD").unwrap();
     let folder = Folder::empty();
     folder.ok(&["import", &old]);
-    compare(Path::new(&old), &folder.file());
+    compare(Path::new(&old), &folder);
 }
 
 #[test]
@@ -139,7 +176,7 @@ fn no_table_of_the_old_app_is_forgotten() {
     let folder = Folder::empty();
     let old = Connection::open(folder.old()).unwrap();
     let covered: String = SAME.iter().map(|(before, _)| *before).collect::<String>()
-        + " schedule day_changes day_blocks block_shifts settings";
+        + " schedule day_changes day_blocks block_shifts settings resources resource_uses";
     for table in rows(&old, "SELECT name FROM sqlite_master WHERE type = 'table'") {
         let Value::Text(name) = &table[0] else {
             panic!()

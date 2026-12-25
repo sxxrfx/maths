@@ -222,3 +222,52 @@ fn anything_can_be_added_changed_and_removed() {
         assert_eq!(contents(&folder.file()), before, "{wrong:?}");
     }
 }
+
+#[test]
+fn what_a_section_needs_follows_a_new_label_and_must_exist() {
+    let folder = Folder::new();
+    folder.ok(&["set", "section", "num/1.2", "needs=1.1 geo/A"]);
+    let needs = || folder.ok(&["subject", "num", "1.2"])["needs"].clone();
+    assert_eq!(needs(), serde_json::json!(["num/1.1", "geo/A"]));
+    folder.ok(&["set", "section", "geo/A", "label=Z"]);
+    folder.ok(&["set", "section", "num/1.1", "label=1.0"]);
+    assert_eq!(needs(), serde_json::json!(["num/1.0", "geo/Z"]));
+    folder.no(&["set", "section", "num/1.2", "needs=9.9"]);
+    folder.no(&["set", "section", "num/1.2", "needs=1.2"]);
+    assert_eq!(needs(), serde_json::json!(["num/1.0", "geo/Z"]));
+    folder.ok(&["set", "section", "num/1.2", "needs="]);
+    assert_eq!(needs(), serde_json::json!([]));
+}
+
+#[test]
+fn the_reading_list_takes_changes_and_refuses_nonsense() {
+    let folder = Folder::new();
+    let books = |course: &str| folder.ok(&["course", course])["books"].clone();
+    let first = books("num")[0].clone();
+    folder.ok(&["add", "book", "course=num", "title=Second", "plan=1"]);
+    let now = books("num");
+    assert_eq!(
+        (&now[0]["title"], &now[0]["plan"]),
+        (&"Second".into(), &true.into())
+    );
+    assert_eq!(
+        (&now[1]["id"], &now[1]["plan"]),
+        (&first["id"], &false.into())
+    );
+    assert_eq!(now[1]["cited_by"], first["cited_by"]);
+    let id = now[0]["id"].to_string();
+    folder.ok(&["set", "book", &id, "course=later", "why=For later"]);
+    assert_eq!(books("num").as_array().unwrap().len(), 1);
+    assert_eq!(books("later").as_array().unwrap().len(), 2);
+    for wrong in ["course=none", "level=easy", "title=", "position=first"] {
+        folder.no(&["set", "book", &id, wrong]);
+    }
+    folder.no(&["add", "book", "title=Lost"]);
+    folder.no(&["remove", "book", "999"]);
+    folder.ok(&["set", "course", "later", "id=soon"]);
+    assert_eq!(books("soon").as_array().unwrap().len(), 2);
+    folder.ok(&["remove", "book", &id]);
+    assert_eq!(books("soon").as_array().unwrap().len(), 1);
+    folder.ok(&["remove", "course", "soon"]);
+    assert_eq!(maths::books::load(&folder.store()).unwrap().len(), 1);
+}

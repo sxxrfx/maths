@@ -1,13 +1,13 @@
 //! What the panel shows, as a list of shapes with places. Nothing here knows about macOS:
 //! the app draws the list, finds clicks in it and reads it out, and a test can check it.
 
-use std::{collections::BTreeSet, path::PathBuf};
+use std::path::PathBuf;
 
 use serde_json::Value;
 
 use crate::{
     day::duration,
-    plan::{Section, Step, Subject},
+    plan::{self, Exercise, Place, Section, Step, Subject},
     today::{Lead, Today},
 };
 
@@ -70,6 +70,10 @@ pub enum Shape {
     Square(Mark),
     /// One small square per section, with the place of each.
     Strip(Vec<(f64, f64, Mark)>),
+    /// Every section of a subject and the lines between those that build on each other.
+    Map(Map),
+    /// One of the map's squares, which draws it.
+    Cell(usize),
     /// How many of five.
     Level(i64),
     Line,
@@ -77,14 +81,29 @@ pub enum Shape {
     Row,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct Map {
+    /// Middle of each square from the map's corner, its mark, and its section's label and title.
+    pub cells: Vec<(f64, f64, Mark, String, String)>,
+    /// From the section that is needed to the one that needs it.
+    pub lines: Vec<(usize, usize)>,
+    /// The square whose lines and name stand out while the pointer is on no other.
+    pub at: usize,
+    /// How far squares are apart in a row.
+    pub step: f64,
+}
+
+/// How far the map's rows are apart.
+pub const MAP_ROW: f64 = 30.0;
+
 /// What pressing something does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Act {
     /// Runs a command, the same one an agent would.
     Run(Vec<String>),
     Go(Page),
-    /// Opens or closes a chapter or a course's books.
-    Fold(String),
+    /// Shows a chapter's sections or a course's books in place of another's.
+    Pick(String),
     Web(String),
     Menu,
 }
@@ -93,6 +112,8 @@ pub enum Act {
 pub enum Page {
     Today,
     Subject(String),
+    /// A subject and one of its sections' labels.
+    Section(String, String),
     Courses,
 }
 
@@ -122,10 +143,9 @@ pub struct Item {
 pub enum Content<'a> {
     Today(&'a Today),
     Subject(&'a Today, &'a Subject),
-    Courses {
-        courses: &'a Value,
-        books: &'a [Value],
-    },
+    Section(&'a Today, Place, &'a [Exercise]),
+    /// Every course, and the one whose books are shown.
+    Courses(&'a Value, Option<&'a Value>),
     /// No data yet, and where the old app's is if it is on this Mac.
     Missing(Option<PathBuf>),
     /// The data cannot be used, why, and the days of the saved copies.
@@ -139,7 +159,7 @@ pub type Measure<'a> = &'a dyn Fn(&str, Font, f64) -> (f64, f64);
 pub fn lay_out(
     content: &Content,
     notice: Option<&str>,
-    folds: &BTreeSet<String>,
+    picked: Option<&str>,
     measure: Measure,
 ) -> (Vec<Item>, f64) {
     let mut sheet = Sheet {
@@ -149,8 +169,13 @@ pub fn lay_out(
     };
     match content {
         Content::Today(today) => today_page(&mut sheet, today, notice),
-        Content::Subject(today, subject) => subject_page(&mut sheet, today, subject, folds, notice),
-        Content::Courses { courses, books } => courses_page(&mut sheet, courses, books, notice),
+        Content::Subject(today, subject) => {
+            subject_page(&mut sheet, today, subject, picked, notice)
+        }
+        Content::Section(today, place, exercises) => {
+            section_page(&mut sheet, today, *place, exercises, notice)
+        }
+        Content::Courses(courses, open) => courses_page(&mut sheet, courses, *open, notice),
         Content::Missing(old) => missing_page(&mut sheet, old.as_ref(), notice),
         Content::Damaged(why, copies) => damaged_page(&mut sheet, why, copies, notice),
     }
@@ -264,17 +289,28 @@ impl Sheet<'_> {
         self.y = y + 15.0;
     }
 
-    fn back(&mut self, title: &str) {
+    fn back(&mut self, name: &str, page: Page) {
         let y = self.y + 3.0;
         self.link(
             MARGIN,
             y,
-            "‹ Today",
-            "Back to today",
-            Some(Act::Go(Page::Today)),
+            &format!("‹ {name}"),
+            &format!("Back to {name}"),
+            Some(Act::Go(page)),
         );
         self.y += 38.0;
-        self.paragraph(MARGIN, title, Font::Title, Ink::Ink);
+    }
+
+    /// A section's number stands beside its name, so a long name wraps under itself.
+    fn heading(&mut self, label: &str, title: &str) {
+        let mut x = MARGIN;
+        if !label.is_empty() {
+            let w = (self.measure)(label, Font::Title, INNER).0.ceil();
+            let y = self.y;
+            self.text(x, y, w, label, Font::Title, Ink::Pen).name = format!("Section {label}");
+            x += w + 14.0;
+        }
+        self.paragraph(x, title, Font::Title, Ink::Ink);
     }
 
     fn notice(&mut self, notice: Option<&str>) {
@@ -364,7 +400,7 @@ fn today_page(sheet: &mut Sheet, today: &Today, notice: Option<&str>) {
 
     sheet.rule();
     for subject in &today.subjects {
-        subject_strip(sheet, today, subject);
+        subject_strip(sheet, subject);
     }
     for check in &today.open_checks {
         let y = sheet.y;
@@ -434,16 +470,7 @@ fn lead_block(sheet: &mut Sheet, today: &Today, lead: &Lead) {
     };
     sheet.paragraph(MARGIN, &kind, Font::Strong, Ink::Ink);
     sheet.y += 4.0;
-    // The section's number stands beside its name, so a long name wraps under itself.
-    let mut x = MARGIN;
-    if !lead.label.is_empty() {
-        let w = (sheet.measure)(&lead.label, Font::Title, INNER).0.ceil();
-        let y = sheet.y;
-        sheet.text(x, y, w, &lead.label, Font::Title, Ink::Pen).name =
-            format!("Section {}", lead.label);
-        x += w + 14.0;
-    }
-    sheet.paragraph(x, &lead.title, Font::Title, Ink::Ink);
+    sheet.heading(&lead.label, &lead.title);
     sheet.y += 6.0;
     sheet.paragraph(MARGIN, &today.place(lead), Font::Body, Ink::Soft);
 
@@ -469,10 +496,13 @@ fn lead_block(sheet: &mut Sheet, today: &Today, lead: &Lead) {
         sheet.button(x, "Stop here for now", false, words(&["stop"]));
         sheet.y += 36.0 + 14.0;
         let y = sheet.y;
-        let x = openers(sheet, today, lead.subject, MARGIN, y);
+        let x = openers(sheet, today, lead.subject, None, MARGIN, y);
         sheet.link(x, y, "Discard", "Discard this session", words(&["discard"]));
         sheet.y += 18.0;
         return;
+    }
+    if let Some(place) = today.place_of(lead) {
+        ties(sheet, today, place, 2);
     }
     sheet.y += 20.0;
     let x = sheet.button(MARGIN, "Start", true, words(&["start"]));
@@ -499,7 +529,14 @@ fn lead_block(sheet: &mut Sheet, today: &Today, lead: &Lead) {
 }
 
 /// Links to the subject's tutor and book, those it has.
-fn openers(sheet: &mut Sheet, today: &Today, index: usize, mut x: f64, y: f64) -> f64 {
+fn openers(
+    sheet: &mut Sheet,
+    today: &Today,
+    index: usize,
+    section: Option<&str>,
+    mut x: f64,
+    y: f64,
+) -> f64 {
     let subject = &today.subjects[index];
     if today.thread(index).is_some() {
         x = sheet.link(
@@ -516,10 +553,100 @@ fn openers(sheet: &mut Sheet, today: &Today, index: usize, mut x: f64, y: f64) -
             y,
             "Book",
             &format!("Open {}", subject.book),
-            words(&["open", &subject.id, "book"]),
+            match section {
+                Some(label) => words(&["open", &subject.id, "book", label]),
+                None => words(&["open", &subject.id, "book"]),
+            },
         );
     }
     x
+}
+
+/// What a section needs and what it opens, each a link to its own page. No more than `most`
+/// of either are listed, or one more when a line saying so would take its place.
+fn ties(sheet: &mut Sheet, today: &Today, place: Place, most: usize) {
+    const LEFT: f64 = MARGIN + 52.0;
+    let subjects = &today.subjects;
+    let sides = [
+        ("Needs", plan::needs(subjects, place)),
+        ("Opens", plan::opens(subjects, place)),
+    ];
+    let labels = sides
+        .iter()
+        .flat_map(|(_, places)| places)
+        .map(|&(subject, section)| {
+            (sheet.measure)(&subjects[subject].sections[section].label, Font::Row, 80.0).0
+        })
+        .fold(0.0, f64::max)
+        .ceil()
+        + 10.0;
+    if sides.iter().any(|(_, places)| !places.is_empty()) {
+        sheet.y += 12.0;
+    }
+    for (word, places) in sides {
+        if !places.is_empty() {
+            let y = sheet.y + 4.0;
+            sheet
+                .text(MARGIN, y, 44.0, word, Font::Body, Ink::Soft)
+                .name = word.into();
+        }
+        let shown = if places.len() > most + 1 {
+            most
+        } else {
+            places.len()
+        };
+        for &(at, index) in &places[..shown] {
+            let (subject, section) = (&subjects[at], &subjects[at].sections[index]);
+            let y = sheet.y;
+            let state = if section.done { "done" } else { "not done" };
+            let row = sheet.put(
+                LEFT - 8.0,
+                y,
+                WIDTH - MARGIN - LEFT + 16.0,
+                26.0,
+                Shape::Row,
+            );
+            row.name = format!("{} {}, {state}", section.label, section.title);
+            row.act = Some(Act::Go(Page::Section(
+                subject.id.clone(),
+                section.label.clone(),
+            )));
+            let mark = mark(section, subject.now() == Some(index));
+            sheet.put(LEFT, y + 8.5, 9.0, 9.0, Shape::Square(mark));
+            sheet.text(
+                LEFT + 19.0,
+                y + 2.0,
+                labels,
+                &section.label,
+                Font::Row,
+                Ink::Soft,
+            );
+            let taken = if at == place.0 {
+                0.0
+            } else {
+                sheet.right(y + 4.0, &subject.name, Ink::Soft) + 10.0
+            };
+            let x = LEFT + 19.0 + labels;
+            sheet.text(
+                x,
+                y + 2.0,
+                WIDTH - MARGIN - x - taken,
+                &section.title,
+                Font::Row,
+                Ink::Ink,
+            );
+            sheet.y += 26.0;
+        }
+        if shown < places.len() {
+            let (subject, section) = (&subjects[place.0], &subjects[place.0].sections[place.1]);
+            let page = Page::Section(subject.id.clone(), section.label.clone());
+            let more = format!("{} more", places.len() - shown);
+            let name = format!("{more} that {} opens", section.label);
+            let y = sheet.y + 4.0;
+            sheet.link(LEFT, y, &more, &name, Some(Act::Go(page)));
+            sheet.y += 26.0;
+        }
+    }
 }
 
 /// Coming turns. Pressing one puts it first.
@@ -573,8 +700,8 @@ fn turns(sheet: &mut Sheet, today: &Today, heading: &str, leads: &[&Lead]) {
     }
 }
 
-fn subject_strip(sheet: &mut Sheet, today: &Today, subject: &Subject) {
-    let now = subject.sections.iter().position(|section| !section.done);
+fn subject_strip(sheet: &mut Sheet, subject: &Subject) {
+    let now = subject.now();
     let mut cells = Vec::new();
     let (mut x, mut y) = (0.0, 0.0);
     for (index, section) in subject.sections.iter().enumerate() {
@@ -607,7 +734,6 @@ fn subject_strip(sheet: &mut Sheet, today: &Today, subject: &Subject) {
     sheet.right(top, &count, Ink::Soft);
     sheet.put(MARGIN, top + 23.0, INNER, y + 6.0, Shape::Strip(cells));
     sheet.y = top + 23.0 + y + 6.0 + 14.0;
-    debug_assert!(!today.subjects.is_empty());
 }
 
 fn mark(section: &Section, now: bool) -> Mark {
@@ -624,10 +750,11 @@ fn subject_page(
     sheet: &mut Sheet,
     today: &Today,
     subject: &Subject,
-    folds: &BTreeSet<String>,
+    picked: Option<&str>,
     notice: Option<&str>,
 ) {
-    sheet.back(&subject.name);
+    sheet.back("Today", Page::Today);
+    sheet.paragraph(MARGIN, &subject.name, Font::Title, Ink::Ink);
     sheet.notice(notice);
     sheet.y += 4.0;
     sheet.paragraph(MARGIN, &subject.book, Font::Body, Ink::Soft);
@@ -646,7 +773,7 @@ fn subject_page(
         .position(|other| other.id == subject.id)
         .unwrap_or(0);
     let y = sheet.y + 12.0;
-    let x = openers(sheet, today, index, MARGIN, y);
+    let x = openers(sheet, today, index, None, MARGIN, y);
     if today.next.as_ref().is_none_or(|next| next.subject != index) {
         sheet.link(
             x,
@@ -658,32 +785,27 @@ fn subject_page(
     }
     sheet.y = y + 18.0;
     sheet.rule();
-    sheet.y -= 6.0;
-
-    let now = subject
-        .sections
+    let chapters = subject.chapters();
+    let now = subject.now().map(|index| subject.sections[index].id);
+    let here = |(_, sections): &&(&str, Vec<&Section>)| {
+        sections.iter().any(|section| Some(section.id) == now)
+    };
+    let shown = chapters
         .iter()
-        .find(|section| !section.done)
-        .map(|section| section.id);
-    for (chapter, sections) in subject.chapters() {
-        let here = sections.iter().any(|section| Some(section.id) == now);
-        // The chapter being studied is open until it is closed; the others are the reverse.
-        let open = here != folds.contains(chapter);
-        let done = sections.iter().filter(|section| section.done).count();
+        .find(|(chapter, _)| Some(*chapter) == picked)
+        .or_else(|| chapters.iter().find(here))
+        .or(chapters.last());
+    if let Some((chapter, sections)) = shown {
+        map(sheet, today, index, &chapters, chapter);
+        sheet.rule();
         if !chapter.is_empty() {
-            let count = format!("{done} of {}", sections.len());
-            let state = if open { "shown" } else { "hidden" };
-            let y = sheet.row(
-                28.0,
-                format!("{chapter}, {count} done, sections {state}"),
-                Some(Act::Fold(chapter.into())),
-            );
-            let font = if open { Font::Strong } else { Font::Body };
-            sheet.text(MARGIN, y + 5.0, INNER - 70.0, chapter, font, Ink::Ink);
-            sheet.right(y + 5.0, &count, Ink::Soft);
-            if !open {
-                continue;
-            }
+            let done = sections.iter().filter(|section| section.done).count();
+            let y = sheet.y + 5.0;
+            sheet.right(y, &format!("{done} of {}", sections.len()), Ink::Soft);
+            sheet
+                .text(MARGIN, y, INNER - 70.0, chapter, Font::Strong, Ink::Ink)
+                .name = format!("{chapter}, {done} of {} sections done", sections.len());
+            sheet.y += 28.0;
         }
         let labels = sections
             .iter()
@@ -695,7 +817,6 @@ fn subject_page(
             section_row(sheet, subject, section, labels, Some(section.id) == now);
         }
         check_row(sheet, today, subject, chapter);
-        sheet.y += 8.0;
     }
 
     if !subject.skills.is_empty() {
@@ -725,6 +846,78 @@ fn subject_page(
     }
 }
 
+/// The subject as a map: a row for each chapter, a square for each section, and a line from
+/// each section to those that need it. A chapter's name shows its sections below.
+fn map(
+    sheet: &mut Sheet,
+    today: &Today,
+    subject: usize,
+    chapters: &[(&str, Vec<&Section>)],
+    shown: &str,
+) {
+    #![expect(clippy::cast_precision_loss, reason = "a book has few sections")]
+    let sections = &today.subjects[subject].sections;
+    let now = today.subjects[subject].now();
+    let most = chapters.iter().map(|(_, sections)| sections.len()).max();
+    let gaps = most.unwrap_or(1).saturating_sub(1).max(1) as f64;
+    let step = (210.0 / gaps).min(26.0);
+    let left = INNER - 7.0 - gaps * step;
+    let top = sheet.y;
+    let mut cells = vec![(0.0, 0.0); sections.len()];
+    for (row, (chapter, own)) in chapters.iter().enumerate() {
+        let y = row as f64 * MAP_ROW;
+        for (index, section) in own.iter().enumerate() {
+            if let Some(at) = sections.iter().position(|other| other.id == section.id) {
+                cells[at] = (left + index as f64 * step, y + 14.0);
+            }
+        }
+        if chapter.is_empty() {
+            continue;
+        }
+        let item = sheet.put(MARGIN - 8.0, top + y, left - 6.0, 28.0, Shape::Row);
+        item.name = format!("Show {chapter}");
+        item.act = Some(Act::Pick((*chapter).into()));
+        let font = if *chapter == shown {
+            Font::Strong
+        } else {
+            Font::Body
+        };
+        sheet.text(MARGIN, top + y + 5.0, left - 16.0, chapter, font, Ink::Ink);
+    }
+    let lines = (0..sections.len())
+        .flat_map(|index| {
+            let needs = plan::needs(&today.subjects, (subject, index));
+            let own = needs.into_iter().filter(|(other, _)| *other == subject);
+            own.map(move |(_, need)| (need, index))
+        })
+        .collect();
+    let at = now.unwrap_or(sections.len() - 1);
+    let named = sections.iter().zip(&cells).enumerate();
+    let map = Map {
+        cells: named
+            .map(|(index, (section, &(x, y)))| {
+                let mark = mark(section, Some(index) == now);
+                (x, y, mark, section.label.clone(), section.title.clone())
+            })
+            .collect(),
+        lines,
+        at,
+        step,
+    };
+    let h = chapters.len() as f64 * MAP_ROW;
+    sheet.put(MARGIN, top, INNER, h + 28.0, Shape::Map(map));
+    for (index, (section, (x, y))) in sections.iter().zip(cells).enumerate() {
+        let (x, y) = (MARGIN + x - step / 2.0, top + y - 13.0);
+        let item = sheet.put(x, y, step, 26.0, Shape::Cell(index));
+        let state = if section.done { "done" } else { "not done" };
+        item.name = format!("{} {}, {state}", section.label, section.title);
+        let id = today.subjects[subject].id.clone();
+        item.act = Some(Act::Go(Page::Section(id, section.label.clone())));
+    }
+    // The name of the square under the pointer goes below the rows.
+    sheet.y = top + h + 28.0;
+}
+
 fn section_row(sheet: &mut Sheet, subject: &Subject, section: &Section, labels: f64, now: bool) {
     let y = sheet.y;
     let (what, state) = if section.done {
@@ -732,17 +925,18 @@ fn section_row(sheet: &mut Sheet, subject: &Subject, section: &Section, labels: 
     } else {
         ("done", "not done")
     };
-    // The square is ticked; the name opens the book there.
+    // The square is ticked; the name goes to the section's page.
     let name = format!("Mark {} {}, {state}", section.label, section.title);
     let tick = sheet.put(MARGIN - 8.0, y, 28.0, 28.0, Shape::Row);
     tick.name = name;
     tick.act = words(&["unit", what, &subject.id, &section.label]);
     sheet.put(MARGIN, y + 9.5, 9.0, 9.0, Shape::Square(mark(section, now)));
-    if subject.file.is_some() {
-        let open = sheet.put(MARGIN + 20.0, y, INNER - 12.0, 28.0, Shape::Row);
-        open.name = format!("Open the book at {} {}", section.label, section.title);
-        open.act = words(&["open", &subject.id, "book", &section.label]);
-    }
+    let open = sheet.put(MARGIN + 20.0, y, INNER - 12.0, 28.0, Shape::Row);
+    open.name = format!("Go to {} {}", section.label, section.title);
+    open.act = Some(Act::Go(Page::Section(
+        subject.id.clone(),
+        section.label.clone(),
+    )));
     let x = MARGIN + 24.0;
     sheet.text(x, y + 3.0, labels, &section.label, Font::Row, Ink::Soft);
     let note = section.exercises();
@@ -805,6 +999,77 @@ fn check_row(sheet: &mut Sheet, today: &Today, subject: &Subject, chapter: &str)
     sheet.y += 28.0;
 }
 
+// ---- One section -------------------------------------------------------------
+
+fn section_page(
+    sheet: &mut Sheet,
+    today: &Today,
+    place: Place,
+    exercises: &[Exercise],
+    notice: Option<&str>,
+) {
+    let subject = &today.subjects[place.0];
+    let section = &subject.sections[place.1];
+    let (id, label) = (subject.id.as_str(), section.label.as_str());
+    sheet.back(&subject.name, Page::Subject(id.into()));
+    sheet.heading(label, &section.title);
+    sheet.notice(notice);
+    sheet.y += 6.0;
+    sheet.paragraph(MARGIN, &subject.pages(place.1), Font::Body, Ink::Soft);
+    ties(sheet, today, place, usize::MAX - 1);
+    sheet.y += 20.0;
+    let (text, what) = if section.done {
+        ("Not done after all", "todo")
+    } else {
+        ("Mark as done", "done")
+    };
+    let x = sheet.button(MARGIN, text, false, words(&["unit", what, id, label]));
+    let y = sheet.y + 9.0;
+    openers(sheet, today, place.0, Some(label), x + 8.0, y);
+    sheet.y += 36.0;
+    sheet.rule();
+    let own: Vec<_> = exercises
+        .iter()
+        .filter(|exercise| exercise.section == section.id)
+        .collect();
+    if own.is_empty() {
+        let text = if section.done {
+            "No exercises were set."
+        } else {
+            "Your tutor sets the exercises when you get here."
+        };
+        sheet.paragraph(MARGIN, text, Font::Body, Ink::Soft);
+        return;
+    }
+    sheet.paragraph(MARGIN, "Exercises", Font::Body, Ink::Soft);
+    sheet.y += 4.0;
+    for exercise in own {
+        // Each press moves the mark on to the next of the four.
+        let (state, next, ink) = match exercise.result.as_str() {
+            "unaided" => ("unaided", "hint", Ink::Ink),
+            "hint" => ("with a hint", "unsolved", Ink::Soft),
+            "unsolved" => ("unsolved", "assigned", Ink::Soft),
+            _ => ("to do", "unaided", Ink::Soft),
+        };
+        let name = format!(
+            "Exercise {}, {}, {state}. Change",
+            exercise.label, exercise.difficulty
+        );
+        let act = words(&["exercise", "mark", id, label, &exercise.label, next]);
+        let y = sheet.row(28.0, name, act);
+        sheet.text(MARGIN, y + 5.0, 34.0, &exercise.label, Font::Body, Ink::Ink);
+        sheet.text(
+            MARGIN + 38.0,
+            y + 5.0,
+            100.0,
+            &exercise.difficulty,
+            Font::Body,
+            Ink::Soft,
+        );
+        sheet.right(y + 5.0, state, ink);
+    }
+}
+
 // ---- All courses -------------------------------------------------------------
 
 const PHASES: [&str; 5] = [
@@ -815,8 +1080,9 @@ const PHASES: [&str; 5] = [
     "Beyond the core",
 ];
 
-fn courses_page(sheet: &mut Sheet, courses: &Value, books: &[Value], notice: Option<&str>) {
-    sheet.back("All courses");
+fn courses_page(sheet: &mut Sheet, courses: &Value, open: Option<&Value>, notice: Option<&str>) {
+    sheet.back("Today", Page::Today);
+    sheet.paragraph(MARGIN, "All courses", Font::Title, Ink::Ink);
     sheet.notice(notice);
     let mut phase = 0;
     for course in courses.as_array().into_iter().flatten() {
@@ -836,7 +1102,7 @@ fn courses_page(sheet: &mut Sheet, courses: &Value, books: &[Value], notice: Opt
         let y = sheet.row(
             28.0,
             format!("{}, books", word("title")),
-            Some(Act::Fold(word("id").into())),
+            Some(Act::Pick(word("id").into())),
         );
         let state = match (course["subject"].as_str(), word("status")) {
             (_, "done") => "done",
@@ -866,7 +1132,7 @@ fn courses_page(sheet: &mut Sheet, courses: &Value, books: &[Value], notice: Opt
             }
             None => _ = sheet.right(y + 4.0, state, Ink::Soft),
         }
-        for open in books.iter().filter(|open| open["id"] == course["id"]) {
+        if let Some(open) = open.filter(|open| open["id"] == course["id"]) {
             book_list(sheet, open);
         }
     }

@@ -116,7 +116,7 @@ impl Store {
     pub fn in_memory(home: &Path) -> Result<Self> {
         let store = Self::with(Connection::open_in_memory()?, home)?;
         // The size that made the imported data smallest.
-        store.db.execute_batch("PRAGMA page_size = 2048")?;
+        store.db.execute_batch("PRAGMA page_size = 1024")?;
         store.db.execute_batch(SCHEMA)?;
         store
             .db

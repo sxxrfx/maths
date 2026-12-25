@@ -80,12 +80,11 @@ fn run(words: &[String]) -> Result<(String, Value)> {
                 // The app redraws if it is open; if it is not, there is nothing to redraw.
                 let _ = socket::ask(&home, &["refresh".into()]);
             }
-            let profile = store::Store::open(&home)
-                .and_then(|store| store.setting("browser-profile"))
-                .ok()
-                .flatten();
-            for target in &output.open {
-                target.open(profile.as_deref())?;
+            if !output.open.is_empty() {
+                let profile = store::Store::open(&home)?.setting("browser-profile")?;
+                for target in &output.open {
+                    target.open(profile.as_deref())?;
+                }
             }
             Ok((output.text, output.json))
         }

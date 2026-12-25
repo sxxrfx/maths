@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     day::{Day, duration},
-    plan::{self, Clock, Exam, Section, Step, Subject},
+    plan::{self, Clock, Exam, Place, Step, Subject},
     store::{Result, Store},
 };
 
@@ -124,9 +124,9 @@ impl Today {
     }
 
     /// The section a lead is about, if it is about one.
-    pub fn section(&self, lead: &Lead) -> Option<&Section> {
+    pub fn place_of(&self, lead: &Lead) -> Option<Place> {
         match lead.step {
-            Step::Section(index) => self.subjects[lead.subject].sections.get(index),
+            Step::Section(index) => Some((lead.subject, index)),
             Step::Check(_) | Step::Final => None,
         }
     }
@@ -137,12 +137,7 @@ impl Today {
         let Step::Section(index) = lead.step else {
             return "With your tutor".into();
         };
-        let mut place = subject.author().to_owned();
-        match (subject.sections[index].page, subject.last_page(index)) {
-            (Some(first), Some(last)) => _ = write!(place, ", pages {first} to {last}"),
-            (Some(first), None) => _ = write!(place, ", page {first}"),
-            (None, _) => {}
-        }
+        let mut place = subject.pages(index);
         let exercises = subject.sections[index].exercises();
         if !exercises.is_empty() {
             _ = write!(
@@ -172,7 +167,9 @@ impl Today {
 
     fn lead_json(&self, lead: &Lead) -> Value {
         let subject = &self.subjects[lead.subject];
-        let section = self.section(lead);
+        let section = self
+            .place_of(lead)
+            .map(|(subject, section)| &self.subjects[subject].sections[section]);
         json!({
             "subject": subject.id,
             "name": subject.name,
@@ -183,6 +180,8 @@ impl Today {
             "place": self.place(lead),
             "page": section.and_then(|section| section.page),
             "exercises": section.map(|section| json!({ "set": section.set, "marked": section.marked, "unaided": section.unaided })),
+            "needs": self.place_of(lead).map(|place| plan::keys(&self.subjects, &plan::needs(&self.subjects, place))),
+            "opens": self.place_of(lead).map(|place| plan::keys(&self.subjects, &plan::opens(&self.subjects, place))),
             "video": subject.video.as_ref().map(|video| json!({ "id": video.id, "title": video.title, "url": video.url })),
             "book_file": subject.file,
             "thread": self.thread(lead.subject),

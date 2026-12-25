@@ -6,6 +6,7 @@ use std::path::Path;
 use rusqlite::types::Value as Sql;
 
 use crate::{
+    books,
     day::Day,
     launch,
     store::{Result, Store, refuse},
@@ -27,7 +28,7 @@ const KINDS: [Kind; 9] = [
         name: "section",
         fields: &[
             "subject", "label", "title", "chapter", "page", "status", "read_on", "done_on",
-            "position",
+            "position", "needs",
         ],
     },
     Kind {
@@ -194,19 +195,37 @@ fn checked(name: &str, value: &str) -> Result<Sql> {
 
 pub fn set(store: &Store, name: &str, key: &str, words: &[String]) -> Result<String> {
     let kind = kind(name)?;
+    if kind.name == "book" {
+        books::set(store, key, fields(kind, words)?)?;
+        return Ok(format!("Changed book {key}."));
+    }
     let (filter, keys) = find(store, kind, key)?;
     for (field, value) in fields(kind, words)? {
-        // A course's plan follows one book.
-        if kind.name == "book" && field == "plan" && value == Sql::Integer(1) {
-            store.run(
-                "UPDATE book SET plan = 0 WHERE course = (SELECT course FROM book WHERE id = ?1)",
-                [key],
-            )?;
-        }
-        let cleared = if value == Sql::Null && field == "chapter" && kind.name == "section" {
-            Sql::Text(String::new())
-        } else {
-            value
+        let cleared = match (kind.name, field, value) {
+            ("section", "chapter" | "needs", Sql::Null) => Sql::Text(String::new()),
+            ("section", "needs", Sql::Text(needs)) => {
+                let own = key.split('/').next().unwrap_or_default();
+                for need in needs.split_whitespace() {
+                    let need = if need.contains('/') {
+                        need.into()
+                    } else {
+                        format!("{own}/{need}")
+                    };
+                    if section(store, &need)? == section(store, key)? {
+                        return refuse("A section cannot need itself.");
+                    }
+                }
+                Sql::Text(needs)
+            }
+            ("section", "label", Sql::Text(label)) => {
+                relabel(store, key, &label)?;
+                Sql::Text(label)
+            }
+            ("course", "id", Sql::Text(id)) => {
+                books::moved(store, key, Some(&id))?;
+                Sql::Text(id)
+            }
+            (_, _, value) => value,
         };
         let mut values = keys.clone();
         values.push(cleared);
@@ -220,6 +239,41 @@ pub fn set(store: &Store, name: &str, key: &str, words: &[String]) -> Result<Str
     Ok(format!("Changed {} {key}.", kind.name))
 }
 
+/// Sections that need this one go on naming it once its label changes.
+fn relabel(store: &Store, key: &str, label: &str) -> Result<()> {
+    let own = key.split('/').next().unwrap_or_default();
+    let rows = store.all(
+        "SELECT id, subject, needs FROM section WHERE needs <> ''",
+        [],
+        |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        },
+    )?;
+    for (id, subject, needs) in rows {
+        let renamed: Vec<String> = needs
+            .split_whitespace()
+            .map(|need| {
+                if need == key {
+                    format!("{own}/{label}")
+                } else if subject == own && format!("{own}/{need}") == key {
+                    label.into()
+                } else {
+                    need.into()
+                }
+            })
+            .collect();
+        store.run(
+            "UPDATE section SET needs = ?2 WHERE id = ?1",
+            rusqlite::params![id, renamed.join(" ")],
+        )?;
+    }
+    Ok(())
+}
+
 pub fn add(store: &Store, name: &str, words: &[String]) -> Result<String> {
     let kind = kind(name)?;
     match kind.name {
@@ -229,6 +283,9 @@ pub fn add(store: &Store, name: &str, words: &[String]) -> Result<String> {
         _ => {}
     }
     let mut fields = fields(kind, words)?;
+    if kind.name == "book" {
+        return Ok(format!("Added book {}.", books::add(store, fields)?));
+    }
     if kind.fields.contains(&"position") && !fields.iter().any(|(name, _)| *name == "position") {
         let last = store.one(
             &format!("SELECT COALESCE(MAX(position), 0) + 1 FROM {}", kind.name),
@@ -257,7 +314,14 @@ pub fn add(store: &Store, name: &str, words: &[String]) -> Result<String> {
 
 pub fn remove(store: &Store, name: &str, key: &str, again: bool) -> Result<String> {
     let kind = kind(name)?;
+    if kind.name == "book" {
+        books::remove(store, key)?;
+        return Ok(format!("Removed book {key}."));
+    }
     let (filter, values) = find(store, kind, key)?;
+    if kind.name == "course" {
+        books::moved(store, key, None)?;
+    }
     if kind.name == "subject" && !again {
         let sessions: i64 = store
             .one(

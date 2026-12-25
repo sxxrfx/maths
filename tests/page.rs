@@ -2,11 +2,10 @@
 
 mod common;
 
-use std::collections::BTreeSet;
-
 use common::Folder;
 use maths::{
-    page::{Act, Content, Font, Item, Shape, WIDTH, lay_out},
+    page::{Act, Content, Font, Item, Page, Shape, WIDTH, lay_out},
+    plan,
     today::Today,
 };
 
@@ -26,12 +25,8 @@ fn measure(text: &str, font: Font, width: f64) -> (f64, f64) {
 }
 
 fn page(content: &Content) -> Vec<Item> {
-    let folds = BTreeSet::from([
-        "num".to_owned(),
-        "later".to_owned(),
-        "2 Fractions".to_owned(),
-    ]);
-    let (items, height) = lay_out(content, Some("Something went wrong."), &folds, &measure);
+    let picked = Some("2 Fractions");
+    let (items, height) = lay_out(content, Some("Something went wrong."), picked, &measure);
     for item in &items {
         assert!(
             item.at.x >= 0.0 && item.at.x + item.at.w <= WIDTH,
@@ -120,18 +115,20 @@ fn the_other_pages_hold_together() {
     ]);
     folder.ok(&["unit", "done", "num", "1.2"]);
     let today = Today::load(&folder.store()).unwrap();
-    for subject in &today.subjects {
+    for (at, subject) in today.subjects.iter().enumerate() {
         page(&Content::Subject(&today, subject));
+        let exercises = plan::exercises(&folder.store(), &subject.id).unwrap();
+        for section in 0..subject.sections.len() {
+            page(&Content::Section(&today, (at, section), &exercises));
+        }
     }
-    let books = [
-        folder.ok(&["course", "num"]),
-        folder.ok(&["course", "later"]),
-    ];
-    let courses = page(&Content::Courses {
-        courses: &folder.ok(&["courses"]),
-        books: &books,
-    });
-    assert!(names(&courses).contains(&"Open One, A Book of Numbers"));
+    let courses = folder.ok(&["courses"]);
+    page(&Content::Courses(&courses, None));
+    let open = page(&Content::Courses(
+        &courses,
+        Some(&folder.ok(&["course", "num"])),
+    ));
+    assert!(names(&open).contains(&"Open One, A Book of Numbers"));
     page(&Content::Missing(Some("/old/maths.db".into())));
     page(&Content::Missing(None));
     page(&Content::Damaged(
@@ -173,4 +170,21 @@ fn every_button_runs_a_command_that_exists() {
         }
     }
     assert!(seen > 20);
+}
+
+#[test]
+fn a_section_links_to_what_it_needs_and_opens() {
+    let folder = Folder::new();
+    folder.ok(&["set", "section", "num/1.2", "needs=1.1 geo/A"]);
+    let today = Today::load(&folder.store()).unwrap();
+    let to = |id: &str, label: &str| Some(Act::Go(Page::Section(id.into(), label.into())));
+    let links = |id: &str, label: &str| -> Vec<Option<Act>> {
+        let place = plan::place(&today.subjects, id, label).unwrap();
+        let items = page(&Content::Section(&today, place, &[]));
+        items.into_iter().map(|item| item.act).collect()
+    };
+    let both = links("num", "1.2");
+    assert!(both.contains(&to("num", "1.1")) && both.contains(&to("geo", "A")));
+    assert!(links("num", "1.1").contains(&to("num", "1.2")));
+    assert!(links("geo", "A").contains(&to("num", "1.2")));
 }

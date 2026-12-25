@@ -21,6 +21,8 @@ CREATE TABLE section (
     read_on  TEXT,
     done_on  TEXT,
     position INTEGER NOT NULL,
+    -- Labels of the sections it builds on, `proofs/5.1` for another subject's.
+    needs    TEXT NOT NULL DEFAULT '',
     UNIQUE (subject, label)
 );
 
@@ -106,33 +108,8 @@ CREATE TABLE course (
     position INTEGER NOT NULL
 ) WITHOUT ROWID;
 
-CREATE TABLE book (
-    id       INTEGER PRIMARY KEY,
-    course   TEXT NOT NULL REFERENCES course ON DELETE CASCADE,
-    kind     TEXT NOT NULL DEFAULT 'book' CHECK (kind IN ('book', 'video', 'notes', 'other')),
-    author   TEXT NOT NULL DEFAULT '',
-    title    TEXT NOT NULL CHECK (title <> ''),
-    edition  TEXT NOT NULL DEFAULT '',
-    level    TEXT CHECK (level IN ('gentle', 'standard', 'demanding')),
-    role     TEXT NOT NULL DEFAULT 'alternative' CHECK (role IN ('main', 'alternative', 'problems', 'reference')),
-    why      TEXT NOT NULL DEFAULT '',
-    url      TEXT,
-    file     TEXT,
-    chosen   INTEGER NOT NULL DEFAULT 0 CHECK (chosen IN (0, 1)),
-    plan     INTEGER NOT NULL DEFAULT 0 CHECK (plan IN (0, 1)),
-    position INTEGER NOT NULL
-);
--- A department's page, and the books it assigns with what it says of them.
-CREATE TABLE source (
-    id         INTEGER PRIMARY KEY,
-    university TEXT NOT NULL,
-    url        TEXT NOT NULL
-);
-CREATE TABLE cite (
-    book   INTEGER NOT NULL REFERENCES book ON DELETE CASCADE,
-    source INTEGER NOT NULL REFERENCES source,
-    course TEXT NOT NULL DEFAULT ''
-);
+-- Every course's books and who assigns them, as JSON squeezed with LZMA; `size` is its length before.
+CREATE TABLE reading (size INTEGER NOT NULL, list BLOB NOT NULL);
 
 CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 

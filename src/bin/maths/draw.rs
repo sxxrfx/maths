@@ -1,6 +1,6 @@
 //! Puts a page's shapes on the screen, or in a picture.
 
-use maths::page::{Font, Ink, Item, Mark, Rect, Shape};
+use maths::page::{Font, Ink, Item, MAP_ROW, Map, Mark, Rect, Shape};
 use objc2::{AnyThread, rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{
     NSAttributedStringNSExtendedStringDrawing, NSBezierPath, NSColor, NSFont, NSLineBreakMode,
@@ -161,6 +161,14 @@ pub fn page(
         if item.at.y > bottom || item.at.y + item.at.h < visible.origin.y {
             continue;
         }
+        if let Shape::Map(map) = &item.shape {
+            let under = hover.map(|index| &items[index].shape);
+            let lit = match under {
+                Some(Shape::Cell(cell)) => *cell,
+                _ => map.at,
+            };
+            draw_map(rect(&item.at), map, lit, colours);
+        }
         shape(item, colours, hover == Some(index));
         if focus == Some(index) {
             colour(colours.pen).setStroke();
@@ -265,7 +273,7 @@ fn shape(item: &Item, colours: &Colours, hover: bool) {
             colour(colours.hover).setFill();
             rounded(at, 6.0).fill();
         }
-        Shape::Row => {}
+        Shape::Row | Shape::Map(_) | Shape::Cell(_) => {}
     }
 }
 
@@ -288,4 +296,71 @@ fn square(at: NSRect, mark: Mark, width: f64, colours: &Colours, outline: u32) {
             path.stroke();
         }
     }
+}
+
+fn draw_map(at: NSRect, map: &Map, lit: usize, colours: &Colours) {
+    let point = |x: f64, y: f64| NSPoint::new(at.origin.x + x, at.origin.y + y);
+    let of = |&(from, to): &(usize, usize)| from == lit || to == lit;
+    // The lines of the section in question go over the others.
+    for line in map
+        .lines
+        .iter()
+        .filter(|line| !of(line))
+        .chain(map.lines.iter().filter(|line| of(line)))
+    {
+        let ((ax, ay, ..), (bx, by, ..)) = (&map.cells[line.0], &map.cells[line.1]);
+        let (a, b) = (point(*ax, *ay), point(*bx, *by));
+        let path = NSBezierPath::bezierPath();
+        path.moveToPoint(a);
+        // Around the squares between: over them in a row, past them in a column.
+        let (one, two) = if ay == by {
+            let rise = if (bx - ax).abs() > map.step + 1.0 {
+                14.0
+            } else {
+                0.0
+            };
+            let third = (bx - ax) / 3.0;
+            (point(ax + third, ay - rise), point(bx - third, by - rise))
+        } else if ax == bx && (by - ay).abs() > MAP_ROW + 1.0 {
+            let (side, down) = (ax + map.step * 0.7, MAP_ROW * 0.6);
+            (point(side, ay + down), point(side, by - down))
+        } else {
+            let middle = f64::midpoint(*ay, *by);
+            (point(*ax, middle), point(*bx, middle))
+        };
+        path.curveToPoint_controlPoint1_controlPoint2(b, one, two);
+        path.setLineWidth(if of(line) { 1.5 } else { 1.0 });
+        colour(if of(line) { colours.pen } else { colours.line }).setStroke();
+        path.stroke();
+    }
+    for (x, y, mark, ..) in &map.cells {
+        let cell = NSRect::new(point(x - 5.0, y - 5.0), NSSize::new(10.0, 10.0));
+        let fill = match mark {
+            Mark::Done => colours.ink,
+            Mark::Now => colours.pen,
+            Mark::Open => colours.paper,
+        };
+        colour(fill).setFill();
+        NSBezierPath::fillRect(cell);
+        if *mark == Mark::Open {
+            square(cell, *mark, 1.5, colours, colours.soft);
+        }
+    }
+    let (.., label, title) = &map.cells[lit];
+    let room = |x: f64| {
+        let top = at.origin.y + at.size.height - 24.0;
+        NSRect::new(
+            NSPoint::new(at.origin.x + x, top),
+            NSSize::new(at.size.width - x, Font::Row.line()),
+        )
+    };
+    write(
+        &styled(label, Font::Row, colours.soft, false, false, false),
+        room(0.0),
+    );
+    let x = measure(label, Font::Row, at.size.width).0.ceil() + 8.0;
+    write(
+        &styled(title, Font::Row, colours.ink, false, false, false),
+        room(x),
+    );
 }

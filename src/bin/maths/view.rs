@@ -3,7 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 
-use maths::page::{Act, Item, WIDTH};
+use maths::page::{Act, Item, Shape, WIDTH};
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
     rc::{Retained, Weak},
@@ -208,8 +208,11 @@ impl PageView {
     fn move_focus(&self, forward: bool) {
         let shown = self.ivars();
         let items = shown.items.borrow();
+        // The map's squares are left out: the list under it leads to the same pages.
         let stops: Vec<usize> = (0..items.len())
-            .filter(|&index| items[index].act.is_some())
+            .filter(|&index| {
+                items[index].act.is_some() && !matches!(items[index].shape, Shape::Cell(_))
+            })
             .collect();
         if stops.is_empty() {
             return;
