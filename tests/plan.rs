@@ -379,3 +379,220 @@ fn the_reading_list_takes_changes_and_refuses_nonsense() {
     folder.ok(&["remove", "course", "soon"]);
     assert_eq!(maths::books::load(&folder.store().record).unwrap().len(), 1);
 }
+
+#[test]
+fn a_session_that_is_discarded_or_undone_leaves_the_order_as_it_was() {
+    let folder = Folder::new();
+    let before = contents(&folder.file());
+    folder.ok(&["start", "num", "--quiet"]);
+    assert_eq!(folder.turns(), ["num", "geo", "num", "geo"]);
+    assert_eq!(folder.ok(&["today"])["next"]["kind"], "tutor");
+    folder.ok(&["discard", "num"]);
+    assert_eq!(contents(&folder.file()), before);
+    folder.ok(&["start", "num", "--quiet"]);
+    folder.ok(&["stop", "num"]);
+    assert_eq!(folder.turns(), ["geo", "num", "geo", "num"]);
+    folder.ok(&["undo", "num"]);
+    assert_eq!(folder.turns(), ["geo", "num", "num", "geo"]);
+}
+
+#[test]
+fn undo_takes_back_the_check_of_its_session() {
+    let folder = Folder::new();
+    folder.ok(&["log", "review", "20"]);
+    folder.ok(&["unit", "done", "geo", "A"]);
+    folder.ok(&["unit", "done", "geo", "B"]);
+    let checked = |result: &str| {
+        let before = contents(&folder.file());
+        folder.ok(&["start", "geo", "--quiet"]);
+        folder.ok(&["stop", "geo", result, "--score", "4/5"]);
+        let after = contents(&folder.file());
+        assert_ne!(after.exams, before.exams);
+        folder.ok(&["undo", "geo"]);
+        let undone = contents(&folder.file());
+        assert_eq!(undone.exams, before.exams);
+        assert_eq!(undone.subjects, before.subjects);
+        assert_eq!(undone.courses, before.courses);
+        after
+    };
+    // Nobody wrote this check down before.
+    checked("--failed");
+    folder.ok(&["set", "course", "later", "subject=geo", "status=next"]);
+    let after = checked("--passed");
+    let geo = after.subjects.iter().find(|row| row.id == "geo").unwrap();
+    assert_eq!(geo.status, "done");
+    // It failed before.
+    folder.ok(&["check", "geo", "failed", "--score", "1/5"]);
+    checked("--passed");
+}
+
+#[test]
+fn a_final_assessment_finishes_its_course_however_it_is_named() {
+    let folder = Folder::new();
+    folder.ok(&["add", "exam", "subject=geo", "title=Final", "kind=final"]);
+    folder.ok(&["check", "3", "passed", "--score", "5/5"]);
+    assert_eq!(folder.ok(&["subject", "geo"])["status"], "done");
+}
+
+#[test]
+fn a_course_without_sections_has_nothing_to_check() {
+    let folder = Folder::new();
+    folder.ok(&["add", "subject", "id=topo", "name=Topology"]);
+    let message = folder.no(&["check", "topo", "passed"]);
+    assert!(message.contains("no sections"), "{message}");
+    folder.ok(&["start", "topo", "--quiet"]);
+    folder.no(&["stop", "topo", "--passed"]);
+    folder.ok(&["stop", "topo"]);
+}
+
+#[test]
+fn a_course_that_is_not_studied_has_no_place_in_the_order() {
+    let folder = Folder::new();
+    folder.ok(&["set", "subject", "geo", "status=queued"]);
+    let before = contents(&folder.file());
+    for words in [&["first", "geo"][..], &["order", "geo", "num"]] {
+        let message = folder.no(words);
+        assert!(message.contains("status=active"), "{message}");
+        assert_eq!(contents(&folder.file()), before);
+    }
+}
+
+#[test]
+fn a_mistyped_word_does_not_change_a_video() {
+    let folder = Folder::new();
+    let before = contents(&folder.file());
+    folder.no(&["video", "dne", "3"]);
+    assert_eq!(contents(&folder.file()), before);
+}
+
+#[test]
+fn a_section_is_done_on_the_day_of_its_session() {
+    let folder = Folder::new();
+    folder.ok(&["log", "geo", "30", "--finish", "--day", "2026-12-01"]);
+    let page = folder.ok(&["subject", "geo"]);
+    assert_eq!(page["sections"][0]["done_on"], "2026-12-01");
+}
+
+#[test]
+fn the_checks_of_the_chapters_come_before_the_final_assessment() {
+    let folder = Folder::new();
+    let today = Today::load(&folder.store());
+    let num = today.subjects.iter().find(|row| row.id == "num").unwrap();
+    let titles: Vec<_> = (0..5)
+        .map(|ahead| num.step(today.date, ahead))
+        .map(|step| format!("{step:?}"))
+        .collect();
+    let chapters = num.chapters();
+    let check = |at: usize| format!("Check({:?})", chapters[at].0);
+    assert_eq!(titles[2..], [check(0), check(1), "Final".into()]);
+}
+
+#[test]
+fn only_web_pages_threads_and_books_are_opened() {
+    let folder = Folder::new();
+    let script = folder.0.join("book.command");
+    std::fs::write(&script, "").unwrap();
+    let script = format!("file={}", script.display());
+    let app = "/System/Applications/Calculator.app";
+    let before = contents(&folder.file());
+    for (kind, key, field) in [
+        ("video", "3", format!("url={app}")),
+        ("video", "3", format!("url=file://{app}")),
+        ("subject", "geo", format!("file=file://{app}")),
+        ("subject", "geo", script),
+    ] {
+        folder.no(&["set", kind, key, &field]);
+    }
+    assert_eq!(contents(&folder.file()), before);
+}
+
+#[test]
+fn what_is_being_studied_cannot_be_taken_away() {
+    let folder = Folder::new();
+    folder.ok(&["start", "num", "--quiet"]);
+    let before = contents(&folder.file());
+    for words in [
+        &["remove", "section", "num/1.2"][..],
+        &["set", "section", "num/1.2", "subject=geo"],
+        &["remove", "subject", "num", "--again"],
+    ] {
+        let message = folder.no(words);
+        assert!(message.contains("maths stop"), "{message}");
+        assert_eq!(contents(&folder.file()), before);
+    }
+    folder.ok(&["stop", "num"]);
+    folder.ok(&["remove", "section", "num/1.2"]);
+}
+
+#[test]
+fn an_id_is_one_word() {
+    let folder = Folder::new();
+    for id in ["real analysis", "real/analysis", "real:tutor", ""] {
+        folder.no(&["add", "subject", &format!("id={id}"), "name=Real Analysis"]);
+    }
+    folder.ok(&["add", "subject", "id=real-analysis", "name=Real Analysis"]);
+}
+
+#[test]
+fn undo_leaves_an_order_agreed_since_then_alone() {
+    let folder = Folder::new();
+    folder.ok(&["order", "num", "geo"]);
+    folder.ok(&["log", "num", "30"]);
+    folder.ok(&["order", "geo", "num"]);
+    folder.ok(&["undo", "num"]);
+    assert_eq!(folder.turns(), ["geo", "num", "geo", "num"]);
+}
+
+#[test]
+fn undo_returns_the_turn_of_a_session_from_the_old_app() {
+    let folder = Folder::new();
+    folder.ok(&["undo", "review"]);
+    folder.ok(&["undo", "num"]);
+    assert_eq!(folder.turns(), ["num", "geo", "num", "num"]);
+}
+
+#[test]
+fn a_setting_takes_only_what_it_understands() {
+    let folder = Folder::new();
+    let value = |key| folder.ok(&["setting", key])["value"].clone();
+    assert_eq!(value("side-by-side"), "on");
+    folder.ok(&["setting", "side-by-side", "off"]);
+    assert_eq!(value("side-by-side"), "off");
+    folder.ok(&["setting", "side-by-side", "on"]);
+    assert_eq!(value("side-by-side"), "on");
+    folder.ok(&["setting", "remind", "8:05"]);
+    assert_eq!(value("remind"), "08:05");
+    let before = contents(&folder.file());
+    for (key, wrong) in [
+        ("menu-bar", "no"),
+        ("side-by-side", "no"),
+        ("remind", "7pm"),
+        ("remind", "25:99"),
+        ("remind", "8"),
+    ] {
+        folder.no(&["setting", key, wrong]);
+    }
+    assert_eq!(contents(&folder.file()), before);
+}
+
+#[test]
+fn an_option_that_would_do_nothing_is_refused() {
+    let folder = Folder::new();
+    folder.ok(&[
+        "exercise",
+        "add",
+        "geo",
+        "A",
+        "1",
+        "--difficulty",
+        "routine",
+    ]);
+    folder.ok(&["start", "geo", "--quiet"]);
+    let before = contents(&folder.file());
+    let mark = ["exercise", "mark", "geo", "A", "1", "unaided"];
+    folder.no(&[&mark[..], &["--difficulty", "hard"]].concat());
+    folder.no(&["stop", "geo", "--score", "4/5"]);
+    folder.no(&["log", "review", "20", "--finish"]);
+    folder.no(&["log", "review", "20", "--kind", "tutor"]);
+    assert_eq!(contents(&folder.file()), before);
+}

@@ -671,13 +671,10 @@ impl App {
         let opening = &self.ivars().opening;
         opening.set(opening.get() + 1);
         thread::spawn(move || {
-            let failed = targets
-                .iter()
-                .find_map(|target| target.open(profile.as_deref()).err());
+            let failed = launch::open(&targets, profile.as_deref());
             if let (None, Some(screen), 2) = (&failed, screen, targets.len()) {
                 launch::side_by_side(screen);
             }
-            let failed = failed.map(|error| error.to_string());
             DispatchQueue::main().exec_async(move || _ = with(|app| app.opened(failed)));
         });
     }
@@ -857,7 +854,7 @@ impl App {
             menu,
             "Book and Tutor Side by Side",
             Some(beside),
-            setting("side-by-side", if beside { "no" } else { "off" }),
+            setting("side-by-side", if beside { "off" } else { "on" }),
             choices,
         );
         let kept = kept(record);

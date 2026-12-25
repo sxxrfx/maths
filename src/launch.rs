@@ -30,7 +30,7 @@ impl Target {
     pub fn link(&self) -> String {
         match self {
             Self::Thread(link) | Self::Web(link) => link.clone(),
-            Self::Book { file, .. } if file.contains("://") => file.clone(),
+            Self::Book { file, .. } if web(file) => file.clone(),
             Self::Book { file, page } => {
                 let page = page
                     .filter(|_| is_pdf(file))
@@ -41,10 +41,16 @@ impl Target {
         }
     }
 
-    /// Opens it and says so if macOS could not.
-    pub fn open(&self, profile: Option<&str>) -> Result<()> {
+    /// Opens it and says so if macOS could not. The study data may hold anything, and `open`
+    /// starts programs too, so only what this kind of thing can be is handed on.
+    fn open(&self, profile: Option<&str>) -> Result<()> {
+        match self {
+            Self::Thread(link) => drop(thread_link(link)?),
+            Self::Web(link) => web_link(link)?,
+            Self::Book { file, .. } => book_file(file)?,
+        }
         if let Self::Book { file, .. } = self
-            && !file.contains("://")
+            && !web(file)
             && !Path::new(file).is_file()
         {
             return refuse(format!(
@@ -89,6 +95,14 @@ impl Target {
     }
 }
 
+/// Opens each of these, whatever became of the others, and says what could not be opened.
+pub fn open(targets: &[Target], profile: Option<&str>) -> Option<String> {
+    let opened = targets.iter().map(|target| target.open(profile));
+    let failed = opened.filter_map(|opened| Some(opened.err()?.to_string()));
+    let failed: Vec<String> = failed.collect();
+    (!failed.is_empty()).then(|| failed.join(" "))
+}
+
 /// With `MATHS_OPEN=off` nothing comes to the front: the panel stays behind the other windows, and
 /// what would be opened is written to the file `opened` beside the data. Tests run this way.
 pub fn trying_out() -> bool {
@@ -107,9 +121,40 @@ fn already_open(ardia: &Path, link: &str) -> Option<String> {
 }
 
 fn is_pdf(file: &str) -> bool {
-    Path::new(file)
-        .extension()
-        .is_some_and(|end| end.eq_ignore_ascii_case("pdf"))
+    ends(file, &["pdf"])
+}
+
+fn ends(file: &str, endings: &[&str]) -> bool {
+    let end = Path::new(file).extension().unwrap_or_default();
+    endings.iter().any(|known| end.eq_ignore_ascii_case(known))
+}
+
+fn web(link: &str) -> bool {
+    link.starts_with("https://") || link.starts_with("http://")
+}
+
+/// Refuses what is not a web page.
+pub fn web_link(link: &str) -> Result<()> {
+    if web(link) {
+        return Ok(());
+    }
+    refuse(format!(
+        "{link} is not a web link. It starts with https://."
+    ))
+}
+
+/// Refuses what cannot be a book: neither a web page nor a kind of document.
+pub fn book_file(file: &str) -> Result<()> {
+    const BOOKS: [&str; 9] = [
+        "pdf", "epub", "djvu", "mobi", "azw3", "ps", "html", "txt", "md",
+    ];
+    if web(file) || ends(file, &BOOKS) && !file.contains("://") {
+        return Ok(());
+    }
+    refuse(format!(
+        "{file} is not a book. It is a web link or ends in one of {}.",
+        BOOKS.join(", ")
+    ))
 }
 
 fn succeeds(command: &mut Command) -> bool {

@@ -11,8 +11,9 @@ use std::{
 
 use common::{Folder, contents};
 use maths::{
+    record::Record,
     socket,
-    store::{Error, refuse},
+    store::{Error, Store, refuse},
 };
 use serde_json::{Value, json};
 
@@ -41,6 +42,74 @@ fn a_change_that_fails_leaves_nothing_behind() {
     });
     assert!(matches!(nonsense, Err(Error::Refused(_))));
     assert_eq!(contents(&folder.file()), before);
+}
+
+#[test]
+fn one_wrong_bit_anywhere_is_noticed() {
+    let folder = Folder::new();
+    let whole = fs::read(folder.file()).unwrap();
+    let right = contents(&folder.file());
+    for at in 0..whole.len() * 8 {
+        let mut bytes = whole.clone();
+        bytes[at / 8] ^= 1 << (at % 8);
+        if let Ok(record) = Record::read(&bytes) {
+            assert_eq!(record, right, "bit {} of byte {}", at % 8, at / 8);
+        }
+    }
+}
+
+#[test]
+fn a_link_that_came_with_the_data_is_opened_only_if_it_is_one() {
+    let folder = Folder::new();
+    let app = "/System/Applications/Calculator.app";
+    let change = |store: &mut Store| {
+        store.record.videos[0].url = app.into();
+        store.record.subjects[0].file = Some(format!("file://{app}"));
+        store.record.subjects[0].thread = Some(app.into());
+        Ok(())
+    };
+    folder.store().change(change).unwrap();
+    for what in ["video", "book", "tutor"] {
+        let mut open = maths(&folder);
+        let open = open.env("MATHS_OPEN", "off").args(["open", "num", what]);
+        assert!(!open.status().unwrap().success(), "{what}");
+    }
+    assert!(!folder.0.join("opened").exists());
+}
+
+#[test]
+fn a_session_starts_and_the_tutor_opens_when_the_book_is_gone() {
+    let folder = Folder::new();
+    let change = |store: &mut Store| {
+        let geo = store.record.subjects.iter_mut();
+        let geo = geo.into_iter().find(|row| row.id == "geo").unwrap();
+        geo.file = Some("/no/such/book.pdf".into());
+        geo.thread = Some("t3code://threads/env/geo".into());
+        Ok(())
+    };
+    folder.store().change(change).unwrap();
+    let mut start = maths(&folder);
+    let start = start.env("MATHS_OPEN", "off").args(["start", "geo"]);
+    let start = start.stdout(Stdio::piped()).output().unwrap();
+    let said = String::from_utf8(start.stdout).unwrap();
+    assert!(start.status.success());
+    assert!(
+        said.contains("Started Géométrie. The book is not at"),
+        "{said}"
+    );
+    let opened = fs::read_to_string(folder.0.join("opened")).unwrap();
+    assert_eq!(opened, "t3code://threads/env/geo\n");
+}
+
+#[test]
+fn a_note_can_be_any_word() {
+    let folder = Folder::new();
+    for (minutes, note) in [("30", "-h"), ("31", "--help"), ("32", "--json")] {
+        let mut log = maths(&folder);
+        let log = log.args(["log", "num", minutes, "--again", "--note", note]);
+        assert!(log.status().unwrap().success());
+        assert_eq!(folder.store().record.sessions.last().unwrap().note, note);
+    }
 }
 
 #[test]

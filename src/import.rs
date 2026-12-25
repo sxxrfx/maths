@@ -393,18 +393,17 @@ fn order(record: &mut Record, retired: &Map<String, Value>) {
     record.set("pace", Some(&pace));
     record.queue.clone_from(&turns);
     record.order = turns;
-    let mut done: Vec<_> = record
-        .sessions
-        .iter()
-        .filter(|row| row.kind != "review")
-        .collect();
-    done.sort_by_key(|row| (row.day, row.id));
-    let done: Vec<String> = done
-        .into_iter()
-        .filter_map(|row| row.subject.clone())
-        .collect();
-    for subject in done {
-        plan::take(record, &subject);
+    let mut done: Vec<usize> = (0..record.sessions.len()).collect();
+    done.sort_by_key(|&at| (record.sessions[at].day, record.sessions[at].id));
+    for at in done {
+        let session = &record.sessions[at];
+        let Some(subject) = session.subject.clone().filter(|_| session.kind != "review") else {
+            continue;
+        };
+        if let Some((place, turn)) = plan::take(record, &subject) {
+            let session = &mut record.sessions[at];
+            (session.took, session.took_at) = (Some(turn.kind), Some(place as i64));
+        }
     }
 }
 

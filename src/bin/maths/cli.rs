@@ -5,12 +5,12 @@ use std::{
     ffi::OsString,
     io::{self, Write},
     os::unix::process::CommandExt,
-    path::{Path, PathBuf},
+    path::{self, Path, PathBuf},
     process::{Command, ExitCode, Stdio},
 };
 
 use maths::{
-    command, launch, socket,
+    args, command, launch, socket,
     store::{self, Result, refuse},
 };
 use serde_json::{Value, json};
@@ -21,15 +21,16 @@ use crate::{APP, system};
 const WINDOW: [&str; 6] = ["show", "hide", "quit", "state", "press", "screenshot"];
 
 pub fn main(mut words: Vec<String>) -> ExitCode {
-    let before = words.len();
-    words.retain(|word| word != "--json");
-    let as_json = words.len() < before;
-    if let Some(help) = words
-        .iter_mut()
-        .find(|word| matches!(word.as_str(), "--help" | "-h"))
+    let as_json = args::take_out(&mut words, &["--json"]);
+    if args::take_out(&mut words, &["--help", "-h"]) {
+        words = vec!["help".into()];
+    }
+    // The app was started in another folder than this command.
+    if let [verb, file, ..] = &mut words[..]
+        && verb == "screenshot"
+        && let Ok(whole) = path::absolute(&*file)
     {
-        *help = "help".into();
-        words.retain(|word| word == "help");
+        *file = whole.to_string_lossy().into_owned();
     }
 
     let (code, text) = match run(&words, as_json) {
@@ -82,7 +83,7 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
         "app" => open_app(&home),
         "drive" => drive(&home, &words[1..]),
         _ => {
-            let output = command::run(&home, words, as_json)?;
+            let mut output = command::run(&home, words, as_json)?;
             if output.changed {
                 // The app redraws if it is open. If it is not, macOS may still have to know.
                 if !matches!(socket::ask(&home, &["refresh".into()]), Ok(Some(_))) {
@@ -91,8 +92,14 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
             }
             if !output.open.is_empty() {
                 let record = store::Store::open(&home)?.record;
-                for target in &output.open {
-                    target.open(record.setting("browser-profile"))?;
+                let profile = record.setting("browser-profile");
+                if let Some(failed) = launch::open(&output.open, profile) {
+                    if !output.changed {
+                        return refuse(failed);
+                    }
+                    // What was asked is recorded, and saying otherwise would have it asked twice.
+                    output.text = format!("{} {failed}", output.text);
+                    output.json["message"] = output.text.clone().into();
                 }
             }
             Ok((output.text, output.json))

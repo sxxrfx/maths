@@ -213,3 +213,23 @@ fn a_section_links_to_what_it_needs_and_opens() {
     assert!(links("num", "1.1").contains(&to("num", "1.2")));
     assert!(links("geo", "A").contains(&to("num", "1.2")));
 }
+
+#[test]
+fn two_sections_with_one_name_are_two_controls() {
+    let folder = Folder::new();
+    let twin = ["subject=geo", "label=1.1", "title=Counting", "status=done"];
+    folder.ok(&[&["add", "section"][..], &twin].concat());
+    folder.ok(&["set", "section", "num/1.2", "needs=num/1.1 geo/1.1"]);
+    let today = Today::load(&folder.store());
+    let place = plan::place(&today.subjects, "num", "1.2").unwrap();
+    let items = page(&Content::Section(&today, place, &[]));
+    let mut names: Vec<_> = items
+        .iter()
+        .filter(|item| item.act.is_some())
+        .map(|item| &item.name)
+        .collect();
+    let all = names.len();
+    names.sort();
+    names.dedup();
+    assert_eq!(names.len(), all, "{names:?}");
+}

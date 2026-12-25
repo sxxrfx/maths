@@ -613,7 +613,13 @@ fn ties(sheet: &mut Sheet, today: &Today, place: Place, most: usize) {
                 26.0,
                 Shape::Row,
             );
-            row.name = format!("{} {}, {state}", section.label, section.title);
+            // Two books may each have a `1.1 Introduction`.
+            let whose = if at == place.0 {
+                String::new()
+            } else {
+                format!(" in {}", subject.name)
+            };
+            row.name = format!("{} {}{whose}, {state}", section.label, section.title);
             row.act = Some(Act::Go(Page::Section(
                 subject.id.clone(),
                 section.label.clone(),

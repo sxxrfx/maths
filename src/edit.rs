@@ -151,10 +151,12 @@ fn checked(name: &str, value: &str) -> Result<String> {
     }
     match name {
         "thread" => return launch::thread_link(value),
-        "file"
-            if !(value.contains("://") || value.starts_with('/') && Path::new(value).is_file()) =>
-        {
-            return refuse(format!("There is no file at {value}. Give the full path."));
+        "url" => launch::web_link(value)?,
+        "file" => {
+            launch::book_file(value)?;
+            if !(value.contains("://") || value.starts_with('/') && Path::new(value).is_file()) {
+                return refuse(format!("There is no file at {value}. Give the full path."));
+            }
         }
         "day" | "due_on" | "done_on" | "read_on" | "taken_on" if Day::parse(value).is_none() => {
             return refuse(format!("{value} is not a date such as 2026-12-25."));

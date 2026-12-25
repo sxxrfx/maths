@@ -19,6 +19,8 @@ pub enum Rule {
     Any,
     /// Not empty.
     Filled,
+    /// One word that can stand in a command and in front of `/` and `:`.
+    Name,
     /// One of these words. A new row starts with the first.
     Words(&'static str),
     /// One of these words, and it has to be said which.
@@ -32,6 +34,10 @@ impl Rule {
         match self {
             Self::Any => true,
             Self::Filled => !text.is_empty(),
+            Self::Name => {
+                let divides = |letter: char| letter.is_whitespace() || "/:".contains(letter);
+                !text.is_empty() && !text.contains(divides)
+            }
             Self::Words(words) | Self::Choice(words) => words.split(' ').any(|word| word == text),
             Self::Between(low, high) => {
                 text.is_empty() || text.parse().is_ok_and(|n| (low..=high).contains(&n))
@@ -47,6 +53,7 @@ impl Rule {
             }
             Self::Between(low, i64::MAX) => format!(" It is a number from {low}."),
             Self::Between(low, high) => format!(" It is a number from {low} to {high}."),
+            Self::Name => " It is one word without / or :.".into(),
             Self::Any | Self::Filled => String::new(),
         };
         let text = if text.is_empty() { "empty" } else { text };
@@ -188,11 +195,11 @@ macro_rules! rows {
     )*};
 }
 
-use Rule::{Any, Between, Choice, Filled, Words};
+use Rule::{Any, Between, Choice, Filled, Name, Words};
 
 rows! {
     Subject {
-        id: String = Filled,
+        id: String = Name,
         name: String = Filled,
         book: String = Any,
         file: Option<String> = Any,
@@ -240,8 +247,9 @@ rows! {
         position: i64 = Any,
     }
 
-    /// One sitting. `finished`, `took` and `took_at` say what it changed, so that undo can put it
-    /// back: whether it closed the section, and the kind and place of the turn it used up.
+    /// One sitting. From `finished` on it says what it changed, so that undo can put it back:
+    /// whether it closed the section, the kind and place of the turn it used up, and the check it
+    /// recorded with the lines of the check, its subject and its course from before.
     Session {
         id: i64 = Any,
         subject: Option<String> = Any,
@@ -253,6 +261,8 @@ rows! {
         finished: bool = Any,
         took: Option<String> = Any,
         took_at: Option<i64> = Any,
+        exam: Option<i64> = Any,
+        before: String = Any,
     }
 
     Skill {
@@ -321,7 +331,19 @@ macro_rules! tables {
                 Some(())
             }
 
-            fn text(&self) -> String {
+            /// Reads lines that `text` wrote.
+            pub fn lines(text: &str) -> Result<Self> {
+                let mut record = Self::default();
+                for line in text.lines() {
+                    record.line(line).ok_or_else(|| {
+                        Error::Damaged(format!("this line cannot be read: {line}"))
+                    })?;
+                }
+                Ok(record)
+            }
+
+            /// One line for each row.
+            pub fn text(&self) -> String {
                 let mut text = String::with_capacity(64 * 1024);
                 $(for row in &self.$table {
                     text.push_str($word);
@@ -429,13 +451,15 @@ fn sum(bytes: &[u8]) -> u64 {
 }
 
 impl Record {
-    /// Reads a file: a line with the version, the sum of the rest and the length of the text,
-    /// then the text, then the squeezed part.
+    /// Reads a file: a line with the version, the sum of everything after it and the length of the
+    /// text, then the text, then the squeezed part.
     pub fn read(bytes: &[u8]) -> Result<Self> {
         let damaged = |why: &str| Error::Damaged(why.into());
         let end = bytes.iter().take(80).position(|&byte| byte == b'\n');
         let head = end.and_then(|end| str::from_utf8(&bytes[..end]).ok());
-        let mut head = head.unwrap_or_default().split(' ');
+        let head = head.unwrap_or_default();
+        let last = head.rfind(' ').map_or(0, |space| space + 1);
+        let mut head = head.split(' ');
         if head.next() != Some(NAME) {
             return Err(damaged("the file is not a Maths file"));
         }
@@ -444,36 +468,29 @@ impl Record {
                 "The study data was saved by a newer version of Maths. Update this one.",
             );
         }
-        let whole = &bytes[end.unwrap_or(0) + 1..];
         let kept = head
             .next()
             .and_then(|sum| u64::from_str_radix(sum, 16).ok());
-        if kept != Some(sum(whole)) {
+        if kept != Some(sum(&bytes[last..])) {
             return Err(damaged("part of the file is missing or changed"));
         }
+        let whole = &bytes[end.unwrap_or(0) + 1..];
         let long = head.next().and_then(|long| long.parse().ok());
         let (text, rest) = long
             .and_then(|long| whole.split_at_checked(long))
             .ok_or_else(|| damaged("the file has no true length"))?;
         let text = str::from_utf8(text).map_err(|_| damaged("the file is not text"))?;
-        let mut record = Self {
+        Ok(Self {
             rest: rest.to_vec(),
-            ..Self::default()
-        };
-        for line in text.lines() {
-            record
-                .line(line)
-                .ok_or_else(|| damaged(&format!("this line cannot be read: {line}")))?;
-        }
-        Ok(record)
+            ..Self::lines(text)?
+        })
     }
 
     pub fn write(&self) -> Vec<u8> {
         let text = self.text();
-        let long = text.len();
-        let mut whole = text.into_bytes();
-        whole.extend_from_slice(&self.rest);
-        let head = format!("{NAME} {VERSION} {:016x} {long}\n", sum(&whole));
+        let long = format!("{}\n", text.len());
+        let whole = [long.as_bytes(), text.as_bytes(), &self.rest].concat();
+        let head = format!("{NAME} {VERSION} {:016x} ", sum(&whole));
         [head.as_bytes(), &whole].concat()
     }
 
@@ -520,8 +537,12 @@ impl Record {
         for video in &mut self.videos {
             video.section.take_if(|id| !sections.contains(id));
         }
+        let exams: HashSet<i64> = self.exams.iter().map(|row| row.id).collect();
         for session in &mut self.sessions {
             session.section.take_if(|id| !sections.contains(id));
+            if session.exam.take_if(|id| !exams.contains(id)).is_some() {
+                session.before.clear();
+            }
         }
     }
 

@@ -144,6 +144,13 @@ impl Subject {
         chapters
     }
 
+    /// The results of a chapter's check so far.
+    fn taken(&self, chapter: &str) -> impl Iterator<Item = &Exam> {
+        let own =
+            move |exam: &&Exam| exam.kind == "chapter" && exam.chapter.as_deref() == Some(chapter);
+        self.exams.iter().filter(own)
+    }
+
     /// The day a finished chapter's check opens; `None` while a section is open or it was passed.
     pub fn check_opens(&self, chapter: &str) -> Option<Day> {
         let sections: Vec<_> = self
@@ -155,16 +162,12 @@ impl Subject {
         {
             return None;
         }
-        let taken = self
-            .exams
-            .iter()
-            .filter(|exam| exam.kind == "chapter" && exam.chapter.as_deref() == Some(chapter));
         let mut last = sections
             .iter()
             .filter_map(|section| section.done_on)
             .max()
             .unwrap_or(Day(0));
-        for exam in taken {
+        for exam in self.taken(chapter) {
             if exam.status == "passed" {
                 return None;
             }
@@ -175,32 +178,20 @@ impl Subject {
 
     /// What this subject asks for on `today`, `ahead` turns from now if each turn finishes its section.
     pub fn step(&self, today: Day, ahead: usize) -> Step {
-        let mut steps = Vec::new();
-        for (chapter, _) in self.chapters() {
-            if self
-                .check_opens(chapter)
-                .is_some_and(|opens| opens <= today)
-            {
-                steps.push(Step::Check(chapter.to_owned()));
-            }
-        }
-        steps.extend(
-            (0..self.sections.len())
-                .filter(|&index| !self.sections[index].done)
-                .map(Step::Section),
-        );
-        if let Some(step) = steps.into_iter().nth(ahead) {
-            return step;
-        }
-        // Nothing left to read: a check still waiting for its day is better taken early than skipped.
-        match self
-            .chapters()
-            .iter()
-            .find(|(chapter, _)| self.check_opens(chapter).is_some())
-        {
-            Some((chapter, _)) => Step::Check((*chapter).to_owned()),
-            None => Step::Final,
-        }
+        let chapters = self.chapters().into_iter().map(|(chapter, _)| chapter);
+        let left = chapters.filter(|chapter| {
+            !chapter.is_empty() && self.taken(chapter).all(|exam| exam.status != "passed")
+        });
+        let ready = |chapter: &&str| self.check_opens(chapter).is_some_and(|day| day <= today);
+        // With nothing left to read, a check still waiting for its day is better taken early than
+        // skipped.
+        let (ready, waiting): (Vec<_>, Vec<_>) = left.partition(ready);
+        let check = |chapter: &str| Step::Check(chapter.to_owned());
+        let sections = (0..self.sections.len()).filter(|&index| !self.sections[index].done);
+        let steps = ready.into_iter().map(check);
+        let steps = steps.chain(sections.map(Step::Section));
+        let mut steps = steps.chain(waiting.into_iter().map(check));
+        steps.nth(ahead).unwrap_or(Step::Final)
     }
 
     /// The last page of a section: the one before the next section starts.
@@ -310,10 +301,18 @@ pub fn rotation(record: &Record) -> Vec<Turn> {
     active(record, &record.order)
 }
 
-/// The next `count` turns: what is left of this round, then the following rounds.
-pub fn upcoming(record: &Record, count: usize) -> Vec<Turn> {
+/// The next `count` turns: the one a `running` session will use up, what is left of this round,
+/// then the following rounds.
+pub fn upcoming(record: &Record, count: usize, running: Option<&str>) -> Vec<Turn> {
     let round = rotation(record);
-    let mut next = active(record, &record.queue);
+    let mut next = match running {
+        Some(subject) => {
+            let (mut left, turn) = without(record, subject);
+            left.insert(0, turn.map_or_else(|| extra(subject), |(_, turn)| turn));
+            left
+        }
+        None => active(record, &record.queue),
+    };
     while next.len() < count && !round.is_empty() {
         next.extend_from_slice(&round);
     }
@@ -331,14 +330,30 @@ fn round(record: &Record) -> Vec<Turn> {
     }
 }
 
+/// This round's turns without the subject's nearest one, and that one with its place.
+fn without(record: &Record, subject: &str) -> (Vec<Turn>, Option<(usize, Turn)>) {
+    let mut left = round(record);
+    let at = left.iter().position(|turn| turn.subject == subject);
+    let turn = at.map(|at| (at, left.remove(at)));
+    (left, turn)
+}
+
+/// A turn that is not in the order.
+fn extra(subject: &str) -> Turn {
+    Turn {
+        subject: subject.into(),
+        kind: "study".into(),
+    }
+}
+
 /// Uses up the subject's nearest turn. A subject with none left this round studies extra,
 /// and the order stays as it was.
 pub fn take(record: &mut Record, subject: &str) -> Option<(usize, Turn)> {
-    let mut left = round(record);
-    let at = left.iter().position(|turn| turn.subject == subject)?;
-    let turn = left.remove(at);
-    record.queue = left;
-    Some((at, turn))
+    let (left, turn) = without(record, subject);
+    if turn.is_some() {
+        record.queue = left;
+    }
+    turn
 }
 
 /// Puts a turn back where `take` found it, for undo.
@@ -350,16 +365,9 @@ pub fn give_back(record: &mut Record, at: usize, turn: Turn) {
 
 /// Moves the subject's nearest turn to the front, or adds one there when this round has none left.
 pub fn first(record: &mut Record, subject: &str) {
-    let mut left = round(record);
-    let at = left.iter().position(|turn| turn.subject == subject);
-    let mut passed = at.unwrap_or(left.len()) as i64;
-    let turn = at.map_or_else(
-        || Turn {
-            subject: subject.into(),
-            kind: "study".into(),
-        },
-        |at| left.remove(at),
-    );
+    let (mut left, turn) = without(record, subject);
+    let (at, turn) = turn.unwrap_or_else(|| (left.len(), extra(subject)));
+    let mut passed = at as i64;
     left.insert(0, turn);
     record.queue = left;
     // The turns that undo puts back go to the same neighbours as before.
@@ -378,6 +386,10 @@ pub fn agree(record: &mut Record, order: Vec<Turn>) -> Result<()> {
     }
     record.queue.clone_from(&order);
     record.order = order;
+    // Undo must not bring turns of the last order into this one.
+    for session in &mut record.sessions {
+        (session.took, session.took_at) = (None, None);
+    }
     Ok(())
 }
 

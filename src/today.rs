@@ -67,26 +67,24 @@ impl Today {
             },
             minutes: row.minutes,
         });
+        let clock = plan::clock(record, &subjects);
+        let mut running = clock.as_ref();
         let mut turns: HashMap<String, usize> = HashMap::new();
-        let mut leads = plan::upcoming(record, THEN + 1)
+        let first = running.map(|clock| &*clock.subject);
+        let mut leads = plan::upcoming(record, THEN + 1, first)
             .into_iter()
             .filter_map(|turn| {
                 let index = own(&turn.subject)?;
                 let ahead = turns.entry(turn.subject).or_default();
-                let step = subjects[index].step(store.today, *ahead);
+                let step = match running.take() {
+                    Some(clock) => clock.step.clone(),
+                    None => subjects[index].step(store.today, *ahead),
+                };
                 *ahead += 1;
                 Some(lead(&subjects, index, step, turn.kind == "tutor"))
             });
-        let mut next = leads.next();
+        let next = leads.next();
         let then = leads.collect();
-        let clock = plan::clock(record, &subjects);
-        if let Some(clock) = &clock {
-            let index = own(&clock.subject).unwrap_or(0);
-            let tutor = next
-                .as_ref()
-                .is_some_and(|next| next.tutor && next.subject == index);
-            next = Some(lead(&subjects, index, clock.step.clone(), tutor));
-        }
         let exams = record.exams.iter();
         Self {
             date: store.today,
@@ -255,6 +253,9 @@ fn lead(subjects: &[Subject], subject: usize, step: Step, tutor: bool) -> Lead {
             (section.label.clone(), section.title.clone())
         }
         Step::Check(chapter) => (String::new(), format!("Check: {chapter}")),
+        Step::Final if subjects[subject].sections.is_empty() => {
+            (String::new(), "No sections yet".into())
+        }
         Step::Final => (String::new(), "Final assessment".into()),
     };
     Lead {

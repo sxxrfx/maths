@@ -7,6 +7,25 @@ const FLAGS: [&str; 8] = [
     "finish", "passed", "failed", "again", "quiet", "replace", "light", "dark",
 ];
 
+/// Takes these options out of a command's words and says whether one was there. What follows
+/// another option is its value, such as a note, and stays.
+pub fn take_out(words: &mut Vec<String>, options: &[&str]) -> bool {
+    let before = words.len();
+    let mut value = false;
+    words.retain(|word| {
+        if std::mem::take(&mut value) {
+            return true;
+        }
+        if options.contains(&&**word) {
+            return false;
+        }
+        let name = word.strip_prefix("--");
+        value = name.is_some_and(|name| !FLAGS.contains(&name));
+        true
+    });
+    words.len() < before
+}
+
 #[derive(Debug, Default)]
 pub struct Args {
     values: std::collections::VecDeque<String>,
