@@ -88,6 +88,31 @@ fn today_offers_what_the_moment_allows() {
 }
 
 #[test]
+fn a_button_that_ends_or_takes_back_a_session_names_its_course() {
+    let folder = Folder::new();
+    folder.ok(&["log", "num", "50"]);
+    let named = |course: &str, verbs: &[&str]| {
+        let mut left = verbs.to_vec();
+        for item in today(&folder) {
+            let Some(Act::Run(words)) = item.act else {
+                continue;
+            };
+            if ["stop", "discard", "undo"].contains(&&*words[0]) {
+                assert_eq!(words[1], course, "{words:?}");
+                left.retain(|verb| *verb != words[0]);
+            }
+        }
+        assert!(left.is_empty(), "{left:?}");
+    };
+    named("num", &["undo"]);
+    folder.ok(&["start", "geo", "--quiet"]);
+    named("geo", &["stop", "discard"]);
+    folder.ok(&["discard"]);
+    folder.ok(&["log", "review", "20"]);
+    named("review", &["undo"]);
+}
+
+#[test]
 fn a_check_ends_in_passed_or_not() {
     let folder = Folder::new();
     folder.ok(&["unit", "done", "geo", "A"]);

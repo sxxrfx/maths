@@ -352,6 +352,7 @@ pub fn give_back(record: &mut Record, at: usize, turn: Turn) {
 pub fn first(record: &mut Record, subject: &str) {
     let mut left = round(record);
     let at = left.iter().position(|turn| turn.subject == subject);
+    let mut passed = at.unwrap_or(left.len()) as i64;
     let turn = at.map_or_else(
         || Turn {
             subject: subject.into(),
@@ -361,6 +362,13 @@ pub fn first(record: &mut Record, subject: &str) {
     );
     left.insert(0, turn);
     record.queue = left;
+    // The turns that undo puts back go to the same neighbours as before.
+    for session in record.sessions.iter_mut().rev() {
+        if let Some(at) = session.took_at.as_mut().filter(|at| **at <= passed) {
+            *at += 1;
+            passed += 1;
+        }
+    }
 }
 
 /// Agrees a new order and starts its first round.

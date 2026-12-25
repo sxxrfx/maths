@@ -18,11 +18,11 @@ use crate::{
 pub const HELP: &str = "\
 maths                              what to do next (also: maths today)
 maths start [subject]              start it: opens the tutor and the book, and the clock runs
-maths stop [--finish]              record the session; --finish when the section is done
+maths stop [subject] [--finish]    record the session; --finish when the section is done
            [--passed|--failed]     for a check  [--score 4/5] [--minutes 50] [--note ...]
-maths discard                      forget the session that is running
+maths discard [subject]            forget the session that is running
 maths log <subject|review> <minutes> [--finish] [--kind tutor] [--day 2026-12-25] [--note ...] [--again]
-maths undo                         take back the last recorded session
+maths undo [subject|review]        take back the last recorded session
 maths first <subject>              do this subject next; the others keep their order
 maths open <subject> [tutor|book|video] [section]
 
@@ -496,17 +496,23 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
         }
         "stop" => stop(store, args),
         "discard" => {
+            let meant = args.take();
             args.finish()?;
             if record.setting("clock").is_none() {
                 return refuse("No session is running.");
+            }
+            let subjects = plan::subjects(record);
+            if let Some(clock) = plan::clock(record, &subjects) {
+                reach(record, meant.as_deref(), &clock.subject, "is running")?;
             }
             record.set("clock", None);
             Ok(Output::said("Forgot the session."))
         }
         "log" => log(store, args),
         "undo" => {
+            let meant = args.take();
             args.finish()?;
-            undo(record)
+            undo(record, meant.as_deref())
         }
         "first" => {
             let id = args.need("which subject")?;
@@ -680,6 +686,38 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
     }
 }
 
+/// The name of a course, or of what has none.
+fn name(record: &Record, id: &str) -> String {
+    let mut subjects = record.subjects.iter();
+    let subject = subjects.find(|subject| subject.id == id);
+    subject.map_or_else(|| id.into(), |subject| subject.name.clone())
+}
+
+/// Refuses when someone means one course and would reach another, because the app or another
+/// tutor was there in between.
+fn reach(record: &Record, meant: Option<&str>, there: &str, is: &str) -> Result<()> {
+    match meant {
+        Some(meant) if meant != there => refuse(format!(
+            "{} {is}, not {}.",
+            name(record, there),
+            name(record, meant)
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// The last session, for someone who may not know whether it was recorded.
+fn last(record: &Record) -> String {
+    record.sessions.last().map_or_else(String::new, |last| {
+        let what = name(record, last.subject.as_deref().unwrap_or("review"));
+        let minutes = duration(last.minutes);
+        format!(
+            " The last one recorded is {minutes} of {what} on {}.",
+            last.day
+        )
+    })
+}
+
 fn start(store: &mut Store, id: Option<&str>, quiet: bool) -> Result<Output> {
     let today = Today::load(store);
     if let Some(clock) = &today.clock {
@@ -721,6 +759,7 @@ fn start(store: &mut Store, id: Option<&str>, quiet: bool) -> Result<Output> {
 }
 
 fn stop(store: &mut Store, mut args: Args) -> Result<Output> {
+    let meant = args.take();
     let finish = args.flag("finish");
     let result = match (args.flag("passed"), args.flag("failed")) {
         (true, true) => return refuse("Say --passed or --failed, not both."),
@@ -734,8 +773,17 @@ fn stop(store: &mut Store, mut args: Args) -> Result<Output> {
     args.finish()?;
     let subjects = plan::subjects(&store.record);
     let Some(clock) = plan::clock(&store.record, &subjects) else {
-        return refuse("No session is running. Record one with `maths log <subject> <minutes>`.");
+        return refuse(format!(
+            "No session is running.{} Record one with `maths log <subject> <minutes>`.",
+            last(&store.record)
+        ));
     };
+    reach(
+        &store.record,
+        meant.as_deref(),
+        &clock.subject,
+        "is running",
+    )?;
     // A sitting shorter than a minute still happened, and one left running overnight did not.
     let minutes = minutes.unwrap_or_else(|| clock.minutes(store.now).clamp(1, plan::LONGEST));
     let subject = &subjects[named(&subjects, &clock.subject)?];
@@ -881,7 +929,9 @@ fn log(store: &mut Store, mut args: Args) -> Result<Output> {
             duration(earlier.map(|row| row.minutes).sum())
         ));
     }
-    if plan::clock(&store.record, &subjects).is_some_and(|clock| clock.subject == id) {
+    let clock = plan::clock(&store.record, &subjects);
+    let running = clock.is_some_and(|clock| clock.subject == id);
+    if running {
         store.record.set("clock", None);
     }
     let section = match subject.step(store.today, 0) {
@@ -904,27 +954,27 @@ fn log(store: &mut Store, mut args: Args) -> Result<Output> {
     };
     enter(store, &entry)?;
     Ok(Output::said(format!(
-        "Recorded {} of {}.",
+        "Recorded {} of {}{}.",
         duration(minutes),
-        subject.name
+        subject.name,
+        if running {
+            ", the session that was running"
+        } else {
+            ""
+        }
     )))
 }
 
-fn undo(record: &mut Record) -> Result<Output> {
+fn undo(record: &mut Record, meant: Option<&str>) -> Result<Output> {
     let Some(last) = record.sessions.pop() else {
         return refuse("Nothing is recorded yet.");
     };
+    let there = last.subject.as_deref().unwrap_or("review");
+    reach(record, meant, there, "was recorded last")?;
+    let name = name(record, there);
     if let (Some(section), true) = (last.section, last.finished) {
         reopen(record, section);
     }
-    let name = match &last.subject {
-        Some(id) => {
-            let mut subjects = record.subjects.iter();
-            let subject = subjects.find(|subject| subject.id == *id);
-            subject.map_or_else(|| id.clone(), |subject| subject.name.clone())
-        }
-        None => "review".into(),
-    };
     if let (Some(subject), Some(kind)) = (last.subject, last.took) {
         let at = usize::try_from(last.took_at.unwrap_or(0)).unwrap_or(0);
         plan::give_back(record, at, Turn { subject, kind });

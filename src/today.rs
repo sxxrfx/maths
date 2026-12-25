@@ -46,6 +46,8 @@ pub struct Lead {
 }
 
 pub struct Last {
+    /// The subject's id, or `review`.
+    pub id: String,
     pub subject: String,
     pub minutes: i64,
 }
@@ -58,6 +60,7 @@ impl Today {
         let here = record.sessions.iter().filter(|row| row.day == store.today);
         let last = record.sessions.last().filter(|row| row.day == store.today);
         let last = last.map(|row| Last {
+            id: row.subject.as_deref().unwrap_or("review").into(),
             subject: match row.subject.as_deref().and_then(own) {
                 Some(index) => subjects[index].name.clone(),
                 None => "Review".into(),

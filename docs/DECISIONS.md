@@ -50,6 +50,12 @@ A change holds a lock on the folder, reads the file again, writes a new file bes
 
 Two ideas for the commands were measured and dropped. An answer prepared beforehand saves at most 0.4 ms and is wrong after midnight. A separate small program saves 0.2 ms and adds 0.4 MB.
 
+## Several tutors, one record
+
+`maths stop la`, `discard la` and `undo la` say which course they mean. Without the name they reach the last session, and that can be another tutor's: a check of every order of steps found it. The app's own buttons send the name. If the course is not the one that would be reached, nothing changes and the answer says what was found.
+
+A command that was cut off may or may not have been recorded. Asking for the same sitting again says so instead of recording it twice.
+
 ## The reading list is squeezed
 
 490 books and 843 notes of which department uses them were most of the data. They change a few times a year and are read on one page, so they are kept as one compressed piece (LZMA, from macOS) of about 48 KB. The rest stays readable text. Squeezing that too would save 13 KB.

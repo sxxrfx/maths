@@ -167,18 +167,19 @@ fn checked(name: &str, value: &str) -> Result<String> {
     Ok(value.into())
 }
 
-/// The sections a `needs` list names. One with no subject in front is in `own`.
+/// The section a name means. One with no subject in front is in `own`.
+fn near(record: &Record, own: &str, name: &str) -> Result<i64> {
+    if name.contains('/') {
+        section(record, name)
+    } else {
+        section(record, &format!("{own}/{name}"))
+    }
+}
+
+/// The sections a `needs` list names.
 fn known(record: &Record, own: &str, needs: &str) -> Result<Vec<i64>> {
-    needs
-        .split_whitespace()
-        .map(|need| {
-            if need.contains('/') {
-                section(record, need)
-            } else {
-                section(record, &format!("{own}/{need}"))
-            }
-        })
-        .collect()
+    let needs = needs.split_whitespace();
+    needs.map(|need| near(record, own, need)).collect()
 }
 
 pub fn set(record: &mut Record, name: &str, key: &str, words: &[String]) -> Result<String> {
@@ -188,8 +189,14 @@ pub fn set(record: &mut Record, name: &str, key: &str, words: &[String]) -> Resu
         return Ok(format!("Changed book {key}."));
     }
     let mut marks = find(record, kind, key)?;
-    for (field, value) in fields(kind, words)? {
+    for (field, mut value) in fields(kind, words)? {
         match (kind.name, field) {
+            ("video", "section") if !value.is_empty() => {
+                let videos = &mut record.videos.iter();
+                let video = videos.find(|row| is(*row, &marks));
+                let own = video.map_or_else(String::new, |row| row.subject.clone());
+                value = near(record, &own, &value)?.to_string();
+            }
             ("section", "needs") => {
                 let own = key.split('/').next().unwrap_or_default();
                 let needs = known(record, own, &value)?;
@@ -243,10 +250,17 @@ pub fn add(record: &mut Record, name: &str, words: &[String]) -> Result<String> 
         return Ok(format!("Added book {}.", books::add(record, fields)?));
     }
     let given = |wanted: &str| fields.iter().find(|(name, _)| *name == wanted);
+    let own = given("subject").map_or_else(String::new, |(_, subject)| subject.clone());
     if let ("section", Some((_, needs))) = (kind.name, given("needs")) {
-        let own = given("subject").map_or("", |(_, subject)| subject);
-        known(record, own, needs)?;
+        known(record, &own, needs)?;
     }
+    if kind.name == "video"
+        && let Some((_, section)) = fields.iter_mut().find(|(name, _)| *name == "section")
+        && !section.is_empty()
+    {
+        *section = near(record, &own, section)?.to_string();
+    }
+    let given = |wanted: &str| fields.iter().find(|(name, _)| *name == wanted);
     let mut highest = |field: &str| {
         let rows = record.rows(kind.name);
         next(rows.iter().filter_map(|row| row.get(field).parse().ok())).to_string()

@@ -79,6 +79,63 @@ fn undo_returns_a_turn_taken_out_of_order_to_its_own_place() {
     assert_eq!(folder.turns(), ["geo", "num", "num", "geo"]);
 }
 
+/// The steps the model in `.claude/skills/verify-maths-record` found.
+#[test]
+fn undo_returns_a_turn_to_its_place_among_the_others_after_one_was_put_first() {
+    let folder = Folder::new();
+    folder.ok(&["order", "geo", "num", "geo:tutor", "num:tutor"]);
+    let left = |turns: usize| {
+        let queue = folder.store().record.queue;
+        assert_eq!(queue.len(), turns);
+        let turns = queue.iter().map(|turn| [&*turn.subject, &*turn.kind]);
+        turns.collect::<Vec<_>>().concat().join(" ")
+    };
+    folder.ok(&["log", "num", "50"]);
+    folder.ok(&["log", "geo", "50"]);
+    assert_eq!(left(2), "geo tutor num tutor");
+    folder.ok(&["first", "num"]);
+    folder.ok(&["undo"]);
+    folder.ok(&["undo"]);
+    assert_eq!(left(4), "num tutor geo study num study geo tutor");
+}
+
+#[test]
+fn stop_discard_and_undo_reach_only_the_course_they_name() {
+    let folder = Folder::new();
+    folder.ok(&["log", "num", "50"]);
+    folder.ok(&["start", "geo", "--quiet"]);
+    let before = contents(&folder.file());
+    for wrong in [
+        ["stop", "num"],
+        ["discard", "num"],
+        ["undo", "geo"],
+        ["undo", "review"],
+    ] {
+        let message = folder.no(&wrong);
+        assert!(message.contains("Numbers"), "{message}");
+        assert_eq!(contents(&folder.file()), before, "{wrong:?}");
+    }
+    folder.no(&["stop", "nothing"]);
+    folder.ok(&["undo", "num"]);
+    folder.ok(&["stop", "geo", "--finish"]);
+    folder.ok(&["log", "review", "20"]);
+    folder.ok(&["undo", "review"]);
+    folder.ok(&["start", "geo", "--quiet"]);
+    folder.ok(&["discard", "geo"]);
+}
+
+#[test]
+fn whoever_asks_again_after_a_kill_hears_what_was_recorded() {
+    let folder = Folder::new();
+    folder.ok(&["start", "geo", "--quiet"]);
+    folder.ok(&["stop", "--minutes", "40"]);
+    let message = folder.no(&["stop", "--minutes", "40"]);
+    assert!(message.contains("40 min of Géométrie"), "{message}");
+    folder.ok(&["start", "num", "--quiet"]);
+    let message = folder.ok(&["log", "num", "50"])["message"].to_string();
+    assert!(message.contains("was running"), "{message}");
+}
+
 #[test]
 fn a_section_can_only_need_sections_that_exist() {
     let folder = Folder::new();
@@ -246,6 +303,32 @@ fn anything_can_be_added_changed_and_removed() {
         folder.no(wrong);
         assert_eq!(contents(&folder.file()), before, "{wrong:?}");
     }
+}
+
+#[test]
+fn a_video_belongs_to_the_section_it_names() {
+    let folder = Folder::new();
+    let video = ["subject=num", "title=Halving", "url=https://example.org/h"];
+    let add = |section| [&["add", "video"], &video[..], &[section]].concat();
+    let video = folder.ok(&add("section=2.1"));
+    let id = video["message"].as_str().unwrap();
+    let id = id.trim_end_matches('.').rsplit(' ').next().unwrap();
+    let number: i64 = id.parse().unwrap();
+    let of = || {
+        let mut record = folder.store().record;
+        let video = record.videos.iter().find(|video| video.id == number);
+        let section = video.unwrap().section;
+        section.map(|section| record.section(section).unwrap().label.clone())
+    };
+    assert_eq!(of().as_deref(), Some("2.1"));
+    folder.ok(&["set", "video", id, "section=1.2"]);
+    assert_eq!(of().as_deref(), Some("1.2"));
+    folder.ok(&["set", "video", id, "subject=geo", "section=geo/A"]);
+    assert_eq!(of().as_deref(), Some("A"));
+    folder.ok(&["set", "video", id, "section="]);
+    assert_eq!(of(), None);
+    folder.no(&["set", "video", id, "section=1.2"]);
+    folder.no(&add("section=9.9"));
 }
 
 #[test]

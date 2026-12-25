@@ -448,13 +448,13 @@ fn undo_line(sheet: &mut Sheet, today: &Today) {
         .text(MARGIN, y, w, &text, Font::Body, Ink::Soft)
         .name
         .clone_from(&text);
-    if today.last.is_some() {
+    if let Some(last) = &today.last {
         sheet.link(
             MARGIN + w + 6.0,
             y,
             "Undo",
             "Undo the last session",
-            words(&["undo"]),
+            words(&["undo", &last.id]),
         );
     }
     sheet.y += 18.0;
@@ -487,18 +487,24 @@ fn lead_block(sheet: &mut Sheet, today: &Today, lead: &Lead) {
                 MARGIN,
                 &format!("Finish {}", lead.label),
                 true,
-                words(&["stop", "--finish"]),
+                words(&["stop", id, "--finish"]),
             ),
             Step::Check(_) | Step::Final => {
-                let x = sheet.button(MARGIN, "Passed", true, words(&["stop", "--passed"]));
-                sheet.button(x, "Not passed", false, words(&["stop", "--failed"]))
+                let x = sheet.button(MARGIN, "Passed", true, words(&["stop", id, "--passed"]));
+                sheet.button(x, "Not passed", false, words(&["stop", id, "--failed"]))
             }
         };
-        sheet.button(x, "Stop here for now", false, words(&["stop"]));
+        sheet.button(x, "Stop here for now", false, words(&["stop", id]));
         sheet.y += 36.0 + 14.0;
         let y = sheet.y;
         let x = openers(sheet, today, lead.subject, None, MARGIN, y);
-        sheet.link(x, y, "Discard", "Discard this session", words(&["discard"]));
+        sheet.link(
+            x,
+            y,
+            "Discard",
+            "Discard this session",
+            words(&["discard", id]),
+        );
         sheet.y += 18.0;
         return;
     }
