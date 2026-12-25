@@ -1,4 +1,4 @@
-//! Bad files, saved copies, and being stopped in the middle of a save.
+//! Bad files, saved copies, being stopped in the middle of a save, and an app that comes and goes.
 
 mod common;
 
@@ -10,7 +10,11 @@ use std::{
 };
 
 use common::{Folder, contents};
-use maths::store::{Error, refuse};
+use maths::{
+    socket,
+    store::{Error, refuse},
+};
+use serde_json::{Value, json};
 
 fn maths(folder: &Folder) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_maths"));
@@ -223,4 +227,69 @@ fn the_file_of_the_first_builds_is_brought_over_once_and_kept() {
     fs::rename(&first, folder.0.join("backups/2026-12-01.db")).unwrap();
     folder.ok(&["restore", "2026-12-01"]);
     assert_eq!(folder.ok(&["subject", "num"])["sections"][0]["done"], true);
+}
+
+/// Runs the app's part of the socket with answers of its own.
+fn stand_in(folder: &Folder, answer: impl Fn(Vec<String>) -> Value + Send + 'static) {
+    let listener = socket::listen(&folder.0).unwrap();
+    thread::spawn(move || socket::serve(&listener, answer));
+}
+
+#[test]
+fn an_app_that_ends_while_it_is_asked_counts_as_closed() {
+    let folder = Folder::empty();
+    let listener = socket::listen(&folder.0).unwrap();
+    thread::spawn(move || drop(listener.accept()));
+    assert_eq!(socket::ask(&folder.0, &["state".into()]).unwrap(), None);
+    assert_eq!(socket::ask(&folder.0, &["state".into()]).unwrap(), None);
+}
+
+#[test]
+fn quit_waits_until_the_app_has_ended() {
+    let folder = Folder::empty();
+    stand_in(&folder, |_| json!({ "ok": true, socket::CLOSING: true }));
+    let home = folder.0.clone();
+    let quit = thread::spawn(move || socket::ask(&home, &["quit".into()]).unwrap());
+    thread::sleep(Duration::from_millis(300));
+    // The stand-in never ends, so the one who asked must still be waiting for that.
+    assert!(!quit.is_finished());
+}
+
+#[test]
+fn macos_is_told_of_every_change_to_the_reminder_with_the_app_closed() {
+    let folder = Folder::new();
+    let told = || fs::read_to_string(folder.0.join("reminder")).unwrap_or_default();
+    let run = |words: &[&str]| {
+        let done = maths(&folder).env("MATHS_OPEN", "off").args(words).status();
+        assert!(done.unwrap().success(), "{words:?}");
+    };
+    let becomes = |right: &dyn Fn(&str) -> bool| {
+        for _ in 0..200 {
+            if right(&told()) {
+                return;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        panic!("macOS was last told {:?}", told());
+    };
+    run(&["setting", "remind", "08:30"]);
+    becomes(&|words| words.starts_with("8:30 ["));
+    let first = told();
+    let next = folder.ok(&["today"])["next"]["subject"].clone();
+    run(&["log", next.as_str().unwrap(), "45"]);
+    becomes(&|words| words.starts_with("8:30 [") && words != first);
+    run(&["pace", "0", "0", "2", "0", "0", "0", "0"]);
+    becomes(&|words| words.starts_with("8:30 [4] "));
+    run(&["setting", "remind", "off"]);
+    becomes(&str::is_empty);
+}
+
+#[test]
+fn staying_in_the_menu_bar_is_a_choice_that_is_kept() {
+    let folder = Folder::new();
+    assert_eq!(folder.store().record.setting("menu-bar"), None);
+    folder.ok(&["setting", "menu-bar", "on"]);
+    assert_eq!(folder.store().record.setting("menu-bar"), Some("on"));
+    folder.ok(&["setting", "menu-bar", "off"]);
+    assert_eq!(folder.store().record.setting("menu-bar"), None);
 }

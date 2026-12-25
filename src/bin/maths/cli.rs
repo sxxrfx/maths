@@ -140,8 +140,12 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    command.spawn()?;
+    let mut opening = command.spawn()?;
     for _ in 0..500 {
+        // Right after the last one ended, macOS may refuse for a moment.
+        if opening.try_wait()?.is_some_and(|end| !end.success()) {
+            opening = command.spawn()?;
+        }
         std::thread::sleep(std::time::Duration::from_millis(10));
         if let Some(state) = socket::ask(home, &["state".into()])? {
             return said(if state["kept"] == true {
@@ -174,6 +178,10 @@ fn drive(home: &Path, words: &[String]) -> Result<(String, Value)> {
         None => json!({}),
     };
     input["pid"] = state["pid"].clone();
+    // The driver only knows what it saw in the same session.
+    if input["session"].is_null() {
+        input["session"] = "maths".into();
+    }
     if tool == "get_window_state" && input["window_id"].is_null() {
         if state["window"].is_null() {
             return refuse("The panel is closed. Open it with `maths show`.");

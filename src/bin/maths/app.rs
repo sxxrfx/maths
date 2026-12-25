@@ -956,7 +956,7 @@ impl App {
                         NSApplication::sharedApplication(mtm).terminate(None);
                     }
                 });
-                said("Closed.")
+                Ok(json!({ "ok": true, "message": "Closed.", socket::CLOSING: true }))
             }
             "press" => {
                 let name = args.rest().join(" ");
