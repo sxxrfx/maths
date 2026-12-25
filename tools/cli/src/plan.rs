@@ -34,22 +34,36 @@ pub struct DayChange {
     /// For a move: where the blocks went (on a skip) or came from (on an extra day).
     pub other_day: Option<String>,
     pub note: String,
+    /// The day makes up the open blocks of a day moved to it, and so holds exactly the
+    /// courses that day held.
+    pub catch_up: bool,
 }
 
 /// The change recorded for `date`, if any.
+///
+/// A moved day keeps its open blocks in place; a pushed one hands them on. That tells a
+/// catch-up day from one a push reached, as both name the day their blocks came from.
 pub fn change(conn: &Connection, date: NaiveDate) -> Result<Option<DayChange>> {
     let change = conn
-        .query_row(
-            "SELECT kind, other_day, note FROM day_changes WHERE day = ?1",
-            [date.to_string()],
-            |row| {
-                Ok(DayChange {
-                    kind: row.get(0)?,
-                    other_day: row.get(1)?,
-                    note: row.get(2)?,
-                })
-            },
-        )
+        .prepare_cached(
+            "SELECT c.kind, c.other_day, c.note, EXISTS (
+                 SELECT 1 FROM day_changes d JOIN day_blocks b ON b.day = d.day
+                 WHERE d.kind = 'skip' AND d.other_day = c.day
+                   AND (c.kind = 'skip' OR c.other_day = d.day)
+                   AND NOT EXISTS (SELECT 1 FROM sessions se
+                                   WHERE se.day = b.day AND se.block = b.block)
+                   AND NOT EXISTS (SELECT 1 FROM block_shifts sh
+                                   WHERE sh.day = b.day AND sh.block = b.block AND sh.shift > 0))
+             FROM day_changes c WHERE c.day = ?1",
+        )?
+        .query_row([date.to_string()], |row| {
+            Ok(DayChange {
+                kind: row.get(0)?,
+                other_day: row.get(1)?,
+                note: row.get(2)?,
+                catch_up: row.get(3)?,
+            })
+        })
         .optional()?;
     Ok(change)
 }
@@ -124,7 +138,7 @@ fn ramped_out_before(conn: &Connection, span: RampSpan, date: NaiveDate) -> Resu
     let mut day = span.start;
     while day < date.min(span.full_from) {
         if let Some(limit) = span.limit(day) {
-            count += base_blocks(conn, day)?.len().saturating_sub(limit);
+            count += queued_blocks(conn, day)?.len().saturating_sub(limit);
         }
         day += Duration::days(1);
     }
@@ -195,9 +209,29 @@ impl Shift {
 
 /// The blocks planned on `date`, each with the course it holds once the courses of the
 /// blocks the ramp-up leaves out and of pushed-back blocks have moved on. Those blocks are
-/// left out.
+/// left out, unless they were completed anyway.
 pub fn blocks(conn: &Connection, date: NaiveDate) -> Result<Vec<PlannedBlock>> {
     let base = base_blocks(conn, date)?;
+    if let Some(change) = change(conn, date)? {
+        if change.kind == "skip" {
+            let logged = logged(conn, date)?;
+            return Ok(base
+                .iter()
+                .filter_map(|slot| logged.iter().find(|done| done.block == slot.block))
+                .cloned()
+                .collect());
+        }
+        if change.catch_up {
+            let logged = logged(conn, date)?;
+            return Ok(base
+                .into_iter()
+                .map(|slot| {
+                    let done = logged.iter().find(|done| done.block == slot.block);
+                    done.cloned().unwrap_or(slot)
+                })
+                .collect());
+        }
+    }
     let shifts = shifts_through(conn, date)?;
     let span = ramp_span(conn)?;
     let limit = span.and_then(|span| span.limit(date));
@@ -211,15 +245,15 @@ pub fn blocks(conn: &Connection, date: NaiveDate) -> Result<Vec<PlannedBlock>> {
     let logged = logged(conn, date)?;
     let mut blocks = Vec::with_capacity(base.len());
     for (index, slot) in base.iter().enumerate() {
+        // A completed block shows what was studied in it, whatever moved around it since.
+        if let Some(done) = logged.iter().find(|done| done.block == slot.block) {
+            blocks.push(done.clone());
+            continue;
+        }
         let pushed = shifts
             .iter()
             .any(|shift| shift.day == date && shift.block == slot.block && shift.by > 0);
         if pushed || limit.is_some_and(|limit| index >= limit) {
-            continue;
-        }
-        // A completed block shows what was studied in it, whatever moved around it since.
-        if let Some(done) = logged.iter().find(|done| done.block == slot.block) {
-            blocks.push(done.clone());
             continue;
         }
         let behind = ramped_out
@@ -313,7 +347,7 @@ fn course_at(
         }
         let mut left = steps - index;
         for back in 1..=SHIFT_SEARCH_DAYS {
-            let day = base_blocks(conn, date - Duration::days(back))?;
+            let day = queued_blocks(conn, date - Duration::days(back))?;
             if left <= day.len() {
                 return Ok(day[day.len() - left].clone());
             }
@@ -325,7 +359,7 @@ fn course_at(
         }
         let mut left = index + steps + 1 - base.len();
         for ahead in 1..=SHIFT_SEARCH_DAYS {
-            let day = base_blocks(conn, date + Duration::days(ahead))?;
+            let day = queued_blocks(conn, date + Duration::days(ahead))?;
             if left <= day.len() {
                 return Ok(day[left - 1].clone());
             }
@@ -350,8 +384,23 @@ pub fn base_blocks(conn: &Connection, date: NaiveDate) -> Result<Vec<PlannedBloc
     )
 }
 
+/// The blocks `date` adds to the order later courses are counted through. A skipped day
+/// still counts, so letting it go changes no other day; a catch-up day holds courses that
+/// were already counted on the day they were missed.
+fn queued_blocks(conn: &Connection, date: NaiveDate) -> Result<Vec<PlannedBlock>> {
+    if catches_up(conn, date)? {
+        return Ok(Vec::new());
+    }
+    base_blocks(conn, date)
+}
+
+/// Whether `date` makes up a day moved to it.
+pub fn catches_up(conn: &Connection, date: NaiveDate) -> Result<bool> {
+    Ok(change(conn, date)?.is_some_and(|change| change.catch_up))
+}
+
 fn query(conn: &Connection, sql: &str, key: &str) -> Result<Vec<PlannedBlock>> {
-    let mut stmt = conn.prepare(sql)?;
+    let mut stmt = conn.prepare_cached(sql)?;
     let blocks = stmt
         .query_map([key], |row| {
             Ok(PlannedBlock {

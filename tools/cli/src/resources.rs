@@ -342,6 +342,12 @@ pub fn run(conn: &Connection, command: ResourceCommand) -> Result<Output> {
                     || course.is_some(),
                 "nothing to change; give at least one option"
             );
+            ensure!(
+                title
+                    .as_deref()
+                    .is_none_or(|title| !title.trim().is_empty()),
+                "a resource needs a title"
+            );
             found(conn, id)?;
             if let Some(course) = &course {
                 course_title(conn, course)?;
@@ -1066,7 +1072,11 @@ fn file_away(row: &Row, source: &Path, filing: Filing) -> Result<PathBuf> {
     if filing == Filing::Move && fs::rename(&source, &target).is_ok() {
         return Ok(target);
     }
-    fs::copy(&source, &target)
+    // Copied beside its place first, so a full disk or a pulled cable leaves no broken book there.
+    let partial = target.with_extension("partial");
+    fs::copy(&source, &partial)
+        .and_then(|_| fs::rename(&partial, &target))
+        .inspect_err(|_| drop(fs::remove_file(&partial)))
         .with_context(|| format!("copying {} to {}", source.display(), target.display()))?;
     if filing == Filing::Move {
         fs::remove_file(&source)

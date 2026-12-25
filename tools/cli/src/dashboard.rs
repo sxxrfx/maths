@@ -630,12 +630,13 @@ impl Dashboard {
         writeln!(out, "{} {}", self.weekday, self.date)?;
         writeln!(
             out,
-            "Week: {} of {} · {}/{} blocks · streak {} days",
+            "Week: {} of {} · {}/{} blocks · streak {} day{}",
             hours(self.week.minutes),
             hours(self.week.target_minutes),
             self.week.blocks_done,
             self.week.blocks_planned,
-            self.streak_days
+            self.streak_days,
+            if self.streak_days == 1 { "" } else { "s" }
         )?;
         if let Some(ramp) = &self.ramp {
             if ramp.week > 0 {

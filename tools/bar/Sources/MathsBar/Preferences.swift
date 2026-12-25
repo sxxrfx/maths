@@ -333,7 +333,6 @@ final class Preferences: ObservableObject {
 
     /// `9:00` for the first block, later ones a block and a break further on.
     func clock(block: Int) -> String {
-        let minutes = dayStart + (block - 1) * (blockMinutes + Self.breakMinutes)
-        return String(format: "%d:%02d", (minutes / 60) % 24, minutes % 60)
+        Self.clockText(dayStart + (block - 1) * (blockMinutes + Self.breakMinutes))
     }
 }

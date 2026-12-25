@@ -23,7 +23,7 @@ struct SetupSheetView: View {
                 if let error = sheet.error {
                     Text(error)
                         .font(.app(12))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.red.lifted)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 }
@@ -96,7 +96,7 @@ struct SetupSheetView: View {
                 ForEach(failed, id: \.step) { step in
                     Label(step.detail, systemImage: "exclamationmark.triangle.fill")
                         .font(.app(12))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.red.lifted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -172,8 +172,8 @@ struct SetupSheetView: View {
         HStack(spacing: Space.s) {
             Image(systemName: missing ? "exclamationmark.circle" : symbol)
                 .frame(width: 18)
-                .foregroundStyle(missing ? Color.orange : Color.secondary)
-            Text(text).lineLimit(1).foregroundStyle(missing ? Color.orange : Color.primary)
+                .foregroundStyle(missing ? Color.orange.lifted : Color.secondary)
+            Text(text).lineLimit(1).foregroundStyle(missing ? Color.orange.lifted : Color.primary)
             if prefs.setupLayout == .desktops, !missing {
                 Spacer(minLength: Space.xs)
                 Text("Desktop \(desktop)")

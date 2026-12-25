@@ -124,6 +124,10 @@ fn open_block(
         date >= today,
         "{date} is in the past; catch the day up or let it go with `maths day`"
     );
+    ensure!(
+        !plan::catches_up(conn, date)?,
+        "{date} makes up a missed day, so its courses stay put; undo that with `maths day clear {date}`"
+    );
     let planned = plan::blocks(conn, date)?
         .into_iter()
         .find(|planned| planned.block == block)
@@ -246,7 +250,8 @@ mod tests {
                  (1, 1, 'a', 'study'), (1, 2, 'b', 'study'), (1, 3, 'c', 'study'),
                  (2, 1, 'a', 'study'), (2, 2, 'b', 'study'), (2, 3, 'c', 'study'),
                  (3, 1, 'a', 'study'), (3, 2, 'b', 'study'), (3, 3, 'c', 'study');
-             CREATE TABLE day_changes (day TEXT PRIMARY KEY, kind TEXT, other_day TEXT, note TEXT);
+             CREATE TABLE day_changes (day TEXT PRIMARY KEY, kind TEXT, other_day TEXT,
+                 note TEXT NOT NULL DEFAULT '');
              CREATE TABLE day_blocks (day TEXT, block INTEGER, subject_id TEXT, kind TEXT,
                  PRIMARY KEY (day, block));
              CREATE TABLE block_shifts (day TEXT, block INTEGER, shift INTEGER,
@@ -384,5 +389,141 @@ mod tests {
         )
         .unwrap();
         assert_eq!(plan_of(&conn, 0), ["1:a"]);
+    }
+
+    fn day_command(conn: &Connection, command: crate::days::DayCommand) -> Result<Output> {
+        crate::days::run(conn, command, day(1))
+    }
+
+    fn log(conn: &Connection, offset: i64, block: i64, subject: &str) {
+        conn.execute(
+            "INSERT INTO sessions (subject_id, day, block, minutes, kind) VALUES (?1, ?2, ?3, 75, 'study')",
+            params![subject, day(offset).to_string(), block],
+        )
+        .unwrap();
+    }
+
+    fn week(conn: &Connection, from: i64) -> Vec<Vec<String>> {
+        (from..from + 21)
+            .map(|offset| plan_of(conn, offset))
+            .collect()
+    }
+
+    /// Every way courses can have moved before a day is missed: not at all, easing in,
+    /// a push, a course done before, and easing in with both.
+    fn moved_stores() -> Vec<Connection> {
+        let ramp = |conn: &Connection| {
+            conn.execute(
+                "INSERT INTO settings VALUES (?1, ?2)",
+                params![plan::RAMP_KEY, MON],
+            )
+            .unwrap();
+        };
+        let (plain, ramped, pushed, done, all) = (store(), store(), store(), store(), store());
+        ramp(&ramped);
+        push(&pushed, day(0), 2, day(0)).unwrap();
+        ahead(&done, day(0), 1, day(0)).unwrap();
+        ramp(&all);
+        ahead(&all, day(0), 1, day(0)).unwrap();
+        push(&all, day(1), 1, day(0)).unwrap();
+        vec![plain, ramped, pushed, done, all]
+    }
+
+    #[test]
+    fn letting_a_missed_day_go_changes_no_other_day() {
+        for conn in moved_stores() {
+            // Tuesday was studied, Monday was not.
+            if let Some(course) = plan::blocks(&conn, day(1)).unwrap().first() {
+                log(
+                    &conn,
+                    1,
+                    course.block,
+                    course.subject_id.as_deref().unwrap(),
+                );
+            }
+            let before = week(&conn, 1);
+            let skip = crate::days::DayCommand::Skip {
+                date: day(0),
+                note: String::new(),
+            };
+            day_command(&conn, skip).unwrap();
+            assert!(plan_of(&conn, 0).is_empty());
+            assert_eq!(week(&conn, 1), before);
+        }
+    }
+
+    #[test]
+    fn catching_up_brings_the_missed_courses_and_changes_no_other_day() {
+        for conn in moved_stores() {
+            let missed: Vec<_> = plan::blocks(&conn, day(0))
+                .unwrap()
+                .into_iter()
+                .map(|block| block.subject_id)
+                .collect();
+            let mut before = week(&conn, 1);
+            let catch_up = crate::days::DayCommand::Move {
+                from: day(0),
+                to: day(4),
+            };
+            day_command(&conn, catch_up).unwrap();
+            let made_up: Vec<_> = plan::blocks(&conn, day(4))
+                .unwrap()
+                .into_iter()
+                .map(|block| block.subject_id)
+                .collect();
+            assert_eq!(made_up, missed);
+            before[3] = plan_of(&conn, 4);
+            assert_eq!(week(&conn, 1), before);
+            // Its courses are not part of the order, so they cannot move along it.
+            assert!(push(&conn, day(4), 1, day(1)).is_err());
+
+            // Dropping the catch-up day leaves the other days alone too.
+            before[3].clear();
+            let skip = crate::days::DayCommand::Skip {
+                date: day(4),
+                note: String::new(),
+            };
+            day_command(&conn, skip).unwrap();
+            assert_eq!(week(&conn, 1), before);
+
+            let clear = crate::days::DayCommand::Clear { date: day(0) };
+            day_command(&conn, clear).unwrap();
+            assert!(!plan_of(&conn, 0).is_empty());
+        }
+    }
+
+    #[test]
+    fn pushing_a_day_still_moves_every_course_a_day_along() {
+        for conn in moved_stores() {
+            let before = week(&conn, 1);
+            let push = crate::days::DayCommand::Push { date: day(1) };
+            if before[0].is_empty() {
+                continue;
+            }
+            day_command(&conn, push).unwrap();
+            let courses = |blocks: &[String]| -> Vec<String> {
+                blocks.iter().map(|block| block[2..].to_owned()).collect()
+            };
+            assert!(plan_of(&conn, 1).is_empty());
+            assert_eq!(courses(&plan_of(&conn, 2)), courses(&before[0]));
+            assert_eq!(courses(&plan_of(&conn, 3)), courses(&before[1]));
+        }
+    }
+
+    #[test]
+    fn a_moved_day_counts_only_the_blocks_it_showed() {
+        let conn = store();
+        conn.execute(
+            "INSERT INTO settings VALUES (?1, ?2)",
+            params![plan::RAMP_KEY, MON],
+        )
+        .unwrap();
+        let catch_up = |from| crate::days::DayCommand::Move { from, to: day(4) };
+        let moved = day_command(&conn, catch_up(day(0))).unwrap();
+        assert_eq!(moved.json["blocks"], 1);
+
+        // The only block of the day is done: the two the ramp-up left out are not to move.
+        log(&conn, 1, 1, "b");
+        assert!(day_command(&conn, catch_up(day(1))).is_err());
     }
 }

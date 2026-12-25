@@ -22,7 +22,16 @@ const LOG_ROWS: u32 = 30;
 pub fn write(conn: &Connection, today: NaiveDate) -> Result<()> {
     let text = render(conn, today)?;
     let path = db::home()?.join("progress.md");
-    fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
+    // Swapped in whole, so a reader never sees half a file and a failed write keeps the old one.
+    let partial = path.with_extension("md.partial");
+    fs::write(&partial, text)
+        .and_then(|()| fs::rename(&partial, &path))
+        .with_context(|| format!("writing {}", path.display()))
+}
+
+/// Text that cannot end its table cell or its row early.
+fn cell(text: &str) -> String {
+    text.replace('|', "\\|").replace(['\n', '\r'], " ")
 }
 
 fn render(conn: &Connection, today: NaiveDate) -> Result<String> {
@@ -35,12 +44,13 @@ fn render(conn: &Connection, today: NaiveDate) -> Result<String> {
     );
     let _ = writeln!(
         out,
-        "This week: {} of {} · {}/{} blocks · streak {} days\n",
+        "This week: {} of {} · {}/{} blocks · streak {} day{}\n",
         hours(dash.week.minutes),
         hours(dash.week.target_minutes),
         dash.week.blocks_done,
         dash.week.blocks_planned,
-        dash.streak_days
+        dash.streak_days,
+        if dash.streak_days == 1 { "" } else { "s" }
     );
 
     let _ = writeln!(
@@ -50,7 +60,7 @@ fn render(conn: &Connection, today: NaiveDate) -> Result<String> {
     for subject in &dash.subjects {
         let next = subject.current_unit.as_ref().map_or_else(
             || "finished".to_owned(),
-            |unit| format!("{} {}", unit.label, unit.title),
+            |unit| cell(&format!("{} {}", unit.label, unit.title)),
         );
         let attempted = subject.exercises_total - subject.exercises_open;
         let level = subject
@@ -59,8 +69,8 @@ fn render(conn: &Connection, today: NaiveDate) -> Result<String> {
         let _ = writeln!(
             out,
             "| {} | {} | {}/{} | {next} | {}/{attempted} attempted | {level} | {} |",
-            subject.name,
-            subject.book,
+            cell(&subject.name),
+            cell(&subject.book),
             subject.units_done,
             subject.units_total,
             subject.exercises_unaided,
@@ -76,8 +86,8 @@ fn render(conn: &Connection, today: NaiveDate) -> Result<String> {
         let _ = writeln!(
             out,
             "| {} | {} | {} | {} |",
-            test.title,
-            test.subject_name.as_deref().unwrap_or("General"),
+            cell(&test.title),
+            cell(test.subject_name.as_deref().unwrap_or("General")),
             test.kind,
             test.due_on.as_deref().unwrap_or("no date")
         );
@@ -104,9 +114,19 @@ fn render(conn: &Connection, today: NaiveDate) -> Result<String> {
         let _ = writeln!(
             out,
             "| {day} | {block} | {} | {kind} | {minutes} | {} |",
-            subject.as_deref().unwrap_or("Review"),
-            note.replace('|', "/")
+            cell(subject.as_deref().unwrap_or("Review")),
+            cell(&note)
         );
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cell;
+
+    #[test]
+    fn a_cell_stays_on_its_row_and_in_its_column() {
+        assert_eq!(cell("P(A | B)\nand more"), "P(A \\| B) and more");
+    }
 }

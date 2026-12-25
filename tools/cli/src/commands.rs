@@ -42,7 +42,7 @@ pub struct LogArgs {
     #[arg(default_value_t = BLOCK_MINUTES, value_parser = clap::value_parser!(i64).range(1..=600))]
     minutes: i64,
     /// Which of today's blocks this was (1, 2 or 3).
-    #[arg(long)]
+    #[arg(long, value_parser = clap::value_parser!(i64).range(1..))]
     block: Option<i64>,
     /// `tutor` for a Socratic session; review blocks are always `review`.
     #[arg(long, value_enum, default_value_t = SessionKind::Study)]
@@ -251,7 +251,7 @@ pub enum VideoCommand {
         /// Unit label the video goes with.
         #[arg(long)]
         unit: Option<String>,
-        #[arg(long)]
+        #[arg(long, value_parser = clap::value_parser!(i64).range(1..))]
         minutes: Option<i64>,
     },
     /// List unwatched videos.
@@ -273,7 +273,7 @@ pub enum VideoCommand {
         title: Option<String>,
         #[arg(long)]
         url: Option<String>,
-        #[arg(long)]
+        #[arg(long, value_parser = clap::value_parser!(i64).range(1..))]
         minutes: Option<i64>,
         /// Thumbnail image; YouTube links get one automatically.
         #[arg(long)]
@@ -637,6 +637,7 @@ pub fn unit(conn: &Connection, command: UnitCommand, today: NaiveDate) -> Result
                     params![id, title],
                 )?;
             }
+            rules::follow_renamed_chapters(&tx, &subject, &title)?;
             tx.commit()?;
             Ok(Output::new(
                 format!("{} units of {subject} are in \"{title}\"", labels.len()),
@@ -737,7 +738,10 @@ pub fn unit(conn: &Connection, command: UnitCommand, today: NaiveDate) -> Result
         UnitCommand::Done { subject, label } => {
             let id = db::unit_id(conn, &subject, &label)?;
             conn.execute(
-                "UPDATE units SET status = 'done', done_on = ?2, read_on = COALESCE(read_on, ?2)
+                // A section already done keeps its day, which its chapter's test is counted from.
+                "UPDATE units SET done_on = CASE WHEN status = 'done' THEN COALESCE(done_on, ?2)
+                                                 ELSE ?2 END,
+                        status = 'done', read_on = COALESCE(read_on, ?2)
                  WHERE id = ?1",
                 params![id, today.to_string()],
             )?;

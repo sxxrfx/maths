@@ -217,7 +217,7 @@ private struct TaskCheck: View {
                 Pie(share: progress).fill(Palette.exercise)
                 Circle().strokeBorder(Color.primary.opacity(0.45), lineWidth: 1.5)
             } else if task.done {
-                shape.fill(Palette.ok)
+                shape.fill(Palette.ok.backing)
                 Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
             } else {
                 shape.strokeBorder(Color.primary.opacity(0.45), lineWidth: 1.5)

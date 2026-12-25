@@ -323,6 +323,12 @@ struct Home {
             day: date == today ? nil : date, session: block.sessionId, then: then)
     }
 
+    /// The day makes up a missed one, so it holds exactly the courses that were missed.
+    func catchesUp(_ date: String) -> Bool {
+        let change = month?.days.first { $0.date == date }?.change ?? (date == today ? dashboard.change : nil)
+        return change?.catchUp == true
+    }
+
     func pick(_ date: String) {
         store.homeDay = date == today ? nil : date
     }
@@ -632,20 +638,23 @@ struct PushBlockButton: View {
 
     var body: some View {
         let scale = home.prefs.textSize.scale
-        Button {
-            home.store.pushBlock(day: date, block: block.number)
-        } label: {
-            Image(systemName: "forward")
-                .font(.app(12, .medium))
-                .foregroundStyle(.secondary)
-                .frame(width: 32 * scale, height: 32 * scale)
-                .background(Circle().fill(Glass.fill))
-                .overlay(Circle().strokeBorder(Glass.line))
+        // A day that makes up a missed one has its courses pinned; the CLI refuses to push them.
+        if !home.catchesUp(date) {
+            Button {
+                home.store.pushBlock(day: date, block: block.number)
+            } label: {
+                Image(systemName: "forward")
+                    .font(.app(12, .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32 * scale, height: 32 * scale)
+                    .background(Circle().fill(Glass.fill))
+                    .overlay(Circle().strokeBorder(Glass.line))
+            }
+            .buttonStyle(PressStyle())
+            .focusRing(.circle)
+            .help("Can't do it now: \(block.title) moves to the next block, and every later block's course moves one along")
+            .accessibilityLabel("Push \(block.title) back a block")
         }
-        .buttonStyle(PressStyle())
-        .focusRing(.circle)
-        .help("Can't do it now: \(block.title) moves to the next block, and every later block's course moves one along")
-        .accessibilityLabel("Push \(block.title) back a block")
     }
 }
 
@@ -1126,7 +1135,8 @@ struct WeekCard: View {
         .buttonStyle(PressStyle())
         .focusRing(.rounded(6))
         .help("\(Days.short(day.date)): \(day.minutes > 0 ? hours(day.minutes) : day.planned ? "nothing logged" : "rest day")")
-        .accessibilityLabel("\(Days.long(day.date)), \(hours(day.minutes)) studied")
+        .accessibilityLabel("\(Days.long(day.date)), \(plan.label), \(hours(day.minutes)) studied")
+        .accessibilityAddTraits(picked ? .isSelected : [])
     }
 }
 
@@ -1383,6 +1393,7 @@ struct MonthGrid: View {
                 Spacer()
                 Button("Open calendar") { home.store.show(day: home.picked) }
                     .buttonStyle(.link)
+                    .focusRing()
                     .font(.app(12))
             }
             HStack(spacing: Space.xs) {

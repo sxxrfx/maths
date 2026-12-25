@@ -80,7 +80,7 @@ struct ChooseBox: View {
         let on = resource.chosen || resource.plan
         Button(action: action) {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(resource.plan ? tint.opacity(0.85) : on ? Palette.ok.opacity(0.85) : Color.clear)
+                .fill(resource.plan ? tint.backing : on ? Palette.ok.backing : Color.clear)
                 .overlay(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(on ? Color.clear : Color.primary.opacity(0.3), lineWidth: 1.2))
@@ -200,11 +200,11 @@ struct ResourceChecklist: View {
                 let later = library.courses.filter { $0.status == "later" }
                 if !later.isEmpty {
                     heading("Later")
-                    Text("\(later.count) courses, nothing needed yet")
+                    Text("\(later.count) course\(later.count == 1 ? "" : "s"), nothing needed yet")
                         .font(.app(13))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    .card(padding: Space.m)
+                        .card(padding: Space.m)
                 }
             }
             .padding(.bottom, Space.xs)
@@ -734,7 +734,7 @@ private struct ShelfTile: View {
             .background(
                 solid
                     ? AnyShapeStyle(LinearGradient(
-                        colors: [tint.opacity(0.9), tint.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        colors: [tint.backing, tint.backing.mix(.black, 0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
                     : AnyShapeStyle(Glass.fill.opacity(0.5)),
                 in: shape)
             .overlay(
@@ -746,7 +746,7 @@ private struct ShelfTile: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 20, height: 20)
-                    .background(Circle().fill(book.chosen || book.warning != nil ? book.mark.tint : Color.gray.opacity(0.6)))
+                    .background(Circle().fill(book.chosen || book.warning != nil ? book.mark.tint.backing : Color.gray.backing))
                     .padding(6)
                     .help(book.mark.help)
             }
@@ -935,7 +935,7 @@ struct ResourceDepartments: View {
             .foregroundStyle(book.chosen ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Capsule().fill(book.chosen ? AnyShapeStyle(tint.opacity(0.8)) : AnyShapeStyle(Glass.fill)))
+            .background(Capsule().fill(book.chosen ? AnyShapeStyle(tint.backing) : AnyShapeStyle(Glass.fill)))
             .contentShape(Capsule())
         }
         .buttonStyle(PressStyle())

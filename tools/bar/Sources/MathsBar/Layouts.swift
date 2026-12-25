@@ -503,7 +503,7 @@ private struct FocusLayout: View {
                     Spacer(minLength: 0)
                     actions(block, next: next, tint: tint)
                 }
-                if !block.done {
+                if !block.done, !home.catchesUp(home.today) {
                     Button {
                         home.store.pushBlock(day: home.today, block: block.number)
                     } label: {

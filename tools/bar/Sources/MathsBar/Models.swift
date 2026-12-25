@@ -142,6 +142,8 @@ struct DayChange: Decodable, Equatable {
     /// For a move: where the blocks went (on a skip) or came from (on an extra day).
     var otherDay: String?
     var note: String
+    /// The day makes up a missed one, so its courses cannot be pushed on.
+    var catchUp: Bool?
 }
 
 struct MissedDay: Decodable, Equatable, Identifiable {
@@ -495,7 +497,6 @@ enum Days {
     private static let short: DateFormatter = formatter("EEE d MMM")
     private static let long: DateFormatter = formatter("EEEE d MMMM")
     private static let monthKey: DateFormatter = formatter("yyyy-MM")
-    private static let dayAndMonth: DateFormatter = formatter("d MMMM")
     private static let weekdayLong: DateFormatter = formatter("EEEE")
     private static let weekdayBrief: DateFormatter = formatter("EEE")
 
@@ -516,9 +517,6 @@ enum Days {
     static func long(_ text: String) -> String { date(text).map(long.string(from:)) ?? text }
 
     /// `Thursday`.
-    /// "15 December", for under a heading that already names the weekday.
-    static func dayMonth(_ text: String) -> String { date(text).map(dayAndMonth.string(from:)) ?? text }
-
     static func weekday(_ text: String) -> String { date(text).map(weekdayLong.string(from:)) ?? text }
 
     /// `Thu`.

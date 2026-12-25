@@ -110,7 +110,7 @@ struct DeadlinesPage: View, Equatable {
                 ForEach(past) { test in
                     HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                         Image(systemName: test.status == "passed" ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            .foregroundStyle(test.status == "passed" ? Color.green : Color.red)
+                            .foregroundStyle(test.status == "passed" ? Color.green.lifted : Color.red.lifted)
                         Text(test.title).lineLimit(1)
                         Spacer(minLength: Space.s)
                         Text(result(test)).foregroundStyle(.secondary).monospacedDigit()
@@ -194,7 +194,7 @@ private struct TestCard: View {
                     .font(.app(13, .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 28, height: 28)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(tint.gradient))
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(tint.backing.gradient))
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text(test.title)
                         .font(.app(13.5, .medium))

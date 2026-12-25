@@ -194,7 +194,7 @@ struct TopBar: View {
                 ForEach(Array(subjects.enumerated()), id: \.element.id) { index, subject in
                     nav(
                         Tint.symbol(subject.id), subject.name, .subject(subject.id),
-                        key: Character(String(min(index + 6, 9))), tint: Tint.color(index))
+                        key: index < 4 ? Character(String(index + 6)) : nil, tint: Tint.color(index))
                 }
                 separator
                 NavButton(symbol: "gearshape", label: "Settings", selected: false, tint: .secondary, badge: 0) {
@@ -215,12 +215,12 @@ struct TopBar: View {
         Rectangle().fill(Glass.line).frame(width: 1, height: Space.l).padding(.horizontal, Space.xs)
     }
 
-    private func nav(_ symbol: String, _ label: String, _ target: Tab, key: Character, tint: Color, badge: Int = 0) -> some View {
+    private func nav(_ symbol: String, _ label: String, _ target: Tab, key: Character?, tint: Color, badge: Int = 0) -> some View {
         NavButton(symbol: symbol, label: label, selected: tab == target, tint: tint, badge: badge) {
             if target == .overview, tab == .overview { store.homeDay = nil }
             store.tab = target
         }
-        .keyboardShortcut(preview ? nil : KeyboardShortcut(KeyEquivalent(key), modifiers: .command))
+        .keyboardShortcut(preview ? nil : key.map { KeyboardShortcut(KeyEquivalent($0), modifiers: .command) })
     }
 }
 
@@ -249,7 +249,7 @@ private struct NavButton: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 4)
                             .frame(minWidth: 15, minHeight: 15)
-                            .background(Capsule().fill(Palette.bad))
+                            .background(Capsule().fill(Palette.bad.backing))
                             .offset(x: 3, y: -2)
                     }
                 }
@@ -272,7 +272,7 @@ private struct ErrorBar: View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Text(message)
                 .font(.app(11))
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.red.lifted)
                 .lineLimit(2)
                 .textSelection(.enabled)
             Spacer()

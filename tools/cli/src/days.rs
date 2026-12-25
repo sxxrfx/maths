@@ -84,14 +84,15 @@ pub fn run(conn: &Connection, command: DayCommand, today: NaiveDate) -> Result<O
             )?;
             insert_blocks(&tx, date, blocks.iter(), true)?;
             tx.commit()?;
+            // The ramp-up can leave some of them out.
+            let count = plan::blocks(conn, date)?.len();
             Ok(Output {
                 text: format!(
-                    "{date} is now a study day with {}'s {} blocks",
-                    like.long_name(),
-                    blocks.len()
+                    "{date} is now a study day with {count} of {}'s blocks",
+                    like.long_name()
                 ),
                 json: json!({
-                    "day": date.to_string(), "kind": "extra", "blocks": blocks.len(),
+                    "day": date.to_string(), "kind": "extra", "blocks": count,
                     "like": like.short_name().to_lowercase()
                 }),
             })
@@ -124,11 +125,7 @@ fn move_day(conn: &Connection, from: NaiveDate, to: NaiveDate, today: NaiveDate)
     ensure_free(conn, to)?;
     let blocks = plan::base_blocks(conn, from)?;
     ensure!(!blocks.is_empty(), "{from} has no blocks to move");
-    let left = unfinished(conn, from, &blocks)?;
-    ensure!(
-        !left.is_empty(),
-        "every block on {from} is already completed"
-    );
+    let left = open_blocks(conn, from)?;
 
     let tx = conn.unchecked_transaction()?;
     retire(&tx, from, &blocks, Some(to), "")?;
@@ -158,11 +155,10 @@ fn push(conn: &Connection, from: NaiveDate, today: NaiveDate) -> Result<Output> 
     ensure_not_skipped(conn, from)?;
     let blocks = plan::base_blocks(conn, from)?;
     ensure!(!blocks.is_empty(), "{from} has no blocks to push");
+    open_blocks(conn, from)?;
     let mut carry = unfinished(conn, from, &blocks)?;
-    ensure!(
-        !carry.is_empty(),
-        "every block on {from} is already completed"
-    );
+
+    let handed_on: Vec<i64> = carry.iter().map(|block| block.block).collect();
 
     // Each day that takes blocks: what it keeps, what arrives, and the day they came from.
     let mut steps: Vec<(NaiveDate, Vec<PlannedBlock>, Vec<PlannedBlock>, NaiveDate)> = Vec::new();
@@ -195,7 +191,13 @@ fn push(conn: &Connection, from: NaiveDate, today: NaiveDate) -> Result<Output> 
 
     let tx = conn.unchecked_transaction()?;
     let first = steps.first().map(|step| step.0);
-    retire(&tx, from, &blocks, first, "")?;
+    // Its open blocks go along, so only the completed and the pushed-back ones stay.
+    let kept: Vec<PlannedBlock> = blocks
+        .iter()
+        .filter(|block| !handed_on.contains(&block.block))
+        .cloned()
+        .collect();
+    retire(&tx, from, &kept, first, "")?;
     for (date, kept, arriving, source) in &steps {
         tx.execute(
             "INSERT INTO day_changes (day, kind, other_day) VALUES (?1, 'extra', ?2)
@@ -230,6 +232,18 @@ fn push(conn: &Connection, from: NaiveDate, today: NaiveDate) -> Result<Output> 
         },
         json: json!({ "from": from.to_string(), "days": days, "ends": last }),
     })
+}
+
+/// The blocks `date` shows that are still to do, each with the course it holds there.
+fn open_blocks(conn: &Connection, date: NaiveDate) -> Result<Vec<PlannedBlock>> {
+    let mut open = Vec::new();
+    for block in plan::blocks(conn, date)? {
+        if !plan::block_done(conn, date, block.block)? {
+            open.push(block);
+        }
+    }
+    ensure!(!open.is_empty(), "{date} has no open blocks left");
+    Ok(open)
 }
 
 /// The blocks of `date` with no session logged. A pushed-back block is not among them:
@@ -311,9 +325,8 @@ fn ensure_not_skipped(conn: &Connection, date: NaiveDate) -> Result<()> {
     }
 }
 
-/// Marks `date` skipped, keeping only the blocks that already have a session so the
-/// week's totals still count them, and the pushed-back ones, whose courses have moved on.
-/// `blocks` is what was planned there until now.
+/// Marks `date` skipped. It keeps `blocks`, its place in the order of courses: the plan
+/// shows only the completed ones, and every other day holds the course it held before.
 fn retire(
     conn: &Connection,
     date: NaiveDate,
@@ -321,11 +334,6 @@ fn retire(
     moved_to: Option<NaiveDate>,
     note: &str,
 ) -> Result<()> {
-    let open = unfinished(conn, date, blocks)?;
-    let done: Vec<&PlannedBlock> = blocks
-        .iter()
-        .filter(|block| !open.iter().any(|left| left.block == block.block))
-        .collect();
     conn.execute(
         "INSERT INTO day_changes (day, kind, other_day, note) VALUES (?1, 'skip', ?2, ?3)
          ON CONFLICT (day) DO UPDATE
@@ -333,7 +341,7 @@ fn retire(
         params![date.to_string(), moved_to.map(|day| day.to_string()), note],
     )?;
     conn.execute("DELETE FROM day_blocks WHERE day = ?1", [date.to_string()])?;
-    insert_blocks(conn, date, done.into_iter(), false)
+    insert_blocks(conn, date, blocks.iter(), false)
 }
 
 fn insert_blocks<'a>(

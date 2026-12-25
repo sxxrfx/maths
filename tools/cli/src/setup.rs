@@ -1864,7 +1864,12 @@ fn to_text(plan: &Plan, args: &SetupArgs, session: &Session) -> String {
     let when = if plan.is_today {
         format!("today, {}", plan.weekday)
     } else {
-        format!("{} {} (no blocks before then)", plan.weekday, plan.day)
+        let why = if args.day.is_none() {
+            " (no blocks before then)"
+        } else {
+            ""
+        };
+        format!("{} {}{why}", plan.weekday, plan.day)
     };
     lines.push(if args.dry_run {
         format!("Would set up {when}")

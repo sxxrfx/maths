@@ -13,7 +13,6 @@ enum Space {
     static let m: CGFloat = 12
     static let l: CGFloat = 16
     static let xl: CGFloat = 20
-    static let xxl: CGFloat = 24
 }
 
 enum Radius {
@@ -42,7 +41,7 @@ enum Ink {
     static let strongLine = Color.adaptive(dark: Color(hex: 0x36312D), light: Color(hex: 0xCCC5BE))
     static let text = Color.adaptive(dark: .white, light: Color(hex: 0x20201E))
     static let secondaryText = Color.adaptive(dark: Color(hex: 0xAAA39D), light: Color(hex: 0x625D57))
-    static let tertiaryText = Color(hex: 0x77716C)
+    static let tertiaryText = Color.adaptive(dark: Color(hex: 0x8A837D), light: Color(hex: 0x716B66))
     static let accent = Color.adaptive(dark: Color(hex: 0xC5AC98), light: Color(hex: 0x806047))
     static let onAccent = Color.adaptive(dark: .black, light: .white)
 }
@@ -81,8 +80,29 @@ extension Color {
         return Color(nsColor: NSColor(name: nil) { appearance in
             let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             let resolved = base.usingColorSpace(.sRGB) ?? base
-            return resolved.blended(withFraction: dark ? 0.24 : 0.3, of: dark ? .white : .black) ?? resolved
+            return resolved.blended(withFraction: dark ? 0.24 : 0.4, of: dark ? .white : .black) ?? resolved
         })
+    }
+
+    /// The colour darkened only as far as white text on it needs to be readable (4.5 to 1).
+    var backing: Color {
+        let base = NSColor(self)
+        return Color(nsColor: NSColor(name: nil) { _ in
+            guard let start = base.usingColorSpace(.sRGB) else { return base }
+            var color = start
+            var share: CGFloat = 0
+            while share < 0.9, 1.05 / (color.luminance + 0.05) < 4.5 {
+                share += 0.05
+                color = start.blended(withFraction: share, of: .black) ?? color
+            }
+            return color
+        })
+    }
+
+    /// This colour with a share of another, resolved for the current appearance.
+    func mix(_ other: Color, _ share: CGFloat) -> Color {
+        let (base, added) = (NSColor(self), NSColor(other))
+        return Color(nsColor: NSColor(name: nil) { _ in base.blended(withFraction: share, of: added) ?? base })
     }
 
     /// One colour in dark mode and another in light mode.
@@ -90,6 +110,16 @@ extension Color {
         Color(nsColor: NSColor(name: nil) { appearance in
             NSColor(appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light)
         })
+    }
+}
+
+private extension NSColor {
+    /// Relative luminance as WCAG defines it, for a colour in sRGB.
+    var luminance: CGFloat {
+        func linear(_ part: CGFloat) -> CGFloat {
+            part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(redComponent) + 0.7152 * linear(greenComponent) + 0.0722 * linear(blueComponent)
     }
 }
 
@@ -524,8 +554,8 @@ struct DueDateControl: View {
 
 func dueColor(_ daysLeft: Int?) -> Color {
     guard let daysLeft else { return .secondary }
-    if daysLeft < 0 { return .red }
-    return daysLeft <= 2 ? .orange : .secondary
+    if daysLeft < 0 { return Color.red.lifted }
+    return daysLeft <= 2 ? Color.orange.lifted : .secondary
 }
 
 /// Lays children out left to right, wrapping to a new line when the row is full.
@@ -572,5 +602,3 @@ func openLink(_ text: String) {
     guard let url = URL(string: text) else { return }
     NSWorkspace.shared.open(url)
 }
-
-

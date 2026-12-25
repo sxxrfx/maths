@@ -12,6 +12,7 @@ use crate::{
     commands::Output,
     db,
     model::{name, Difficulty, Role, SessionKind, TestKind},
+    rules,
 };
 
 /// Where a moved item goes among its neighbours.
@@ -145,11 +146,16 @@ pub fn subject_remove(conn: &Connection, id: &str, force: bool) -> Result<Output
     let backup = db::home()?
         .join("data")
         .join(format!("maths.before-removing-{id}.db"));
-    if backup.exists() {
-        std::fs::remove_file(&backup).with_context(|| format!("replacing {}", backup.display()))?;
+    // An earlier copy is replaced only once the new one is complete.
+    let partial = backup.with_extension("db.partial");
+    if partial.exists() {
+        std::fs::remove_file(&partial)
+            .with_context(|| format!("replacing {}", partial.display()))?;
     }
-    conn.execute("VACUUM INTO ?1", [backup.to_string_lossy()])
-        .with_context(|| format!("copying the store to {}", backup.display()))?;
+    conn.execute("VACUUM INTO ?1", [partial.to_string_lossy()])
+        .with_context(|| format!("copying the store to {}", partial.display()))?;
+    std::fs::rename(&partial, &backup)
+        .with_context(|| format!("replacing {}", backup.display()))?;
 
     let tx = conn.unchecked_transaction()?;
     for sql in [
@@ -188,13 +194,18 @@ pub fn unit_update(
 ) -> Result<Output> {
     let id = db::unit_id(conn, subject, label)?;
     nothing_given(&[new_label.is_some(), title.is_some(), chapter.is_some()])?;
-    conn.execute(
+    let tx = conn.unchecked_transaction()?;
+    tx.execute(
         "UPDATE units SET label = COALESCE(?2, label), title = COALESCE(?3, title),
                 chapter = COALESCE(?4, chapter)
          WHERE id = ?1",
         params![id, new_label, title, chapter],
     )
     .with_context(|| format!("changing {subject} {label} (is the new label already used?)"))?;
+    if let Some(chapter) = &chapter {
+        rules::follow_renamed_chapters(&tx, subject, chapter)?;
+    }
+    tx.commit()?;
     let label = new_label.as_deref().unwrap_or(label);
     Ok(Output::new(
         format!("{subject} {label} updated"),
@@ -451,7 +462,7 @@ pub enum SessionCommand {
         /// Only this subject, or `review`.
         #[arg(long)]
         subject: Option<String>,
-        #[arg(long, default_value_t = 30)]
+        #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(i64).range(1..))]
         limit: i64,
     },
     /// Change a logged session. Only the options given are changed.
@@ -460,7 +471,7 @@ pub enum SessionCommand {
         #[arg(long, value_parser = clap::value_parser!(i64).range(1..=600))]
         minutes: Option<i64>,
         /// Which of the day's blocks it was.
-        #[arg(long)]
+        #[arg(long, value_parser = clap::value_parser!(i64).range(1..))]
         block: Option<i64>,
         /// The session belongs to no block.
         #[arg(long, conflicts_with = "block")]

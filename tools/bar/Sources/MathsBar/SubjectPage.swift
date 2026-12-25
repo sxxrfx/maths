@@ -235,7 +235,6 @@ private struct UnitRow: View, Equatable {
                             .frame(width: 28, alignment: .leading)
                         Text(unit.title)
                             .font(.app(13))
-                            .strikethrough(false)
                             .foregroundStyle(unit.status == "done" ? .secondary : .primary)
                             .lineLimit(1)
                         Spacer(minLength: Space.s)
@@ -410,11 +409,7 @@ private struct SkillList: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionLabel(symbol: "bubble.left.and.bubble.right.fill", title: "Tutor skills", tint: tint)
-                Spacer(minLength: Space.s)
-
-            }
+            SectionLabel(symbol: "bubble.left.and.bubble.right.fill", title: "Tutor skills", tint: tint)
             ForEach(skills) { skill in
                 HStack(spacing: Space.s) {
                     Text(skill.name).font(.app(12)).lineLimit(1)
@@ -427,6 +422,7 @@ private struct SkillList: View, Equatable {
                         ),
                         in: 0...5
                     )
+                    .accessibilityLabel("\(skill.name), level \(skill.level) of 5")
                     .font(.app(11))
                     .monospacedDigit()
                     .controlSize(.small)
@@ -503,7 +499,7 @@ private struct VideoList: View, Equatable {
                                 store.perform(["video", done ? "todo" : "done", String(video.id)])
                             } label: {
                                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(done ? Color.green : Color.secondary)
+                                    .foregroundStyle(done ? Color.green.lifted : Color.secondary)
                             }
                             .buttonStyle(PressStyle())
                             .focusRing()

@@ -236,6 +236,25 @@ fn has_test(conn: &Connection, subject: &str, chapter: &str, kind: &str) -> Resu
     Ok(count > 0)
 }
 
+/// Moves the tests of a chapter that was renamed to `chapter`, so it does not get a second one.
+///
+/// A chapter was renamed when none of its sections are left under its old title.
+pub fn follow_renamed_chapters(conn: &Connection, subject: &str, chapter: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE tests SET
+             title = CASE WHEN auto = 1 THEN REPLACE(title, chapter, ?2) ELSE title END,
+             chapter = ?2
+         WHERE subject_id = ?1 AND chapter <> ?2 AND chapter <> ''
+           AND NOT EXISTS (SELECT 1 FROM units u
+                           WHERE u.subject_id = ?1 AND u.chapter = tests.chapter)
+           AND NOT EXISTS (SELECT 1 FROM tests other
+                           WHERE other.subject_id = ?1 AND other.chapter = ?2
+                             AND other.kind = tests.kind)",
+        params![subject, chapter],
+    )?;
+    Ok(())
+}
+
 /// The first study day on or after `wanted` that has no other test waiting, and never before today.
 ///
 /// One test a day keeps a buffer between tests when two subjects finish a chapter together.
@@ -334,6 +353,8 @@ mod tests {
              CREATE TABLE day_changes (day TEXT PRIMARY KEY, kind TEXT, other_day TEXT, note TEXT);
              CREATE TABLE day_blocks (day TEXT, block INTEGER, subject_id TEXT, kind TEXT);
              CREATE TABLE block_shifts (day TEXT, block INTEGER, shift INTEGER);
+             CREATE TABLE sessions (id INTEGER PRIMARY KEY, subject_id TEXT, day TEXT, block INTEGER,
+                 minutes INTEGER, kind TEXT, note TEXT);
              INSERT INTO subjects VALUES ('la', 'Linear Algebra', 'active', 1);
              -- Monday to Friday are study days.
              INSERT INTO schedule VALUES (1, 1, 'la', 'study'), (2, 1, 'la', 'study'),
@@ -379,6 +400,23 @@ mod tests {
         let conn = store();
         sync(&conn, day("2026-12-16")).expect("sync");
         assert!(sync(&conn, day("2026-12-17")).expect("sync").is_empty());
+    }
+
+    #[test]
+    fn a_renamed_chapter_keeps_its_test() {
+        let conn = store();
+        sync(&conn, day("2026-12-17")).expect("sync");
+        conn.execute(
+            "UPDATE units SET chapter = '1 Spaces' WHERE chapter = '1 Vector spaces'",
+            [],
+        )
+        .expect("rename");
+        follow_renamed_chapters(&conn, "la", "1 Spaces").expect("follow");
+        assert!(sync(&conn, day("2026-12-17")).expect("sync").is_empty());
+        let title: String = conn
+            .query_row("SELECT title FROM tests", [], |row| row.get(0))
+            .expect("one test");
+        assert_eq!(title, "Chapter test: 1 Spaces");
     }
 
     #[test]

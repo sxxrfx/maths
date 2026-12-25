@@ -191,7 +191,11 @@ impl Calendar {
             if day.minutes > 0 {
                 parts.push(format!("studied {}", crate::dashboard::hours(day.minutes)));
             } else if !day.planned.is_empty() {
-                parts.push(format!("{} blocks planned", day.planned.len()));
+                let count = day.planned.len();
+                parts.push(format!(
+                    "{count} block{} planned",
+                    if count == 1 { "" } else { "s" }
+                ));
             }
             for test in &day.tests {
                 parts.push(format!(

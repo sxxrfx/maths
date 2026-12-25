@@ -129,7 +129,7 @@ private struct DayCell: View {
                 ForEach(deadlines, id: \.self) { line in
                     Text(line)
                         .font(.app(10, .medium))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.orange.lifted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }

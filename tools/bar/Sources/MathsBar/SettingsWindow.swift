@@ -96,7 +96,7 @@ struct SettingsView: View {
             }
             if let error = store.error {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                    Text(error).font(.app(12)).foregroundStyle(.red).lineLimit(2).textSelection(.enabled)
+                    Text(error).font(.app(12)).foregroundStyle(Color.red.lifted).lineLimit(2).textSelection(.enabled)
                     Spacer()
                     Button("Dismiss") { store.error = nil }.controlSize(.small)
                 }
@@ -383,7 +383,7 @@ private struct SchedulePane: View {
                     detail: "How long an unfinished day stays on the home screen."
                 ) {
                     RuleStep(
-                        rule: "missed-days", value: store.dashboard?.rules.missedDays, range: 0...30, store: store
+                        rule: "missed-days", label: "Offer to make up", value: store.dashboard?.rules.missedDays, range: 0...30, store: store
                     ) { $0 == 0 ? "Never" : "\($0) day\($0 == 1 ? "" : "s")" }
                 }
             }
@@ -472,7 +472,7 @@ private struct SlotMenu: View {
         .focusRing(.rounded(7))
         .menuIndicator(.hidden)
         .help("\(day.capitalized), block \(block): \(title)\(slot?.kind == "tutor" ? ", tutor session" : "")")
-        .accessibilityLabel("\(day.capitalized), block \(block), \(title)")
+        .accessibilityLabel("\(day.capitalized), block \(block), \(title)\(slot?.kind == "tutor" ? ", tutor session" : "")")
     }
 
     private var title: String {
@@ -535,7 +535,7 @@ private struct RemindersPane: View {
                     HStack(spacing: Space.s) {
                         Text("Notifications are turned off for MathsBar in System Settings.")
                             .font(.app(12))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.orange.lifted)
                         Button("Open System Settings") {
                             openLink("x-apple.systempreferences:com.apple.Notifications-Settings.extension")
                         }
@@ -582,6 +582,8 @@ private struct RemindersPane: View {
 /// A stepper bound to one of the store's rules.
 private struct RuleStep: View {
     let rule: String
+    /// The setting's name, for VoiceOver.
+    let label: String
     let value: Int?
     let range: ClosedRange<Int>
     let store: Store
@@ -589,7 +591,7 @@ private struct RuleStep: View {
 
     var body: some View {
         StepControl(
-            text: value.map(text) ?? "", label: rule,
+            text: value.map(text) ?? "", label: label,
             value: Binding(get: { value ?? range.lowerBound }, set: { store.setRule(rule, $0) }), range: range)
             .disabled(value == nil)
     }
@@ -617,7 +619,7 @@ private struct TestsPane: View {
                     label: "Gap before a chapter test",
                     detail: "Days from finishing a chapter to its test."
                 ) {
-                    RuleStep(rule: "test-gap", value: rules?.testGap, range: 0...30, store: store) {
+                    RuleStep(rule: "test-gap", label: "Gap before a chapter test", value: rules?.testGap, range: 0...30, store: store) {
                         $0 == 0 ? "Same day" : "\($0) day\($0 == 1 ? "" : "s")"
                     }
                 }
@@ -626,7 +628,7 @@ private struct TestsPane: View {
                     label: "Review test",
                     detail: "A test on the book so far."
                 ) {
-                    RuleStep(rule: "review-every", value: rules?.reviewEvery, range: 0...12, store: store) {
+                    RuleStep(rule: "review-every", label: "Review test", value: rules?.reviewEvery, range: 0...12, store: store) {
                         $0 == 0 ? "None" : $0 == 1 ? "Each chapter" : "Every \($0)"
                     }
                 }
@@ -637,7 +639,7 @@ private struct TestsPane: View {
                     label: "Test window",
                     detail: "Days a test stays open after its date."
                 ) {
-                    RuleStep(rule: "test-window", value: rules?.testWindow, range: 0...30, store: store) {
+                    RuleStep(rule: "test-window", label: "Test window", value: rules?.testWindow, range: 0...30, store: store) {
                         $0 == 0 ? "On the day" : "\($0) day\($0 == 1 ? "" : "s")"
                     }
                 }
@@ -692,7 +694,7 @@ private struct SetupPane: View {
                         book: prefs.setupBooks)
                     Text(layoutText)
                         .font(.app(11.5))
-                        .foregroundStyle(desktopsShort ? Color.orange : Color.secondary)
+                        .foregroundStyle(desktopsShort ? Color.orange.lifted : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if store.setupProbe?.browser ?? "Ardia" == "Ardia" {
                         SettingsRow(label: "Ardia profile", detail: "Videos and books open in it, in windows set up keeps for them.") {
@@ -764,14 +766,14 @@ private struct BookSettingsRow: View {
                 Text(subject.book.isEmpty ? subject.name : subject.book).font(.app(13)).lineLimit(1)
                 Text(fileText)
                     .font(.app(11.5))
-                    .foregroundStyle(subject.bookFile == nil ? Color.orange : Color.secondary)
+                    .foregroundStyle(subject.bookFile == nil ? Color.orange.lifted : Color.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             Spacer(minLength: Space.s)
             Label(subject.thread == nil ? "No thread" : "Thread linked", systemImage: subject.thread == nil ? "exclamationmark.circle" : "checkmark.circle.fill")
                 .font(.app(11.5))
-                .foregroundStyle(subject.thread == nil ? Color.orange : Color.green)
+                .foregroundStyle(subject.thread == nil ? Color.orange.lifted : Color.green.lifted)
             Button("Paste thread link") { pasteThread() }
                 .help("Copy the thread's link in T3 Code, then click here")
             Button(subject.bookFile == nil ? "Choose file" : "Change file") { chooseFile() }
