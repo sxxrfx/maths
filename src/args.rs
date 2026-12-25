@@ -11,6 +11,7 @@ const FLAGS: [&str; 8] = [
 /// another option is its value, such as a note, and stays.
 pub fn take_out(words: &mut Vec<String>, options: &[&str]) -> bool {
     let before = words.len();
+    let mut kept = 0;
     let mut value = false;
     words.retain(|word| {
         if std::mem::take(&mut value) {
@@ -19,7 +20,9 @@ pub fn take_out(words: &mut Vec<String>, options: &[&str]) -> bool {
         if options.contains(&&**word) {
             return false;
         }
-        let name = word.strip_prefix("--");
+        kept += 1;
+        // The first word is the command itself.
+        let name = word.strip_prefix("--").filter(|_| kept > 1);
         value = name.is_some_and(|name| !FLAGS.contains(&name));
         true
     });

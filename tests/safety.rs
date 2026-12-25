@@ -110,6 +110,10 @@ fn a_note_can_be_any_word() {
         assert!(log.status().unwrap().success());
         assert_eq!(folder.store().record.sessions.last().unwrap().note, note);
     }
+    let mut version = maths(&folder);
+    let version = version.args(["--version", "--json"]).stdout(Stdio::piped());
+    let said = String::from_utf8(version.output().unwrap().stdout).unwrap();
+    assert!(said.contains("There is no command"), "{said}");
 }
 
 #[test]

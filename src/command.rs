@@ -120,9 +120,9 @@ pub fn run(home: &Path, words: &[String], as_json: bool) -> Result<Output> {
         return read(&store, verb, args, as_json);
     }
     let mut output = store.change(|store| {
-        let running = running(&store.record);
+        let studying = running(&store.record);
         let output = write(store, verb, args)?;
-        if running && store.record.setting("clock").is_some() && !self::running(&store.record) {
+        if studying && store.record.setting("clock").is_some() && !running(&store.record) {
             return refuse("That is being studied now. Stop it first with `maths stop`.");
         }
         Ok(output)

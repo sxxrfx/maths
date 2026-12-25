@@ -682,7 +682,7 @@ fn turns(sheet: &mut Sheet, today: &Today, heading: &str, leads: &[&Lead]) {
         + 10.0;
     for lead in leads {
         let subject = &today.subjects[lead.subject];
-        let name = format!("Do {} first: {} {}", subject.name, lead.label, lead.title);
+        let name = format!("Do {} first: {}", subject.name, lead.line());
         let y = sheet.row(28.0, name, words(&["first", &subject.id]));
         sheet.text(
             MARGIN,

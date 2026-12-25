@@ -28,6 +28,7 @@ fn page(content: &Content) -> Vec<Item> {
     let picked = Some("2 Fractions");
     let (items, height) = lay_out(content, Some("Something went wrong."), picked, &measure);
     for item in &items {
+        assert!(!item.name.contains("  "), "{item:?} has a gap in its name");
         assert!(
             item.at.x >= 0.0 && item.at.x + item.at.w <= WIDTH,
             "{item:?} is wider than the page"

@@ -92,7 +92,7 @@ impl Reminder {
             minute: minute.parse().ok()?,
             weekdays,
             title: today.subjects[lead.subject].name.clone(),
-            text: format!("{} {}", lead.label, lead.title).trim().to_owned(),
+            text: lead.line(),
         })
     }
 

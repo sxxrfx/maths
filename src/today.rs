@@ -45,6 +45,13 @@ pub struct Lead {
     pub title: String,
 }
 
+impl Lead {
+    /// `1A Rⁿ and Cⁿ`, or the check.
+    pub fn line(&self) -> String {
+        format!("{} {}", self.label, self.title).trim().into()
+    }
+}
+
 pub struct Last {
     /// The subject's id, or `review`.
     pub id: String,
@@ -200,7 +207,7 @@ impl Today {
                 text,
                 "\n{mark}: {name}{}\n  {}\n",
                 if lead.tutor { ", tutor session" } else { "" },
-                one_line(lead)
+                lead.line()
             );
             _ = writeln!(text, "  {}", self.place(lead));
             if let Some(video) = &self.subjects[lead.subject].video {
@@ -216,7 +223,7 @@ impl Today {
                 text,
                 "  {}{tutor}: {}",
                 self.subjects[lead.subject].name,
-                one_line(lead)
+                lead.line()
             );
         }
         text += "\nSubjects\n";
@@ -235,14 +242,6 @@ impl Today {
             _ = writeln!(text, "\nCheck {} not taken: {}", exam.id, exam.title);
         }
         text
-    }
-}
-
-fn one_line(lead: &Lead) -> String {
-    if lead.label.is_empty() {
-        lead.title.clone()
-    } else {
-        format!("{} {}", lead.label, lead.title)
     }
 }
 
