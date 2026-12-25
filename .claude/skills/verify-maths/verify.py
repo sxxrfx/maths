@@ -6,7 +6,7 @@ verify.py run [feature ...]    drive all features, or the named ones
 verify.py list                 the features
 verify.py cleanup              end what a stopped run left open, keep the evidence
 """
-import base64, hashlib, json, os, pathlib, re, shutil, sqlite3, subprocess, sys, tempfile, time
+import base64, hashlib, json, os, pathlib, plistlib, re, shutil, sqlite3, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -51,9 +51,9 @@ class Trial:
     def note(self, line):
         print(line, file=self.log, flush=True)
 
-    def maths(self, *words, ok=True, env=None):
+    def maths(self, *words, ok=True, cwd=None):
         """Runs a command and returns what it says."""
-        done = subprocess.run([MATHS, *words], capture_output=True, text=True, env=env or self.env(), timeout=60)
+        done = subprocess.run([MATHS, *words], capture_output=True, text=True, env=self.env(), timeout=60, cwd=cwd)
         said = (done.stdout + done.stderr).strip()
         self.note(f"$ maths {' '.join(words)}\n{said[:3000]}\n[{done.returncode}]")
         if (done.returncode == 0) != ok:
@@ -256,9 +256,23 @@ def start_and_finish(t):
     t.press(next(name for name in controls if name.startswith("Finish")))
     t.shows("Start")
     t.picture("finished-from-the-page")
+    turns = t.maths("order")
     t.maths("start", "num", "--quiet")
+    t.shows("Finish")
     t.maths("discard")
     t.shows("Start")
+    t.expect("a session that is discarded leaves the order as it was", t.maths("order") == turns)
+    t.book.unlink()
+    links = len(t.opened())
+    t.expect("with the book gone it starts and says so", "The book is not at" in t.maths("start", "num"))
+    t.expect("and the tutor opens", t.opened()[links:] == ["t3code://threads/env/num"])
+    t.maths("discard")
+    beside = lambda: t.maths("setting", "side-by-side")
+    t.expect("the windows go side by side from the start", beside() == "on")
+    t.choose("Book and Tutor Side by Side")
+    t.expect("the menu switches it off", beside() == "off")
+    t.choose("Book and Tutor Side by Side")
+    t.expect("and on again", beside() == "on")
 
 
 @feature("do-another-first")
@@ -274,6 +288,8 @@ def do_another_first(t):
     t.maths("order", "geo", "num", "num:tutor")
     t.expect("a new round is agreed", "One round: geo num num:tutor" in t.maths("order"))
     t.maths("order", "nobody", ok=False)
+    t.maths("set", "subject", "geo", "status=queued")
+    t.expect("a course that is not studied is refused", "status=active" in t.maths("first", "geo", ok=False))
 
 
 @feature("record-and-undo")
@@ -291,6 +307,8 @@ def record_and_undo(t):
     t.maths("undo")
     t.expect("two undos take back two sessions", t.maths() == before)
     t.maths("log", "num", "never", ok=False)
+    t.maths("log", "num", "30", "--note", "-h")
+    t.expect("a note can be any word", t.json("subject", "num")["log"][0]["note"] == "-h")
 
 
 @feature("course-page")
@@ -369,11 +387,18 @@ def checks(t):
     t.shows("Passed", "Not passed")
     t.picture("open")
     t.maths("stop", "num", "--passed", "--score", "4/5")
+    t.maths("undo", "num")
+    t.expect("undo takes the result back with its session", "passed" not in str(t.json("subject", "num")["checks"]))
+    t.maths("start", "num", "--quiet")
+    t.maths("stop", "num", "--passed", "--score", "4/5")
     kept = [check for check in t.json("subject", "num")["checks"] if check.get("score") == "4/5"]
     t.expect("the result is kept", [check["status"] for check in kept] == ["passed"])
     t.maths("check", "1", "failed", "--score", "2/5")
     t.expect("the placement test has its result", "Check 1 not taken" not in t.maths())
     t.picture("taken")
+    t.maths("add", "exam", "subject=geo", "title=The whole book", "kind=final")
+    t.maths("check", "3", "passed")
+    t.expect("a passed final assessment finishes the course", t.json("subject", "geo")["status"] == "done")
 
 
 @feature("videos")
@@ -539,6 +564,11 @@ def change_anything(t):
     t.maths("add", "book", "course=later", "kind=book", "author=Hatcher", "title=Algebraic Topology")
     t.expect("the new book is listed", "Hatcher" in t.maths("course", "later"))
     t.maths("add", "planet", "name=Mars", ok=False)
+    t.maths("start", "top", "--quiet")
+    t.expect("what is being studied stays", "maths stop" in t.maths("remove", "section", "top/12", ok=False))
+    t.maths("discard")
+    t.maths("add", "subject", "id=two words", "name=Two", ok=False)
+    t.expect("a program is not a book", "is not a book" in t.maths("set", "subject", "top", "file=file:///System/Applications/Calculator.app", ok=False))
 
 
 @feature("keys-and-voiceover")
@@ -609,7 +639,8 @@ def agents(t):
     t.maths("press", "Settings", ok=False) if "Settings" in t.state()["controls"] else None
     t.maths("show", "num/1.1")
     t.expect("show opens the panel", t.state()["open"])
-    t.maths("screenshot", str(t.out / "drawn.png"), "--dark")
+    t.maths("screenshot", "drawn.png", "--dark", cwd=t.out)
+    t.expect("a picture is saved where the command was given", (t.out / "drawn.png").exists())
     t.maths("hide")
     t.expect("hide closes it", not t.state()["open"])
     t.expect("the driver finds it", "windows" in t.drive("list_windows"))
@@ -650,7 +681,15 @@ def doctor():
     check("it is newer than the source", MATHS.exists() and MATHS.stat().st_mtime >= newest)
     check("cua-driver answers", shutil.which("cua-driver") and subprocess.run(["cua-driver", "call", "check_permissions", "{}"], capture_output=True).returncode == 0)
     check("nothing of an earlier run is open", not left_open())
+    check("the screen is unlocked", not locked())
     return good
+
+
+def locked():
+    """Behind a locked screen macOS shows no program what a window has in it, and takes no input for it."""
+    root = subprocess.run(["/usr/sbin/ioreg", "-n", "Root", "-d1", "-a"], capture_output=True).stdout
+    users = plistlib.loads(root).get("IOConsoleUsers", [])
+    return any(user.get("CGSSessionScreenIsLocked") for user in users)
 
 
 def left_open():
@@ -663,20 +702,25 @@ def cleanup():
     shutil.rmtree(SCRATCH, ignore_errors=True)
 
 
+def prove(name):
+    trial, began = Trial(name), time.time()
+    try:
+        FEATURES[name](trial)
+        result = {"proven": True}
+    except Exception as error:  # noqa: BLE001, any failure is this feature's result
+        trial.note(f"✗ {type(error).__name__}: {error}")
+        result = {"proven": False, "why": str(error)[:300]}
+    finally:
+        trial.end()
+    print(f"{'✓' if result['proven'] else '✗'} {name} ({time.time() - began:.0f} s) {result.get('why', '')}", flush=True)
+    return result
+
+
 def run(names):
     OUT.mkdir(parents=True)
-    results = {}
-    for name in names or FEATURES:
-        trial, began = Trial(name), time.time()
-        try:
-            FEATURES[name](trial)
-            results[name] = {"proven": True}
-        except Exception as error:  # noqa: BLE001, any failure is this feature's result
-            trial.note(f"✗ {type(error).__name__}: {error}")
-            results[name] = {"proven": False, "why": str(error)[:300]}
-        finally:
-            trial.end()
-        print(f"{'✓' if results[name]['proven'] else '✗'} {name} ({time.time() - began:.0f} s) {results[name].get('why', '')}", flush=True)
+    names = names or list(FEATURES)
+    # One after another: macOS opens an app only once at a time.
+    results = {name: prove(name) for name in names}
     commit = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     (OUT / "results.json").write_text(json.dumps({"commit": commit, "features": results}, indent=1, ensure_ascii=False))
     cleanup()
@@ -689,6 +733,8 @@ if __name__ == "__main__":
     unknown = [name for name in names if name not in FEATURES]
     if unknown:
         sys.exit(f"No feature {', '.join(unknown)}. `verify.py list` names them.")
+    if verb == "run" and locked():
+        sys.exit("The screen is locked, so no window can be driven. Unlock it and run this again.")
     if verb == "run":
         sys.exit(not run(names))
     elif verb == "doctor":

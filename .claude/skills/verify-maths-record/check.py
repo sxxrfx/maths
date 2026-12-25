@@ -22,11 +22,11 @@ COVERED = {
         "start": "Start", "stop": "Stop", "log": "Log", "undo": "Undo", "enter": "Enter", "reach": "Stop, Discard, Undo",
         '"discard"': "Discard", '"first"': "First",
     },
-    "src/plan.rs": {"round": "Round", "take": "Take", "give_back": "Undo", "first": "First, Followed"},
+    "src/plan.rs": {"round": "Round", "without": "Take, First", "take": "Take", "give_back": "Undo", "first": "First, Followed"},
 }
 JAR = pathlib.Path(os.environ.get("TLA_JAR", pathlib.Path.home() / ".cache/tla/tla2tools-1.7.4.jar"))
-PARTS = ["Locks", "ReadsAgain", "Renames", "DataFirst", "Guards", "Names", "Follows", "Unused"]
-PROMISES = ["FileIsWhole", "NeverTwice", "NoneLost", "SaidIsSo", "AsMeant", "NoTurnLost", "InOrder", "CopyKept", "ReplacedIsKept"]
+PARTS = ["Locks", "ReadsAgain", "Renames", "DataFirst", "Guards", "Names", "Follows", "Stays", "Unused"]
+PROMISES = ["FileIsWhole", "NeverTwice", "NoneLost", "SaidIsSo", "AsMeant", "NoTurnLost", "InOrder", "OnlyFirstMoves", "CopyKept", "ReplacedIsKept"]
 STUDY = "start stop discard log undo first".split()
 
 # Each scope: writers, commands each gives, kills, power cuts, the agreed round, commands.
@@ -37,12 +37,13 @@ SCOPES = {
     "one writer, five commands, three courses": (1, 5, 0, 0, "geo num la", STUDY),
     "two writers, two commands each, a power cut": (2, 2, 0, 1, "geo num", STUDY),
     "two writers that restore": (2, 2, 1, 0, "geo num", ["restore", "log"]),
+    "two writers, three commands each, without first": (2, 3, 0, 0, "geo num", STUDY[:-1]),
 }
 # What a copy leaves out, the promise that has to break, and the scope that shows it.
 BROKEN = {
     "Locks": ("NoneLost", 0), "ReadsAgain": ("NoneLost", 0), "Renames": ("FileIsWhole", 0),
     "DataFirst": ("FileIsWhole", 4), "Guards": ("NeverTwice", 1), "Names": ("AsMeant", 1),
-    "Follows": ("InOrder", 3), "Unused": ("ReplacedIsKept", 5),
+    "Follows": ("InOrder", 3), "Stays": ("OnlyFirstMoves", 6), "Unused": ("ReplacedIsKept", 5),
 }
 
 

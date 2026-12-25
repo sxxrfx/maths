@@ -14,7 +14,7 @@ Four threads share this folder and one record:
 
 Everything is in one file, `~/Library/Application Support/Maths/maths.record`. Read and write it only with the `maths` command. The app is the same program on the same file, so a change shows there at once. It ends when its page closes, unless `maths setting menu-bar on` keeps it in the menu bar.
 
-The courses are a list, not a timetable. The first turn in the list waits until it is taken, however many days pass. Studying another course first takes that course's nearest turn out of the list and leaves the rest in order. So nothing is ever missed, moved, pushed or caught up.
+The courses are a list, not a timetable. The first turn in the list waits until it is taken, however many days pass. Studying another course first takes that course's nearest turn out of the list, once the session is recorded, and leaves the rest in order. A course with no turn left in this round is extra study, and the list stays as it is. So nothing is ever missed, moved, pushed or caught up.
 
 | When | Command |
 |---|---|
@@ -22,7 +22,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 | Studying starts | `maths start [subject]` opens the tutor and the book, and the clock runs |
 | Studying ends | `maths stop <subject>`, with `--finish` when the section is done, `--minutes <n>` when the clock is wrong, `--note "..."` |
 | It was not started with `maths start` | `maths log <subject> <minutes> [--finish] [--kind tutor] [--day YYYY-MM-DD]`; `maths log review <minutes>` for review |
-| Recorded by mistake | `maths undo <subject>` takes back the last session, its finished section and its turn. With your subject's name, `stop`, `discard` and `undo` never reach a session of another thread |
+| Recorded by mistake | `maths undo <subject>` takes back the last session, its finished section, the result of its check and its turn. With your subject's name, `stop`, `discard` and `undo` never reach a session of another thread |
 | A command was cut off | Look with `maths subject <subject>` before repeating it. `start`, `stop` and `log` refuse to record the same sitting twice; `undo`, `log review` and `--again` do it once more |
 | Another course should come next | `maths first <subject>` |
 | See a course, or one section | `maths subject <subject> [section]` |

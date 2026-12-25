@@ -27,6 +27,7 @@ CONSTANTS
   Guards,     \* log() refuses a second session of a course on one day
   Names,      \* stop, discard and undo say which course they mean
   Follows,    \* first() moves the places that undo puts turns back to
+  Stays,      \* start() leaves the order alone until the session is recorded
   Unused      \* replace() keeps the old file under a name not used yet
 
 VARIABLES
@@ -114,7 +115,7 @@ Has(r, course) == \E i \in 1..Len(r.sessions) : r.sessions[i].of = course
 Start(r, course) ==
   LET lead   == IF r.queue = <<>> THEN Order[1] ELSE r.queue[1].of
       it     == IF course = "" THEN lead ELSE course
-      placed == IF course = "" THEN r ELSE First(r, course)
+      placed == IF Stays \/ course = "" THEN r ELSE First(r, course)
       fresh  == Cardinality({k \in known : k < 100}) + 1
   IN  IF r.clock # NoClock THEN No
       ELSE Did([placed EXCEPT !.clock = [of |-> it, sitting |-> fresh]], {fresh}, "")
@@ -365,6 +366,11 @@ NoTurnLost == Whole(file) =>
 \* Turns that nobody put first are in the order that was agreed.
 InOrder == Whole(file) => \A i, j \in 1..Len(file.queue) :
   (i < j /\ ~file.queue[i].moved /\ ~file.queue[j].moved) => file.queue[i].n < file.queue[j].n
+
+\* Only a `first` puts a turn in front of others. A session that is started and forgotten again
+\* leaves the order as it was.
+OnlyFirstMoves == (Whole(file) /\ "first" \notin Commands) =>
+  \A i \in 1..Len(file.queue) : ~file.queue[i].moved
 
 \* The first change of a day leaves a copy of the record as it was.
 CopyKept == (Whole(file) /\ "restore" \notin Commands /\ file.sessions # <<>>) =>

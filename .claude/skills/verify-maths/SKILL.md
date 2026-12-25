@@ -33,7 +33,7 @@ These keep the user's things out of it, and `verify.py` sets all of them:
 .claude/skills/verify-maths/verify.py doctor
 ```
 
-Read only. It checks that the build is there and newer than the source, that `cua-driver` answers, and that no app of an earlier run is open.
+Read only. It checks that the build is there and newer than the source, that `cua-driver` answers, that no app of an earlier run is open, and that the screen is unlocked. Behind a locked screen macOS hides what is in every window, so nothing can be driven.
 
 ## Drive
 
@@ -42,7 +42,7 @@ Read only. It checks that the build is there and newer than the source, that `cu
 .claude/skills/verify-maths/verify.py run reminder videos  # some
 ```
 
-Run one at a time: two runs would share the scratch folder.
+Run one at a time: macOS opens an app only once, and two runs would share the scratch folder.
 
 By hand, with the three variables set:
 

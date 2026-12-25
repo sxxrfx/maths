@@ -8,6 +8,8 @@ What the user does most: look at what is next, start it (tutor thread, book at t
 
 The old app tied each course to a date. Miss a day and that course was gone, so it grew skip, move, push, catch-up, shift and ramp commands to repair the plan, and still opened on four red "Missed" days with an empty page. Here the agreed order is a list. The first thing in it waits until it is done. Doing something else first takes that course's next turn out of the list and leaves the rest in order. Nothing can be missed, so nothing needs repairing.
 
+The list changes when a session is recorded, not when it starts, so one that was started by mistake and discarded leaves no trace. A course that has no turn left in this round can still be studied: that is extra, and takes nothing from the round after. The other way, a week with much algebra would silently cost the algebra of the next one.
+
 Study days, blocks a day and easing in only decide how many squares the day has and whether to remind.
 
 ## Kept and cut
@@ -44,7 +46,7 @@ An empty window takes as long to appear as today's page. Reading the data, layin
 
 ## The data is one plain file
 
-`maths.record` is lines of text with a checksum in the first one, except for the reading list. A command reads all of it, which takes 0.2 ms. SQLite took 0.9 ms only to set itself up.
+`maths.record` is lines of text with a checksum of everything after it in the first one, except for the reading list. A command reads all of it, which takes 0.2 ms. SQLite took 0.9 ms only to set itself up.
 
 A change holds a lock on the folder, reads the file again, writes a new file beside it, has the disk take that first, and puts it in place of the old one in a single step. Whenever it is stopped, the old file or the new one is there whole. It does not wait for the disk to empty its cache, which took 3 ms more. So a power cut, unlike a crash or a kill, can cost the last change, as it could with SQLite and in the old app.
 
@@ -55,6 +57,12 @@ Two ideas for the commands were measured and dropped. An answer prepared beforeh
 `maths stop la`, `discard la` and `undo la` say which course they mean. Without the name they reach the last session, and that can be another tutor's: a check of every order of steps found it. The app's own buttons send the name. If the course is not the one that would be reached, nothing changes and the answer says what was found.
 
 A command that was cut off may or may not have been recorded. Asking for the same sitting again says so instead of recording it twice.
+
+A tutor can also change the plan while another studies. What is being studied cannot be removed or moved until its session has stopped, because the time would go with it.
+
+## What may be opened
+
+macOS's `open` starts programs too, and the links come from the study data, which tutors write. So only web pages, tutor threads and documents that are books are handed to it. A book that is gone does not keep the session from starting or the tutor from opening.
 
 ## The reading list is squeezed
 

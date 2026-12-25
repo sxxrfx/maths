@@ -20,7 +20,7 @@ The app and three tutor threads all change one file through `Store::change`. Tes
 | `OpenNew`, `Write`, `Rename` | `put` and `save` in `src/store.rs` |
 | `Answer` | the end of `Store::change`, where the lock is dropped, and the command's answer |
 | `Start`, `Stop`, `Discard`, `Log`, `Undo`, `Enter` | `start`, `stop`, `write`, `log`, `undo`, `enter` and `reach` in `src/command.rs` |
-| `Round`, `Take`, `First`, `Followed`, `Insert` | `round`, `take`, `first` and `give_back` in `src/plan.rs` |
+| `Round`, `Take`, `First`, `Followed`, `Insert` | `round`, `without`, `take`, `first` and `give_back` in `src/plan.rs` |
 
 `confirmed.json` has the commit at which the model was last compared with the code, and a sum of each function's text. `check.py` names every function that is no longer the same and the part of the model to compare it with. Read both, change the model if they differ, and run the check. When they agree:
 
@@ -39,8 +39,8 @@ Never confirm only to make the line go away: it is what notices that a change re
 About a minute, with Java 11 or later and `tla2tools` 1.7.4, which it expects at `~/.cache/tla/tla2tools-1.7.4.jar` or in `TLA_JAR`. `check.py code` runs only the second part below, `check.py broken` the third.
 
 1. The functions in the table are the ones that the model describes.
-2. Every promise holds, in six scopes.
-3. Eight copies, each without one thing the code does, break the promise that this thing keeps:
+2. Every promise holds, in seven scopes.
+3. Nine copies, each without one thing the code does, break the promise that this thing keeps:
 
 | Without | What it is | What breaks |
 |---|---|---|
@@ -51,6 +51,7 @@ About a minute, with Java 11 or later and `tla2tools` 1.7.4, which it expects at
 | `Guards` | a second session of a course on one day needs `--again` | one sitting is recorded twice |
 | `Names` | stop, discard and undo can say which course they mean | they reach another course |
 | `Follows` | `first` moves the places undo puts turns back to | undo changes the agreed order |
+| `Stays` | starting a course leaves the order alone until the session is recorded | a session that was forgotten again has changed the order |
 | `Unused` | a replaced record gets a name not used yet | a second restore overwrites it |
 
 A copy that no longer breaks is a failure too: the check has gone blind.
@@ -76,5 +77,5 @@ Then do the same steps with the real program, one command for each writer, in a 
 - `--again`, `log review` and another `--day` are a wish for one more session. Look before repeating them after a kill.
 - One sitting logged by two agents on both sides of midnight.
 - `maths order`, which starts a new round, and pausing or removing a course.
-- Minutes, sections and exercises. `tests/plan.rs` covers those.
+- Minutes, sections, exercises and the result of a check. `tests/plan.rs` covers those.
 - Whether macOS keeps its own promises about locks, renames and `F_BARRIERFSYNC`.
