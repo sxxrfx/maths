@@ -51,8 +51,8 @@ Ten ways to do the next piece of maths were drawn with the same made-up data and
 | Installed size | 14.4 MB | `du -sk` of the app (9,356 KB) plus the `maths` command (5,099,376 bytes), in millions of bytes |
 | Memory in use | 30 MB | `footprint` of the app running since login, panel closed |
 | Memory, panel open | 60 MB | peak footprint of the same process, `vmmap --summary` |
-| Start time | 327 ms | process start to the first drawing of today's page, on a copy of the data, median of 5 |
-| Command line answer | 17 ms | `maths today`, median of 40 |
+| Start time | 294 ms | process start to the first drawing of today's page, on a copy of the data, median of 12, in turn with the new app |
+| Command line answer | 8.0 ms | `maths today`, median of 120, in turn with the new one |
 | Study data on disk | 504 KB | `maths.db` |
 | Lines of code | 22,465 | from the audit |
 
