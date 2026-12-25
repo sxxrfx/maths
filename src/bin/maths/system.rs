@@ -4,7 +4,8 @@ use block2::{DynBlock, RcBlock};
 use dispatch2::DispatchQueue;
 use maths::{
     plan,
-    store::{Result, Store, refuse},
+    record::Record,
+    store::{Result, refuse},
     today::Today,
 };
 use objc2::{
@@ -41,29 +42,21 @@ pub struct Reminder {
 }
 
 impl Reminder {
-    pub fn plan(store: &Store) -> Result<Option<Self>> {
-        let Some(time) = store.setting("remind")? else {
-            return Ok(None);
-        };
-        let clock = time
-            .split_once(':')
-            .and_then(|(hour, minute)| Some((hour.parse().ok()?, minute.parse().ok()?)));
-        let today = Today::load(store)?;
-        let (Some((hour, minute)), Some(lead)) = (clock, &today.next) else {
-            return Ok(None);
-        };
-        let study = plan::pace(store)?;
+    pub fn plan(record: &Record, today: &Today) -> Option<Self> {
+        let (hour, minute) = record.setting("remind")?.split_once(':')?;
+        let lead = today.next.as_ref()?;
+        let study = plan::pace(record);
         let weekdays = (0..7)
             .filter(|&day| study[day] > 0)
             .map(|day| (day as isize + 1) % 7 + 1)
             .collect();
-        Ok(Some(Self {
-            hour,
-            minute,
+        Some(Self {
+            hour: hour.parse().ok()?,
+            minute: minute.parse().ok()?,
             weekdays,
             title: today.subjects[lead.subject].name.clone(),
             text: format!("{} {}", lead.label, lead.title).trim().to_owned(),
-        }))
+        })
     }
 }
 

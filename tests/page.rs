@@ -65,7 +65,7 @@ fn names(items: &[Item]) -> Vec<&str> {
 }
 
 fn today(folder: &Folder) -> Vec<Item> {
-    page(&Content::Today(&Today::load(&folder.store()).unwrap()))
+    page(&Content::Today(&Today::load(&folder.store())))
 }
 
 #[test]
@@ -114,12 +114,12 @@ fn the_other_pages_hold_together() {
         "routine",
     ]);
     folder.ok(&["unit", "done", "num", "1.2"]);
-    let today = Today::load(&folder.store()).unwrap();
+    let today = Today::load(&folder.store());
+    let exercises = &folder.store().record.exercises;
     for (at, subject) in today.subjects.iter().enumerate() {
         page(&Content::Subject(&today, subject));
-        let exercises = plan::exercises(&folder.store(), &subject.id).unwrap();
         for section in 0..subject.sections.len() {
-            page(&Content::Section(&today, (at, section), &exercises));
+            page(&Content::Section(&today, (at, section), exercises));
         }
     }
     let courses = folder.ok(&["courses"]);
@@ -142,7 +142,7 @@ fn every_button_runs_a_command_that_exists() {
     let folder = Folder::new();
     folder.ok(&["set", "subject", "geo", "thread=t3code://threads/env/geo"]);
     let state = || {
-        let today = Today::load(&folder.store()).unwrap();
+        let today = Today::load(&folder.store());
         let mut items = page(&Content::Today(&today));
         for subject in &today.subjects {
             items.extend(page(&Content::Subject(&today, subject)));
@@ -176,7 +176,7 @@ fn every_button_runs_a_command_that_exists() {
 fn a_section_links_to_what_it_needs_and_opens() {
     let folder = Folder::new();
     folder.ok(&["set", "section", "num/1.2", "needs=1.1 geo/A"]);
-    let today = Today::load(&folder.store()).unwrap();
+    let today = Today::load(&folder.store());
     let to = |id: &str, label: &str| Some(Act::Go(Page::Section(id.into(), label.into())));
     let links = |id: &str, label: &str| -> Vec<Option<Act>> {
         let place = plan::place(&today.subjects, id, label).unwrap();

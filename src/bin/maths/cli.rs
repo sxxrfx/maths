@@ -31,7 +31,7 @@ pub fn main(mut words: Vec<String>) -> ExitCode {
         words.retain(|word| word == "help");
     }
 
-    let (code, text) = match run(&words) {
+    let (code, text) = match run(&words, as_json) {
         Ok((text, json)) => (
             ExitCode::SUCCESS,
             if as_json { json.to_string() } else { text },
@@ -53,7 +53,7 @@ pub fn main(mut words: Vec<String>) -> ExitCode {
     code
 }
 
-fn run(words: &[String]) -> Result<(String, Value)> {
+fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
     let home = store::home();
     let verb = words.first().map_or("today", String::as_str);
     if WINDOW.contains(&verb) {
@@ -75,15 +75,15 @@ fn run(words: &[String]) -> Result<(String, Value)> {
         "app" => open_app(&home),
         "drive" => drive(&home, &words[1..]),
         _ => {
-            let output = command::run(&home, words)?;
-            if !matches!(verb, "today" | "help") {
+            let output = command::run(&home, words, as_json)?;
+            if output.changed {
                 // The app redraws if it is open; if it is not, there is nothing to redraw.
                 let _ = socket::ask(&home, &["refresh".into()]);
             }
             if !output.open.is_empty() {
-                let profile = store::Store::open(&home)?.setting("browser-profile")?;
+                let record = store::Store::open(&home)?.record;
                 for target in &output.open {
-                    target.open(profile.as_deref())?;
+                    target.open(record.setting("browser-profile"))?;
                 }
             }
             Ok((output.text, output.json))

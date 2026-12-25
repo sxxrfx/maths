@@ -1,14 +1,15 @@
 //! The reading list: every course's books, and the departments that assign them. It is most of
-//! the data and is rarely looked at, so it is kept squeezed, in one piece.
+//! the data and is rarely looked at, so it is kept squeezed, in one piece, and with it whatever
+//! the old app kept that means nothing here.
 
 use std::ffi::{c_int, c_void};
 
-use rusqlite::{params, types::Value as Sql};
 use serde_json::{Map, Value, json};
 
 use crate::{
     args,
-    store::{Error, Result, Store, refuse},
+    record::Record,
+    store::{Error, Result, refuse},
 };
 
 /// Course by course, each a list of books in their order.
@@ -47,13 +48,12 @@ unsafe extern "C" {
     ) -> usize;
 }
 
-pub fn load(store: &Store) -> Result<List> {
-    let kept = store.one("SELECT size, list FROM reading", [], |row| {
-        Ok((row.get::<_, usize>(0)?, row.get::<_, Vec<u8>>(1)?))
-    })?;
-    let Some((size, squeezed)) = kept else {
-        return Ok(List::new());
+/// Everything in the squeezed part, by name.
+pub fn rest(record: &Record) -> Result<Map<String, Value>> {
+    let Some((size, squeezed)) = record.rest.split_first_chunk() else {
+        return Ok(Map::new());
     };
+    let size = usize::try_from(u64::from_le_bytes(*size)).unwrap_or(usize::MAX);
     if size > MOST {
         return Err(Error::Damaged("the reading list has no true size".into()));
     }
@@ -74,8 +74,8 @@ pub fn load(store: &Store) -> Result<List> {
         .map_err(|error| Error::Damaged(format!("the reading list: {error}")))
 }
 
-pub fn save(store: &Store, list: &List) -> Result<()> {
-    let text = serde_json::to_vec(list).expect("a list of plain values can be written");
+pub fn keep(record: &mut Record, rest: &Map<String, Value>) -> Result<()> {
+    let text = serde_json::to_vec(rest).expect("plain values can be written");
     // Short texts can come out a little longer than they went in.
     let mut squeezed = vec![0; text.len() + 1024];
     // SAFETY: both buffers are as long as the call is told, and it writes only to the first.
@@ -92,13 +92,22 @@ pub fn save(store: &Store, list: &List) -> Result<()> {
     if written == 0 {
         return refuse("macOS could not store the reading list.");
     }
-    squeezed.truncate(written);
-    store.run("DELETE FROM reading", [])?;
-    store.run(
-        "INSERT INTO reading VALUES (?1, ?2)",
-        params![text.len(), squeezed],
-    )?;
+    let size = text.len() as u64;
+    record.rest = [&size.to_le_bytes(), &squeezed[..written]].concat();
     Ok(())
+}
+
+pub fn load(record: &Record) -> Result<List> {
+    Ok(match rest(record)?.remove("books") {
+        Some(Value::Object(list)) => list,
+        _ => List::new(),
+    })
+}
+
+fn save(record: &mut Record, list: List) -> Result<()> {
+    let mut rest = rest(record)?;
+    rest.insert("books".into(), list.into());
+    keep(record, &rest)
 }
 
 fn books(list: &mut List, course: &str) -> Vec<Value> {
@@ -109,8 +118,8 @@ fn books(list: &mut List, course: &str) -> Vec<Value> {
 }
 
 /// One course's books: the plan's own first, then the chosen ones.
-pub fn of(store: &Store, course: &str) -> Result<Vec<Value>> {
-    let mut books = books(&mut load(store)?, course);
+pub fn of(record: &Record, course: &str) -> Result<Vec<Value>> {
+    let mut books = books(&mut load(record)?, course);
     books.sort_by_key(|book| (book["plan"] != true, book["chosen"] != true));
     Ok(books)
 }
@@ -127,18 +136,18 @@ fn find(list: &List, id: &str) -> Result<(String, usize)> {
     refuse(format!("There is no book {id}."))
 }
 
-pub fn set(store: &Store, id: &str, fields: Vec<(&str, Sql)>) -> Result<()> {
-    let mut list = load(store)?;
+pub fn set(record: &mut Record, id: &str, fields: Vec<(&str, String)>) -> Result<()> {
+    let mut list = load(record)?;
     let (course, at) = find(&list, id)?;
     let mut from = books(&mut list, &course);
     let book = from.remove(at);
     list.insert(course.clone(), from.into());
-    put(store, list, course, at, book, fields)
+    put(record, list, course, at, book, fields)
 }
 
 /// Adds a book and gives its number.
-pub fn add(store: &Store, fields: Vec<(&str, Sql)>) -> Result<i64> {
-    let list = load(store)?;
+pub fn add(record: &mut Record, fields: Vec<(&str, String)>) -> Result<i64> {
+    let list = load(record)?;
     let ids = list
         .values()
         .flat_map(|books| books.as_array().into_iter().flatten())
@@ -148,36 +157,38 @@ pub fn add(store: &Store, fields: Vec<(&str, Sql)>) -> Result<i64> {
         "id": id, "kind": "book", "author": "", "title": "", "edition": "", "level": null, "role": "alternative",
         "why": "", "url": null, "file": null, "chosen": false, "plan": false, "cited_by": [],
     });
-    put(store, list, String::new(), usize::MAX, book, fields)?;
+    put(record, list, String::new(), usize::MAX, book, fields)?;
     Ok(id)
 }
 
 /// Changes a book's fields and puts it in its course, at `at` unless a field says otherwise.
 fn put(
-    store: &Store,
+    record: &mut Record,
     mut list: List,
     mut course: String,
     mut at: usize,
     mut book: Value,
-    fields: Vec<(&str, Sql)>,
+    fields: Vec<(&str, String)>,
 ) -> Result<()> {
     for (field, value) in fields {
-        let value = match (field, value) {
-            ("course", Sql::Text(id)) => {
-                course = id;
+        let value = match (field, value.as_str()) {
+            ("course", id) => {
+                course = id.into();
                 at = usize::MAX;
                 continue;
             }
-            ("position", Sql::Integer(place)) => {
-                at = usize::try_from(place - 1).unwrap_or(0);
+            ("position", place) => {
+                at = usize::try_from(args::number(place)? - 1).unwrap_or(0);
                 continue;
             }
-            ("chosen" | "plan", Sql::Integer(on @ 0..=1)) => (on == 1).into(),
-            ("level" | "url" | "file", Sql::Null) => Value::Null,
-            ("author" | "edition" | "why", Sql::Null) => "".into(),
-            (_, Sql::Text(text)) => {
+            ("chosen" | "plan", on @ ("0" | "1")) => (on == "1").into(),
+            ("level" | "url" | "file", "") => Value::Null,
+            ("chosen" | "plan", _) | ("kind" | "title" | "role", "") => {
+                return refuse(format!("That is not a book's {field}."));
+            }
+            (_, text) => {
                 let known = WORDS.iter().find(|(name, _)| *name == field);
-                if let Some((_, words)) = known.filter(|(_, words)| !words.contains(&&*text)) {
+                if let Some((_, words)) = known.filter(|(_, words)| !words.contains(&text)) {
                     return refuse(format!(
                         "A book's {field} is one of {}, not {text}.",
                         words.join(", ")
@@ -185,12 +196,10 @@ fn put(
                 }
                 text.into()
             }
-            _ => return refuse(format!("That is not a book's {field}.")),
         };
         book[field] = value;
     }
-    let known = store.one("SELECT 1 FROM course WHERE id = ?1", [&course], |_| Ok(()))?;
-    if known.is_none() {
+    if !record.courses.iter().any(|known| known.id == course) {
         return refuse(format!(
             "Say which course with course=<id>; there is no \"{course}\"."
         ));
@@ -205,26 +214,26 @@ fn put(
     }
     to.insert(at.min(to.len()), book);
     list.insert(course, to.into());
-    save(store, &list)
+    save(record, list)
 }
 
-pub fn remove(store: &Store, id: &str) -> Result<()> {
-    let mut list = load(store)?;
+pub fn remove(record: &mut Record, id: &str) -> Result<()> {
+    let mut list = load(record)?;
     let (course, at) = find(&list, id)?;
     let mut from = books(&mut list, &course);
     from.remove(at);
     list.insert(course, from.into());
-    save(store, &list)
+    save(record, list)
 }
 
 /// Keeps the list in step with a course that got another id, or was removed.
-pub fn moved(store: &Store, course: &str, to: Option<&str>) -> Result<()> {
-    let mut list = load(store)?;
+pub fn moved(record: &mut Record, course: &str, to: Option<&str>) -> Result<()> {
+    let mut list = load(record)?;
     if let Some(books) = list.remove(course) {
         if let Some(to) = to {
             list.insert(to.into(), books);
         }
-        save(store, &list)?;
+        save(record, list)?;
     }
     Ok(())
 }

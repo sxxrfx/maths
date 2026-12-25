@@ -8,7 +8,6 @@ license = "MIT"
 default-run = "maths"
 
 [dependencies]
-rusqlite = { version = "0.37", default-features = false }
 serde_json = { version = "1", default-features = false, features = ["std", "preserve_order"] }
 # Only the menu bar app uses these; the command line links none of them.
 block2 = "0.6.2"
@@ -17,6 +16,10 @@ objc2 = "0.6"
 objc2-app-kit = "0.3.2"
 objc2-foundation = "0.3.2"
 objc2-user-notifications = "0.3.2"
+
+[dev-dependencies]
+# Makes the SQLite files that are brought in, and reads them back to compare.
+rusqlite = { version = "0.37", default-features = false }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

@@ -1,20 +1,21 @@
-//! The study data: one SQLite file, opened, checked, backed up and restored here.
+//! The study data: one file, read whole and replaced whole, backed up and restored here.
 
 use std::{
-    env, fmt, fs, io,
+    env,
+    ffi::{c_char, c_int, c_long},
+    fmt, fs,
+    io::{self, Write},
+    os::{
+        fd::AsRawFd,
+        unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
+    },
     path::{Path, PathBuf},
+    thread,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use rusqlite::{
-    Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, TransactionBehavior,
-};
+use crate::{day::Day, import, record::Record};
 
-use crate::day::Day;
-
-const SCHEMA: &str = include_str!("schema.sql");
-/// Written in the file's header, so another program's database is never taken for this one.
-const APPLICATION_ID: i64 = 0x4d61_7468;
-const VERSION: i64 = 1;
 const BACKUPS_KEPT: usize = 10;
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -27,7 +28,6 @@ pub enum Error {
     Missing(PathBuf),
     /// The study data cannot be read as it is.
     Damaged(String),
-    Database(rusqlite::Error),
     Io(io::Error),
 }
 
@@ -48,27 +48,12 @@ impl fmt::Display for Error {
                     "The study data is damaged ({why}). `maths restore` lists the saved copies."
                 )
             }
-            Self::Database(error) => write!(f, "The study data could not be used: {error}"),
             Self::Io(error) => write!(f, "A file could not be used: {error}"),
         }
     }
 }
 
 impl std::error::Error for Error {}
-
-impl From<rusqlite::Error> for Error {
-    fn from(error: rusqlite::Error) -> Self {
-        match error.sqlite_error_code() {
-            Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => {
-                Self::Damaged(error.to_string())
-            }
-            Some(ErrorCode::ConstraintViolation) => {
-                Self::Refused(format!("That value is not allowed: {error}"))
-            }
-            _ => Self::Database(error),
-        }
-    }
-}
 
 impl From<io::Error> for Error {
     fn from(error: io::Error) -> Self {
@@ -93,7 +78,7 @@ pub fn home() -> PathBuf {
 }
 
 pub struct Store {
-    pub db: Connection,
+    pub record: Record,
     pub today: Day,
     /// Seconds since 1970.
     pub now: i64,
@@ -102,188 +87,118 @@ pub struct Store {
 
 impl Store {
     pub fn open(home: &Path) -> Result<Self> {
-        let path = file(home);
-        if !path.exists() {
-            return Err(Error::Missing(path));
+        if !file(home).exists() {
+            upgrade(home)?;
         }
-        let db = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
-        let store = Self::with(db, home)?;
-        store.check_identity()?;
-        Ok(store)
-    }
-
-    /// An empty store in memory, for building an import before it touches the disk.
-    pub fn in_memory(home: &Path) -> Result<Self> {
-        let store = Self::with(Connection::open_in_memory()?, home)?;
-        // The size that made the imported data smallest.
-        store.db.execute_batch("PRAGMA page_size = 1024")?;
-        store.db.execute_batch(SCHEMA)?;
-        store
-            .db
-            .pragma_update(None, "application_id", APPLICATION_ID)?;
-        store.db.pragma_update(None, "user_version", VERSION)?;
-        Ok(store)
-    }
-
-    fn with(db: Connection, home: &Path) -> Result<Self> {
-        db.busy_timeout(std::time::Duration::from_secs(5))?;
-        db.execute_batch(
-            "PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA fullfsync = ON;",
-        )?;
-        let (today, now): (String, i64) =
-            db.query_row("SELECT date('now', 'localtime'), unixepoch()", [], |row| {
-                Ok((row.get(0)?, row.get(1)?))
-            })?;
-        let today = env::var("MATHS_TODAY").unwrap_or(today);
-        let Some(today) = Day::parse(&today) else {
-            return refuse(format!("{today} is not a date such as 2026-12-25"));
-        };
+        let now = now();
         Ok(Self {
-            db,
-            today,
+            record: Record::read(&fs::read(file(home))?)?,
+            today: today(now)?,
             now,
             home: home.to_owned(),
         })
     }
 
-    fn check_identity(&self) -> Result<()> {
-        let id: i64 = self
-            .db
-            .query_row("PRAGMA application_id", [], |row| row.get(0))?;
-        let version: i64 = self
-            .db
-            .query_row("PRAGMA user_version", [], |row| row.get(0))?;
-        if id != APPLICATION_ID {
-            return Err(Error::Damaged("the file is not a Maths file".into()));
-        }
-        if version > VERSION {
-            return refuse(
-                "The study data was saved by a newer version of Maths. Update this one.",
-            );
-        }
-        Ok(())
-    }
-
-    /// Reads every page and compares what they say about each other.
-    pub fn check(&self) -> Result<()> {
-        let verdict: String = self
-            .db
-            .query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
-        if verdict == "ok" {
-            Ok(())
-        } else {
-            Err(Error::Damaged(verdict))
-        }
-    }
-
     /// Runs `work` so that all of it is saved or none of it is. The first change of a day
     /// keeps a copy of the data as it was before.
-    pub fn change<T>(&mut self, work: impl FnOnce(&Store) -> Result<T>) -> Result<T> {
-        // Not `Transaction`: it would borrow the connection `work` needs.
-        self.db.execute_batch("BEGIN IMMEDIATE")?;
-        let result = self.back_up().and_then(|()| work(self));
-        match result {
-            Ok(value) => match self.db.execute_batch("COMMIT") {
-                Ok(()) => Ok(value),
-                Err(error) => {
-                    let _ = self.db.execute_batch("ROLLBACK");
-                    Err(error.into())
-                }
-            },
-            Err(error) => {
-                // The change already failed; that is the error worth telling.
-                let _ = self.db.execute_batch("ROLLBACK");
-                Err(error)
-            }
+    pub fn change<T>(mut self, work: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let _held = lock(&self.home)?;
+        // Another command may have saved since this one looked.
+        let path = file(&self.home);
+        let before = fs::read(&path)?;
+        self.record = Record::read(&before)?;
+        let value = work(&mut self)?;
+        self.record.sort();
+        self.record.check()?;
+        let after = self.record.write();
+        if after != before {
+            self.back_up(&before)?;
+            save(&path, &after)?;
         }
+        Ok(value)
     }
 
-    /// Runs inside a write transaction, when the file on disk is complete and holds still.
-    fn back_up(&self) -> Result<()> {
-        let source = file(&self.home);
-        let target = backups(&self.home).join(format!("{}.db", self.today));
-        if target.exists() || !source.exists() {
+    fn back_up(&self, before: &[u8]) -> Result<()> {
+        let today = self.today.to_string();
+        if list_backups(&self.home)?
+            .iter()
+            .any(|copy| name(copy) == today)
+        {
             return Ok(());
         }
-        // A damaged file must not push a good copy out.
-        self.check()?;
-        save_copy(&source, &target)?;
-        let copies = list_backups(&self.home)?;
-        for old in copies.iter().skip(BACKUPS_KEPT) {
+        let folder = backups(&self.home);
+        private_folder(&folder)?;
+        put(&folder.join(format!("{today}.record")), before)?;
+        for old in list_backups(&self.home)?.iter().skip(BACKUPS_KEPT) {
             fs::remove_file(old)?;
         }
-        Ok(())
-    }
-
-    /// Writes this store to disk in place of what is there, keeping a copy of that.
-    pub fn save_as_current(&self) -> Result<Option<PathBuf>> {
-        let path = file(&self.home);
-        private_folder(&self.home)?;
-        let kept = if path.exists() {
-            Some(set_aside(&self.home, self.now)?)
-        } else {
-            None
-        };
-        let fresh = self.home.join("maths.db.new");
-        remove_if_there(&fresh)?;
-        self.db
-            .execute("VACUUM INTO ?1", [fresh.to_string_lossy()])?;
-        private_file(&fresh)?;
-        replace(&fresh, &path)?;
-        Ok(kept)
-    }
-
-    // ---- Small helpers the commands share ------------------------------------
-
-    pub fn one<T>(
-        &self,
-        sql: &str,
-        values: impl Params,
-        read: impl FnOnce(&Row) -> rusqlite::Result<T>,
-    ) -> Result<Option<T>> {
-        Ok(self
-            .db
-            .prepare_cached(sql)?
-            .query_row(values, read)
-            .optional()?)
-    }
-
-    pub fn all<T>(
-        &self,
-        sql: &str,
-        values: impl Params,
-        mut read: impl FnMut(&Row) -> rusqlite::Result<T>,
-    ) -> Result<Vec<T>> {
-        let mut statement = self.db.prepare_cached(sql)?;
-        let rows = statement.query_map(values, |row| read(row))?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
-    }
-
-    /// Runs one write and says how many rows it changed.
-    pub fn run(&self, sql: &str, values: impl Params) -> Result<usize> {
-        Ok(self.db.prepare_cached(sql)?.execute(values)?)
-    }
-
-    pub fn setting(&self, key: &str) -> Result<Option<String>> {
-        self.one("SELECT value FROM setting WHERE key = ?1", [key], |row| {
-            row.get(0)
-        })
-    }
-
-    pub fn set(&self, key: &str, value: Option<&str>) -> Result<()> {
-        match value {
-            Some(value) => self.run(
-                "INSERT OR REPLACE INTO setting VALUES (?1, ?2)",
-                [key, value],
-            )?,
-            None => self.run("DELETE FROM setting WHERE key = ?1", [key])?,
-        };
         Ok(())
     }
 }
 
 pub fn file(home: &Path) -> PathBuf {
+    home.join("maths.record")
+}
+
+/// What the first builds of this app kept, an SQLite file.
+fn first_file(home: &Path) -> PathBuf {
     home.join("maths.db")
+}
+
+pub fn exists(home: &Path) -> bool {
+    file(home).exists() || first_file(home).exists()
+}
+
+/// Brings over the file of the first builds, and keeps it beside the saved copies.
+fn upgrade(home: &Path) -> Result<()> {
+    let first = first_file(home);
+    if !first.exists() {
+        return Err(Error::Missing(file(home)));
+    }
+    let _held = lock(home)?;
+    // Another command may have done it while this one waited.
+    if !file(home).exists() {
+        save(&file(home), &import::first_build(&first)?.write())?;
+        private_folder(&backups(home))?;
+        let kept = backups(home).join(format!("replaced-{}.db.old", now()));
+        fs::rename(first, kept)?;
+    }
+    Ok(())
+}
+
+/// Puts `record` in place of what is there and says where that is kept.
+pub fn replace(home: &Path, record: &mut Record) -> Result<Option<PathBuf>> {
+    record.sort();
+    record.check()?;
+    private_folder(home)?;
+    let _held = lock(home)?;
+    let current = file(home);
+    let kept = if current.exists() {
+        private_folder(&backups(home))?;
+        let kept = backups(home).join(format!("replaced-{}.record.old", now()));
+        put(&kept, &fs::read(&current)?)?;
+        Some(kept)
+    } else {
+        None
+    };
+    save(&current, &record.write())?;
+    Ok(kept)
+}
+
+/// Puts a saved copy back, after reading all of it, and keeps the file it replaces.
+pub fn restore(home: &Path, day: &str) -> Result<Option<PathBuf>> {
+    let copies = list_backups(home)?;
+    let Some(copy) = copies.iter().find(|copy| name(copy) == day) else {
+        return refuse(format!(
+            "There is no saved copy called {day}. `maths restore` lists them."
+        ));
+    };
+    let mut record = if copy.extension().is_some_and(|end| end == "db") {
+        import::first_build(copy)?
+    } else {
+        Record::read(&fs::read(copy)?)?
+    };
+    replace(home, &mut record)
 }
 
 fn backups(home: &Path) -> PathBuf {
@@ -299,107 +214,198 @@ pub fn list_backups(home: &Path) -> Result<Vec<PathBuf>> {
     };
     let mut copies: Vec<PathBuf> = folder
         .filter_map(|entry| Some(entry.ok()?.path()))
-        .filter(|path| path.extension().is_some_and(|end| end == "db"))
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|end| end == "record" || end == "db")
+        })
         .collect();
     copies.sort();
     copies.reverse();
     Ok(copies)
 }
 
-/// Puts a saved copy back, after reading all of it, and keeps the file it replaces.
-pub fn restore(home: &Path, name: &str) -> Result<PathBuf> {
-    let Some(copy) = list_backups(home)?
-        .into_iter()
-        .find(|path| path.file_stem().is_some_and(|stem| stem == name))
-    else {
-        return refuse(format!(
-            "There is no saved copy called {name}. `maths restore` lists them."
-        ));
-    };
-    let store = Store::with(
-        Connection::open_with_flags(&copy, OpenFlags::SQLITE_OPEN_READ_ONLY)?,
-        home,
-    )?;
-    store.check_identity()?;
-    store.check()?;
-    // Holding the lock keeps another command from writing to the file while it is swapped.
-    let current = file(home);
-    let mut old = current
-        .exists()
-        .then(|| Connection::open(&current))
-        .transpose()?;
-    let lock = old.as_mut().and_then(|db| {
-        db.transaction_with_behavior(TransactionBehavior::Immediate)
-            .ok()
-    });
-    let kept = if current.exists() {
-        set_aside(home, store.now)?
-    } else {
-        copy.clone()
-    };
-    let fresh = home.join("maths.db.new");
-    save_copy(&copy, &fresh)?;
-    // A journal left by a crash belongs to the old file and would be played into the new one.
-    drop(lock);
-    drop(old);
-    remove_if_there(&home.join("maths.db-journal"))?;
-    replace(&fresh, &current)?;
-    Ok(kept)
+/// The day a saved copy is from.
+pub fn name(copy: &Path) -> String {
+    let stem = copy.file_stem().unwrap_or_default();
+    stem.to_string_lossy().into_owned()
 }
 
-/// Copies the current file, damaged or not, to a name of its own.
-fn set_aside(home: &Path, now: i64) -> Result<PathBuf> {
-    let kept = backups(home).join(format!("replaced-{now}.db.old"));
-    save_copy(&file(home), &kept)?;
-    Ok(kept)
-}
-
-/// Copies through a temporary name, so a half copy is never taken for a whole one.
-/// On APFS the copy shares its blocks with the original until one of them changes.
-fn save_copy(from: &Path, to: &Path) -> Result<()> {
-    if let Some(folder) = to.parent() {
-        private_folder(folder)?;
+/// Waits for its turn to write. The lock goes when the file that is returned is dropped, or with
+/// the process, however that ends.
+fn lock(home: &Path) -> Result<fs::File> {
+    let folder = fs::File::open(home)?;
+    for _ in 0..1000 {
+        match folder.try_lock() {
+            Ok(()) => return Ok(folder),
+            Err(fs::TryLockError::WouldBlock) => thread::sleep(Duration::from_millis(5)),
+            Err(fs::TryLockError::Error(error)) => return Err(error.into()),
+        }
     }
-    let partial = to.with_extension("partial");
-    remove_if_there(&partial)?;
-    fs::copy(from, &partial)?;
-    private_file(&partial)?;
-    replace(&partial, to)
+    refuse("Another command has been saving for five seconds. Try again.")
 }
 
-/// Moves a finished file into place and waits until the disk has it.
-fn replace(from: &Path, to: &Path) -> Result<()> {
-    fs::File::open(from)?.sync_all()?;
-    fs::rename(from, to)?;
-    if let Some(folder) = to.parent() {
-        fs::File::open(folder)?.sync_all()?;
-    }
-    Ok(())
+/// Replaces a file and waits until the disk has it.
+fn save(path: &Path, bytes: &[u8]) -> Result<()> {
+    put(path, bytes)?;
+    let folder = path.parent().unwrap_or(path);
+    Ok(fs::File::open(folder)?.sync_all()?)
 }
 
-fn remove_if_there(path: &Path) -> Result<()> {
-    match fs::remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error.into()),
-        _ => Ok(()),
+/// Replaces a file through a second one, so that whenever this is stopped, or the power goes, the
+/// old one or the new one is there whole.
+fn put(path: &Path, bytes: &[u8]) -> Result<()> {
+    let fresh = path.with_extension("new");
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&fresh)?;
+    // One left behind by another program may be open to others.
+    file.set_permissions(fs::Permissions::from_mode(0o600))?;
+    file.write_all(bytes)?;
+    // The bytes reach the disk before the new name does.
+    // SAFETY: the descriptor is open, and this command takes no further argument.
+    if unsafe { fcntl(file.as_raw_fd(), F_BARRIERFSYNC) } == -1 {
+        file.sync_all()?;
     }
+    Ok(fs::rename(&fresh, path)?)
 }
 
 pub fn private_folder(path: &Path) -> Result<()> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
     if !path.exists() {
         fs::DirBuilder::new()
             .recursive(true)
             .mode(0o700)
             .create(path)?;
     }
-    fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
-    Ok(())
-}
-
-fn private_file(path: &Path) -> Result<()> {
-    use std::os::unix::fs::PermissionsExt;
     Ok(fs::set_permissions(
         path,
-        fs::Permissions::from_mode(0o600),
+        fs::Permissions::from_mode(0o700),
     )?)
+}
+
+fn now() -> i64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |since| i64::try_from(since.as_secs()).unwrap_or(0))
+}
+
+/// The day it is here, or the one in `MATHS_TODAY`.
+fn today(now: i64) -> Result<Day> {
+    if let Ok(text) = env::var("MATHS_TODAY") {
+        return Day::parse(&text).map_or_else(
+            || refuse(format!("{text} is not a date such as 2026-12-25")),
+            Ok,
+        );
+    }
+    Ok(Day((now + east(now)).div_euclid(24 * 60 * 60)))
+}
+
+/// Seconds east of Greenwich here and now. The C library knows, but it asks another process first
+/// whether the zone has changed, which takes as long as everything else in a command. The zone's
+/// own file answers in a tenth of that.
+fn east(now: i64) -> i64 {
+    let file = env::var_os("TZ").map_or_else(|| fs::read("/etc/localtime").ok(), |_| None);
+    file.and_then(|zone| look_up(&zone, now))
+        .unwrap_or_else(|| {
+            let mut local = LocalTime {
+                parts: [0; 9],
+                east: 0,
+                zone: std::ptr::null(),
+            };
+            // SAFETY: both point to values of the C library's own shapes, for the length of the call.
+            unsafe { localtime_r(&now, &mut local) };
+            local.east
+        })
+}
+
+/// Reads the offset at a moment from a zone's file (RFC 9636). `None` when the file is not
+/// understood, or leaves the moment to a rule after its last change.
+fn look_up(zone: &[u8], now: i64) -> Option<i64> {
+    const HEAD: usize = 44;
+    /// How long a part is after its head, and how many changes and kinds of time it has.
+    fn part(head: &[u8], wide: usize) -> Option<(usize, usize, usize)> {
+        let count = |at: usize| {
+            let bytes = head.get(at..at + 4)?.try_into().ok()?;
+            usize::try_from(u32::from_be_bytes(bytes)).ok()
+        };
+        let [utc, std, leaps, changes, kinds, letters] =
+            [20, 24, 28, 32, 36, 40].map(|at| count(at).unwrap_or(0));
+        let long = changes * (wide + 1) + kinds * 6 + letters + leaps * (wide + 4) + std + utc;
+        head.starts_with(b"TZif").then_some((long, changes, kinds))
+    }
+    // The same twice, first with short times for old programs.
+    let zone = zone.get(HEAD + part(zone, 4)?.0..)?;
+    let (long, changes, kinds) = part(zone, 8)?;
+    let (body, rule) = zone.get(HEAD..)?.split_at_checked(long)?;
+    let (times, body) = body.split_at_checked(changes * 8)?;
+    let (kind, body) = body.split_at_checked(changes)?;
+    let (times, _) = times.as_chunks();
+    let past = times.partition_point(|time| i64::from_be_bytes(*time) <= now);
+    if past == changes && rule.contains(&b',') {
+        return None;
+    }
+    let kind = past
+        .checked_sub(1)
+        .map_or(0, |last| usize::from(kind[last]));
+    let (offsets, _) = body.get(..kinds * 6)?.as_chunks::<6>();
+    let [a, b, c, d, ..] = *offsets.get(kind)?;
+    Some(i32::from_be_bytes([a, b, c, d]).into())
+}
+
+/// Writes a file's bytes to the disk before anything written after them.
+const F_BARRIERFSYNC: c_int = 85;
+
+/// `struct tm`: second to daylight saving, then the seconds east of Greenwich.
+#[repr(C)]
+struct LocalTime {
+    parts: [c_int; 9],
+    east: c_long,
+    zone: *const c_char,
+}
+
+unsafe extern "C" {
+    fn fcntl(file: c_int, command: c_int, ...) -> c_int;
+    fn localtime_r(time: *const i64, local: *mut LocalTime) -> *mut LocalTime;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_zone_file_says_what_time_it_is_there() {
+        let at = |day: &str| Day::parse(day).unwrap().0 * 24 * 60 * 60;
+        let (summer, winter) = (at("2026-07-01"), at("2026-12-25"));
+        for (zone, moment, minutes) in [
+            ("Asia/Kolkata", winter, 330),
+            ("America/New_York", summer, -240),
+            ("America/New_York", winter, -300),
+            ("Australia/Lord_Howe", winter, 660),
+            ("Etc/UTC", summer, 0),
+        ] {
+            let file = fs::read(format!("/var/db/timezone/zoneinfo/{zone}")).unwrap();
+            if let Some(east) = look_up(&file, moment) {
+                assert_eq!(east, minutes * 60, "{zone}");
+            }
+            for end in 0..file.len() {
+                look_up(&file[..end], moment);
+            }
+        }
+        assert_eq!(look_up(b"TZif", 0), None);
+        // Whatever this Mac is set to, both ways must agree.
+        let here = fs::read("/etc/localtime").unwrap();
+        for moment in [0, summer, winter, now()] {
+            if let Some(east) = look_up(&here, moment) {
+                let mut local = LocalTime {
+                    parts: [0; 9],
+                    east: 0,
+                    zone: std::ptr::null(),
+                };
+                // SAFETY: as in `east`.
+                unsafe { localtime_r(&moment, &mut local) };
+                assert_eq!(east, local.east, "{moment}");
+            }
+        }
+    }
 }

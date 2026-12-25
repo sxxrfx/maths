@@ -10,7 +10,7 @@ use std::{
 };
 
 use common::{Folder, contents};
-use maths::store::{Error, Store};
+use maths::store::{Error, refuse};
 
 fn maths(folder: &Folder) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_maths"));
@@ -25,14 +25,17 @@ fn maths(folder: &Folder) -> Command {
 fn a_change_that_fails_leaves_nothing_behind() {
     let folder = Folder::new();
     let before = contents(&folder.file());
-    let failed = folder.store().change(|store| {
-        store.run("DELETE FROM session", [])?;
-        store.run(
-            "INSERT INTO session (day, minutes, kind) VALUES ('2026-12-25', 5, 'party')",
-            [],
-        )
+    let refused = folder.store().change(|store| {
+        store.record.sessions.clear();
+        refuse::<()>("No.")
     });
-    assert!(matches!(failed, Err(Error::Refused(_))));
+    assert!(matches!(refused, Err(Error::Refused(_))));
+    let nonsense = folder.store().change(|store| {
+        store.record.sessions.clear();
+        store.record.subjects[0].status = "party".into();
+        Ok(())
+    });
+    assert!(matches!(nonsense, Err(Error::Refused(_))));
     assert_eq!(contents(&folder.file()), before);
 }
 
@@ -42,7 +45,7 @@ fn damaged_files_are_named_and_left_alone() {
     folder.ok(&["log", "geo", "50"]);
     let whole = fs::read(folder.file()).unwrap();
     let mut scrambled = whole.clone();
-    scrambled[2048..].fill(0xA5);
+    scrambled[whole.len() / 2..].fill(0xA5);
     let cases = [
         b"hello".repeat(1000),
         scrambled,
@@ -93,9 +96,10 @@ fn a_damaged_copy_is_never_put_back() {
         .as_str()
         .unwrap()
         .to_owned();
-    let copy = folder.0.join(format!("backups/{day}.db"));
+    let copy = folder.0.join(format!("backups/{day}.record"));
     let mut bytes = fs::read(&copy).unwrap();
-    bytes[2048..].fill(0xA5);
+    let half = bytes.len() / 2;
+    bytes[half..].fill(0xA5);
     fs::write(&copy, bytes).unwrap();
     let before = contents(&folder.file());
     folder.no(&["restore", &day]);
@@ -108,7 +112,10 @@ fn ten_days_of_copies_are_kept() {
     for day in 0..15 {
         folder
             .later(day)
-            .change(|store| store.set("remind", Some("on")))
+            .change(|store| {
+                store.record.set("remind", Some(&day.to_string()));
+                Ok(())
+            })
             .unwrap();
     }
     assert_eq!(
@@ -121,13 +128,9 @@ fn ten_days_of_copies_are_kept() {
 fn being_killed_while_saving_loses_nothing_already_saved() {
     let folder = Folder::new();
     let sessions = || {
-        folder
-            .store()
-            .one("SELECT COUNT(*) FROM session", [], |row| {
-                row.get::<_, i64>(0)
-            })
-            .unwrap()
-            .unwrap()
+        let record = folder.store().record;
+        record.check().unwrap();
+        record.sessions.len()
     };
     let mut saved = sessions();
     let mut killed = 0;
@@ -139,9 +142,6 @@ fn being_killed_while_saving_loses_nothing_already_saved() {
         thread::sleep(Duration::from_micros(round * 250));
         let _ = child.kill();
         let status = child.wait().unwrap();
-        let store = Store::open(&folder.0).unwrap();
-        store.check().unwrap();
-        drop(store);
         let now = sessions();
         if status.success() {
             assert_eq!(
@@ -180,8 +180,47 @@ fn only_this_user_can_read_the_data() {
     use std::os::unix::fs::PermissionsExt;
     let folder = Folder::new();
     folder.ok(&["log", "geo", "10"]);
+    // What a killed command left behind must not be in the way, nor open to others.
+    fs::write(folder.0.join("maths.new"), "half").unwrap();
+    folder.ok(&["log", "geo", "10", "--again"]);
     let mode = |path: std::path::PathBuf| fs::metadata(path).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode(folder.0.clone()), 0o700);
     assert_eq!(mode(folder.file()), 0o600);
     assert_eq!(mode(folder.0.join("backups")), 0o700);
+    for copy in fs::read_dir(folder.0.join("backups")).unwrap() {
+        assert_eq!(mode(copy.unwrap().path()), 0o600);
+    }
+}
+
+#[test]
+fn the_file_of_the_first_builds_is_brought_over_once_and_kept() {
+    let folder = Folder::empty();
+    let first = folder.0.join("maths.db");
+    let make = || {
+        let db = rusqlite::Connection::open(&first).unwrap();
+        db.execute_batch(include_str!("common/first.sql")).unwrap();
+    };
+    make();
+    // Two commands at once must not get in each other's way.
+    let children = [(); 4].map(|()| maths(&folder).spawn().unwrap());
+    for mut child in children {
+        assert!(child.wait().unwrap().success());
+    }
+    assert!(!first.exists());
+    let today = folder.ok(&["today"]);
+    assert_eq!(today["next"]["subject"], "geo");
+    assert_eq!(today["next"]["exercises"]["unaided"], 1);
+    assert_eq!(folder.turns(), ["geo", "num", "geo", "num"]);
+    assert_eq!(
+        folder.ok(&["course", "num"])["books"][0]["title"],
+        "Numbers"
+    );
+    assert_eq!(folder.ok(&["subject", "num"])["log"][0]["note"], "a\tb");
+    folder.ok(&["undo"]);
+    assert_eq!(folder.ok(&["subject", "num"])["sections"][0]["done"], false);
+    // A daily copy from then can still be put back.
+    make();
+    fs::rename(&first, folder.0.join("backups/2026-12-01.db")).unwrap();
+    folder.ok(&["restore", "2026-12-01"]);
+    assert_eq!(folder.ok(&["subject", "num"])["sections"][0]["done"], true);
 }

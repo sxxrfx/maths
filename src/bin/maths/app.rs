@@ -14,7 +14,9 @@ use maths::{
     args::Args,
     command, launch,
     page::{self, Act, Content, Item, Page, WIDTH},
-    plan, socket,
+    plan,
+    record::Record,
+    socket,
     store::{self, Error, Result, Store, refuse},
     today::Today,
 };
@@ -287,7 +289,7 @@ impl App {
 
     fn read(&self) -> Result<(Store, Today)> {
         let store = Store::open(&self.ivars().home)?;
-        let today = Today::load(&store)?;
+        let today = Today::load(&store);
         Ok((store, today))
     }
 
@@ -306,7 +308,7 @@ impl App {
         };
         let run = |words: &[&str]| {
             let words: Vec<String> = words.iter().map(ToString::to_string).collect();
-            command::run(&state.home, &words).map(|output| output.json)
+            command::run(&state.home, &words, true).map(|output| output.json)
         };
         let page = state.page.borrow().clone();
         let result = read.and_then(|(store, today)| {
@@ -320,8 +322,8 @@ impl App {
                     .map(|subject| lay(&Content::Subject(&today, subject))),
                 Page::Section(id, label) => match plan::place(&today.subjects, id, label) {
                     Some(place) => {
-                        let exercises = plan::exercises(&store, id)?;
-                        Some(lay(&Content::Section(&today, place, &exercises)))
+                        let exercises = &store.record.exercises;
+                        Some(lay(&Content::Section(&today, place, exercises)))
                     }
                     None => None,
                 },
@@ -387,10 +389,8 @@ impl App {
         }
         // Only from the menu bar on, so that nothing holds up the first page.
         if self.ivars().status.get().is_some()
-            && let Ok(reminder) = read
-                .as_ref()
-                .map_err(drop)
-                .and_then(|(store, _)| system::Reminder::plan(store).map_err(drop))
+            && let Ok((store, today)) = read
+            && let reminder = system::Reminder::plan(&store.record, today)
             && *self.ivars().reminder.borrow() != reminder
         {
             system::remind(reminder.as_ref());
@@ -520,12 +520,12 @@ impl App {
     }
 
     fn run(&self, words: &[String]) -> Result<String> {
-        let output = command::run(&self.ivars().home, words)?;
+        let output = command::run(&self.ivars().home, words, false)?;
         if !output.open.is_empty() {
-            let store = Store::open(&self.ivars().home)?;
-            let both =
-                words[0] == "start" && store.setting("side-by-side")?.as_deref() != Some("off");
-            open(output.open, store.setting("browser-profile")?, both);
+            let record = Store::open(&self.ivars().home)?.record;
+            let both = words[0] == "start" && record.setting("side-by-side") != Some("off");
+            let profile = record.setting("browser-profile").map(Into::into);
+            open(output.open, profile, both);
         }
         Ok(output.text)
     }
@@ -559,7 +559,7 @@ impl App {
         let menu = NSMenu::new(self.mtm());
         // Without data there is nothing to set.
         if let Ok(store) = Store::open(&self.ivars().home) {
-            self.settings(&menu, &store, &mut choices);
+            self.settings(&menu, &store.record, &mut choices);
         }
         if let Some(on) = system::login() {
             self.line(
@@ -609,9 +609,9 @@ impl App {
         self.ivars().menu_open.set(false);
     }
 
-    fn settings(&self, menu: &NSMenu, store: &Store, choices: &mut Vec<Choice>) {
+    fn settings(&self, menu: &NSMenu, record: &Record, choices: &mut Vec<Choice>) {
         let run = |words: Vec<String>| Choice::Run(words);
-        let pace = plan::pace(store).unwrap_or_default();
+        let pace = plan::pace(record);
         let most = pace.iter().copied().max().unwrap_or(3).max(1);
         let pace_words = |pace: [i64; 7]| {
             std::iter::once("pace".to_owned())
@@ -653,7 +653,7 @@ impl App {
                 choices,
             );
         }
-        if let Ok(Some(_)) = store.setting("ease") {
+        if record.setting("ease").is_some() {
             self.line(
                 menu,
                 "Ease In, One More Block Each Week",
@@ -665,20 +665,26 @@ impl App {
         menu.addItem(&NSMenuItem::separatorItem(self.mtm()));
         let setting =
             |key: &str, value: &str| run(vec!["setting".into(), key.into(), value.into()]);
-        let on = |key: &str| store.setting(key).ok().flatten();
-        let reminded = on("remind").is_some();
+        let reminded = record.setting("remind");
         let title = format!(
             "Remind Me at {} on Study Days",
-            on("remind").as_deref().unwrap_or(system::REMIND_AT)
+            reminded.unwrap_or(system::REMIND_AT)
         );
         self.line(
             menu,
             &title,
-            Some(reminded),
-            setting("remind", if reminded { "off" } else { system::REMIND_AT }),
+            Some(reminded.is_some()),
+            setting(
+                "remind",
+                if reminded.is_some() {
+                    "off"
+                } else {
+                    system::REMIND_AT
+                },
+            ),
             choices,
         );
-        let beside = on("side-by-side").as_deref() != Some("off");
+        let beside = record.setting("side-by-side") != Some("off");
         self.line(
             menu,
             "Book and Tutor Side by Side",
@@ -737,7 +743,7 @@ impl App {
                     None | Some("today") => Page::Today,
                     Some("courses") => Page::Courses,
                     Some(name) => {
-                        let subjects = plan::subjects(&Store::open(&self.ivars().home)?)?;
+                        let subjects = plan::subjects(&Store::open(&self.ivars().home)?.record);
                         match name.split_once('/') {
                             Some((id, label)) if plan::place(&subjects, id, label).is_some() => {
                                 Page::Section(id.into(), label.into())

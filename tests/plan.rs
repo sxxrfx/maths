@@ -9,7 +9,7 @@ use maths::today::Today;
 fn the_next_course_waits_for_as_long_as_it_takes() {
     let folder = Folder::new();
     for days in [0, 1, 30] {
-        let today = Today::load(&folder.later(days)).unwrap();
+        let today = Today::load(&folder.later(days));
         assert_eq!(today.subjects[today.next.unwrap().subject].id, "geo");
     }
 }
@@ -50,10 +50,7 @@ fn a_session_runs_and_is_recorded() {
 fn a_session_left_running_overnight_is_not_a_night_of_study() {
     let folder = Folder::new();
     folder.ok(&["start", "--quiet"]);
-    let mut store = folder.store();
-    store
-        .change(|store| store.set("clock", Some("1000 geo s21")))
-        .unwrap();
+    folder.set("clock", "1000 geo s21");
     folder.ok(&["stop"]);
     assert_eq!(
         folder.ok(&["subject", "geo"])["log"][0]["minutes"],
@@ -125,7 +122,7 @@ fn a_chapter_check_opens_three_days_after_its_last_section() {
     let folder = Folder::new();
     folder.ok(&["unit", "done", "num", "1.2"]);
     let next = |days: i64| {
-        let today = Today::load(&folder.later(days)).unwrap();
+        let today = Today::load(&folder.later(days));
         today
             .then
             .iter()
@@ -162,7 +159,7 @@ fn easing_in_adds_a_block_a_week() {
     folder.ok(&["pace", "3", "3", "3", "3", "3", "3", "3"]);
     folder.ok(&["ease", "2026-12-23"]);
     let target = |day: &str| {
-        maths::plan::target(&folder.store(), maths::day::Day::parse(day).unwrap()).unwrap()
+        maths::plan::target(&folder.store().record, maths::day::Day::parse(day).unwrap())
     };
     assert_eq!(
         [
@@ -297,5 +294,5 @@ fn the_reading_list_takes_changes_and_refuses_nonsense() {
     folder.ok(&["remove", "book", &id]);
     assert_eq!(books("soon").as_array().unwrap().len(), 1);
     folder.ok(&["remove", "course", "soon"]);
-    assert_eq!(maths::books::load(&folder.store()).unwrap().len(), 1);
+    assert_eq!(maths::books::load(&folder.store().record).unwrap().len(), 1);
 }

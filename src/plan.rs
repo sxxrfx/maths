@@ -3,11 +3,10 @@
 
 use std::collections::HashMap;
 
-use rusqlite::params;
-
 use crate::{
     day::Day,
-    store::{Result, Store, refuse},
+    record::{Exam, Record, Turn, Video},
+    store::{Result, refuse},
 };
 
 /// Days between a chapter's last section and its check, so the check measures what stuck.
@@ -16,13 +15,6 @@ const CHECK_GAP: i64 = 3;
 const SECURE_PERCENT: i64 = 70;
 /// The longest one sitting counts for, in case a session was left running.
 pub const LONGEST: i64 = 180;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Turn {
-    pub subject: String,
-    /// `study` or `tutor`.
-    pub kind: String,
-}
 
 #[derive(Debug, Clone, Default)]
 pub struct Subject {
@@ -38,7 +30,7 @@ pub struct Subject {
     /// Name and level from 0 to 5, the weakest first.
     pub skills: Vec<(String, i64)>,
     pub minutes: i64,
-    pub sessions: i64,
+    pub sessions: usize,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -101,24 +93,6 @@ pub fn opens(subjects: &[Subject], place: Place) -> Vec<Place> {
     opens
 }
 
-#[derive(Debug, Clone)]
-pub struct Exercise {
-    pub section: i64,
-    pub label: String,
-    pub difficulty: String,
-    pub result: String,
-}
-
-/// A subject's exercises, in the order of their numbers.
-pub fn exercises(store: &Store, subject: &str) -> Result<Vec<Exercise>> {
-    store.all(
-        "SELECT section, label, difficulty, result FROM exercise
-         WHERE section IN (SELECT id FROM section WHERE subject = ?1) ORDER BY section, CAST(label AS INTEGER), label",
-        [subject],
-        |row| Ok(Exercise { section: row.get(0)?, label: row.get(1)?, difficulty: row.get(2)?, result: row.get(3)? }),
-    )
-}
-
 impl Section {
     pub fn secure(&self) -> bool {
         self.set > 0 && self.unaided * 100 >= self.set * SECURE_PERCENT
@@ -132,24 +106,6 @@ impl Section {
             (set, _) => format!("{} of {set} unaided", self.unaided),
         }
     }
-}
-
-#[derive(Debug, Clone)]
-pub struct Exam {
-    pub id: i64,
-    pub chapter: Option<String>,
-    pub title: String,
-    pub kind: String,
-    pub status: String,
-    pub score: Option<String>,
-    pub taken_on: Option<Day>,
-}
-
-#[derive(Debug, Clone)]
-pub struct Video {
-    pub id: i64,
-    pub title: String,
-    pub url: String,
 }
 
 /// What one turn asks for.
@@ -276,197 +232,125 @@ impl Subject {
 }
 
 /// The subjects of the plan in their order, each with its sections and checks.
-pub fn subjects(store: &Store) -> Result<Vec<Subject>> {
-    let mut subjects = store.all(
-        "SELECT id, name, book, file, thread, status,
-                (SELECT COALESCE(SUM(minutes), 0) FROM session WHERE subject = subject.id),
-                (SELECT COUNT(*) FROM session WHERE subject = subject.id)
-         FROM subject ORDER BY position, id",
-        [],
-        |row| {
-            Ok(Subject {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                book: row.get(2)?,
-                file: row.get(3)?,
-                thread: row.get(4)?,
-                status: row.get(5)?,
-                minutes: row.get(6)?,
-                sessions: row.get(7)?,
-                ..Subject::default()
-            })
-        },
-    )?;
-    let day = |text: Option<String>| text.as_deref().and_then(Day::parse);
-    let index: HashMap<String, usize> = subjects
+pub fn subjects(record: &Record) -> Vec<Subject> {
+    let mut tallies: HashMap<i64, [i64; 3]> = HashMap::new();
+    for exercise in &record.exercises {
+        let [set, marked, unaided] = tallies.entry(exercise.section).or_default();
+        *set += 1;
+        *marked += i64::from(exercise.result != "assigned");
+        *unaided += i64::from(exercise.result == "unaided");
+    }
+    record
+        .subjects
         .iter()
-        .enumerate()
-        .map(|(at, s)| (s.id.clone(), at))
-        .collect();
-
-    let sections = store.all(
-        "SELECT s.subject, s.id, s.label, s.title, s.chapter, s.page, s.status = 'done', s.done_on,
-                COUNT(e.label), COALESCE(SUM(e.result <> 'assigned'), 0), COALESCE(SUM(e.result = 'unaided'), 0), s.needs
-         FROM section s LEFT JOIN exercise e ON e.section = s.id
-         GROUP BY s.id ORDER BY s.position, s.id",
-        [],
-        |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                Section {
-                    id: row.get(1)?,
-                    label: row.get(2)?,
-                    title: row.get(3)?,
-                    chapter: row.get(4)?,
-                    page: row.get(5)?,
-                    done: row.get(6)?,
-                    done_on: day(row.get(7)?),
-                    set: row.get(8)?,
-                    marked: row.get(9)?,
-                    unaided: row.get(10)?,
-                    needs: row.get(11)?,
-                },
-            ))
-        },
-    )?;
-    for (subject, section) in sections {
-        subjects[index[&subject]].sections.push(section);
-    }
-    for (subject, exam) in exams(store)? {
-        if let Some(subject) = subject {
-            subjects[index[&subject]].exams.push(exam);
-        }
-    }
-    let videos = store.all(
-        "SELECT subject, id, title, url FROM video WHERE status = 'todo' ORDER BY position, id",
-        [],
-        |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                Video {
-                    id: row.get(1)?,
-                    title: row.get(2)?,
-                    url: row.get(3)?,
-                },
-            ))
-        },
-    )?;
-    for (subject, video) in videos {
-        subjects[index[&subject]].video.get_or_insert(video);
-    }
-    let skills = store.all(
-        "SELECT subject, name, level FROM skill ORDER BY level, name",
-        [],
-        |row| Ok((row.get::<_, String>(0)?, (row.get(1)?, row.get(2)?))),
-    )?;
-    for (subject, skill) in skills {
-        subjects[index[&subject]].skills.push(skill);
-    }
-    Ok(subjects)
-}
-
-/// Every check, with its subject; the placement check has none.
-pub fn exams(store: &Store) -> Result<Vec<(Option<String>, Exam)>> {
-    store.all(
-        "SELECT subject, id, chapter, title, kind, status, score, taken_on FROM exam ORDER BY id",
-        [],
-        |row| {
-            Ok((
-                row.get(0)?,
-                Exam {
-                    id: row.get(1)?,
-                    chapter: row.get(2)?,
-                    title: row.get(3)?,
-                    kind: row.get(4)?,
-                    status: row.get(5)?,
-                    score: row.get(6)?,
-                    taken_on: row
-                        .get::<_, Option<String>>(7)?
-                        .as_deref()
-                        .and_then(Day::parse),
-                },
-            ))
-        },
-    )
+        .map(|subject| {
+            let id = &subject.id;
+            let sections = record.sections.iter().filter(|row| row.subject == *id);
+            let videos = &mut record.videos.iter();
+            let exams = record.exams.iter();
+            let sessions = record.sessions.iter();
+            let sessions = sessions.filter(|row| row.subject.as_ref() == Some(id));
+            Subject {
+                id: id.clone(),
+                name: subject.name.clone(),
+                book: subject.book.clone(),
+                file: subject.file.clone(),
+                thread: subject.thread.clone(),
+                status: subject.status.clone(),
+                sections: sections
+                    .map(|row| {
+                        let [set, marked, unaided] =
+                            tallies.get(&row.id).copied().unwrap_or_default();
+                        Section {
+                            id: row.id,
+                            label: row.label.clone(),
+                            title: row.title.clone(),
+                            chapter: row.chapter.clone(),
+                            page: row.page,
+                            done: row.status == "done",
+                            done_on: row.done_on,
+                            set,
+                            marked,
+                            unaided,
+                            needs: row.needs.clone(),
+                        }
+                    })
+                    .collect(),
+                exams: exams
+                    .filter(|row| row.subject.as_ref() == Some(id))
+                    .cloned()
+                    .collect(),
+                video: videos
+                    .find(|row| row.subject == *id && row.status == "todo")
+                    .cloned(),
+                skills: (record.skills.iter())
+                    .filter(|row| row.subject == *id)
+                    .map(|row| (row.name.clone(), row.level))
+                    .collect(),
+                minutes: sessions.clone().map(|row| row.minutes).sum(),
+                sessions: sessions.count(),
+            }
+        })
+        .collect()
 }
 
 // ---- The queue ---------------------------------------------------------------
 
-fn turns(store: &Store, table: &str) -> Result<Vec<Turn>> {
-    store.all(
-        &format!(
-            "SELECT t.subject, t.kind FROM {table} t JOIN subject s ON s.id = t.subject
-             WHERE s.status = 'active' ORDER BY t.position"
-        ),
-        [],
-        |row| {
-            Ok(Turn {
-                subject: row.get(0)?,
-                kind: row.get(1)?,
-            })
-        },
-    )
+/// The turns of the subjects that are being studied.
+fn active(record: &Record, turns: &[Turn]) -> Vec<Turn> {
+    let studied = |turn: &&Turn| {
+        let mut subjects = record.subjects.iter();
+        subjects.any(|subject| subject.id == turn.subject && subject.status == "active")
+    };
+    turns.iter().filter(studied).cloned().collect()
 }
 
 /// The agreed order, one round of it.
-pub fn rotation(store: &Store) -> Result<Vec<Turn>> {
-    turns(store, "rotation")
+pub fn rotation(record: &Record) -> Vec<Turn> {
+    active(record, &record.order)
 }
 
 /// The next `count` turns: what is left of this round, then the following rounds.
-pub fn upcoming(store: &Store, count: usize) -> Result<Vec<Turn>> {
-    let round = rotation(store)?;
-    let mut next = turns(store, "queue")?;
+pub fn upcoming(record: &Record, count: usize) -> Vec<Turn> {
+    let round = rotation(record);
+    let mut next = active(record, &record.queue);
     while next.len() < count && !round.is_empty() {
         next.extend_from_slice(&round);
     }
     next.truncate(count);
-    Ok(next)
-}
-
-fn write_queue(store: &Store, turns: &[Turn]) -> Result<()> {
-    store.run("DELETE FROM queue", [])?;
-    for turn in turns {
-        store.run(
-            "INSERT INTO queue (subject, kind) VALUES (?1, ?2)",
-            params![turn.subject, turn.kind],
-        )?;
-    }
-    Ok(())
+    next
 }
 
 /// This round's turns, or the whole next round once it is used up.
-fn round(store: &Store) -> Result<Vec<Turn>> {
-    let left = turns(store, "queue")?;
+fn round(record: &Record) -> Vec<Turn> {
+    let left = active(record, &record.queue);
     if left.is_empty() {
-        rotation(store)
+        rotation(record)
     } else {
-        Ok(left)
+        left
     }
 }
 
 /// Uses up the subject's nearest turn. A subject with none left this round studies extra,
 /// and the order stays as it was.
-pub fn take(store: &Store, subject: &str) -> Result<Option<(usize, Turn)>> {
-    let mut left = round(store)?;
-    let Some(at) = left.iter().position(|turn| turn.subject == subject) else {
-        return Ok(None);
-    };
+pub fn take(record: &mut Record, subject: &str) -> Option<(usize, Turn)> {
+    let mut left = round(record);
+    let at = left.iter().position(|turn| turn.subject == subject)?;
     let turn = left.remove(at);
-    write_queue(store, &left)?;
-    Ok(Some((at, turn)))
+    record.queue = left;
+    Some((at, turn))
 }
 
 /// Puts a turn back where `take` found it, for undo.
-pub fn give_back(store: &Store, at: usize, turn: Turn) -> Result<()> {
-    let mut left = turns(store, "queue")?;
+pub fn give_back(record: &mut Record, at: usize, turn: Turn) {
+    let mut left = active(record, &record.queue);
     left.insert(at.min(left.len()), turn);
-    write_queue(store, &left)
+    record.queue = left;
 }
 
 /// Moves the subject's nearest turn to the front, or adds one there when this round has none left.
-pub fn first(store: &Store, subject: &str) -> Result<()> {
-    let mut left = round(store)?;
+pub fn first(record: &mut Record, subject: &str) {
+    let mut left = round(record);
     let at = left.iter().position(|turn| turn.subject == subject);
     let turn = at.map_or_else(
         || Turn {
@@ -476,45 +360,39 @@ pub fn first(store: &Store, subject: &str) -> Result<()> {
         |at| left.remove(at),
     );
     left.insert(0, turn);
-    write_queue(store, &left)
+    record.queue = left;
 }
 
 /// Agrees a new order and starts its first round.
-pub fn agree(store: &Store, order: &[Turn]) -> Result<()> {
+pub fn agree(record: &mut Record, order: Vec<Turn>) -> Result<()> {
     if order.is_empty() {
         return refuse("The order needs at least one subject.");
     }
-    store.run("DELETE FROM rotation", [])?;
-    for turn in order {
-        store.run(
-            "INSERT INTO rotation (subject, kind) VALUES (?1, ?2)",
-            params![turn.subject, turn.kind],
-        )?;
-    }
-    write_queue(store, order)
+    record.queue.clone_from(&order);
+    record.order = order;
+    Ok(())
 }
 
 // ---- The day -----------------------------------------------------------------
 
 /// Blocks planned on each weekday, Monday first.
-pub fn pace(store: &Store) -> Result<[i64; 7]> {
-    let text = store.setting("pace")?.unwrap_or_else(|| "3333000".into());
+pub fn pace(record: &Record) -> [i64; 7] {
+    let text = record.setting("pace").unwrap_or("3333000");
     let mut pace = [0; 7];
     for (slot, digit) in pace.iter_mut().zip(text.chars()) {
         *slot = i64::from(digit.to_digit(10).unwrap_or(0));
     }
-    Ok(pace)
+    pace
 }
 
 /// Blocks to do on a day. While easing in, the first week has at most one, the next two, and so on.
-pub fn target(store: &Store, day: Day) -> Result<i64> {
-    let planned = pace(store)?[day.weekday()];
-    let start = store.setting("ease")?.as_deref().and_then(Day::parse);
-    Ok(match start {
+pub fn target(record: &Record, day: Day) -> i64 {
+    let planned = pace(record)[day.weekday()];
+    match record.setting("ease").and_then(Day::parse) {
         Some(start) if day >= start => planned.min((day.0 - start.0) / 7 + 1),
         Some(_) => planned.min(1),
         None => planned,
-    })
+    }
 }
 
 /// A session under way, and the step it was started for.
@@ -526,46 +404,32 @@ pub struct Clock {
 }
 
 /// The session under way, stored as `<since> <subject> <step>`.
-pub fn clock(store: &Store, subjects: &[Subject]) -> Result<Option<Clock>> {
-    let Some(text) = store.setting("clock")? else {
-        return Ok(None);
-    };
-    let mut parts = text.splitn(3, ' ');
-    let (Some(since), Some(id), Some(step)) = (parts.next(), parts.next(), parts.next()) else {
-        return Ok(None);
-    };
-    let Some(subject) = subjects.iter().find(|subject| subject.id == id) else {
-        return Ok(None);
-    };
+pub fn clock(record: &Record, subjects: &[Subject]) -> Option<Clock> {
+    let mut parts = record.setting("clock")?.splitn(3, ' ');
+    let (since, id, step) = (parts.next()?, parts.next()?, parts.next()?);
+    let subject = subjects.iter().find(|subject| subject.id == id)?;
     let step = match step.split_at_checked(1) {
-        Some(("s", section)) => match subject
-            .sections
-            .iter()
-            .position(|s| s.id.to_string() == section)
-        {
-            Some(index) => Step::Section(index),
-            None => return Ok(None),
-        },
+        Some(("s", section)) => {
+            let mut sections = subject.sections.iter();
+            Step::Section(sections.position(|row| row.id.to_string() == section)?)
+        }
         Some(("c", chapter)) => Step::Check(chapter.to_owned()),
         _ => Step::Final,
     };
-    Ok(Some(Clock {
+    Some(Clock {
         subject: id.to_owned(),
-        since: since.parse().unwrap_or(store.now),
+        since: since.parse().ok()?,
         step,
-    }))
+    })
 }
 
-pub fn start_clock(store: &Store, subject: &Subject, step: &Step) -> Result<()> {
+pub fn start_clock(record: &mut Record, now: i64, subject: &Subject, step: &Step) {
     let step = match step {
         Step::Section(index) => format!("s{}", subject.sections[*index].id),
         Step::Check(chapter) => format!("c{chapter}"),
         Step::Final => "f".into(),
     };
-    store.set(
-        "clock",
-        Some(&format!("{} {} {step}", store.now, subject.id)),
-    )
+    record.set("clock", Some(&format!("{now} {} {step}", subject.id)));
 }
 
 impl Clock {

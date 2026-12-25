@@ -7,7 +7,8 @@ use serde_json::Value;
 
 use crate::{
     day::duration,
-    plan::{self, Exercise, Place, Section, Step, Subject},
+    plan::{self, Place, Section, Step, Subject},
+    record::Exercise,
     today::{Lead, Today},
 };
 

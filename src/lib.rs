@@ -10,6 +10,7 @@ pub mod import;
 pub mod launch;
 pub mod page;
 pub mod plan;
+pub mod record;
 pub mod socket;
 pub mod store;
 pub mod today;

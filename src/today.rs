@@ -6,8 +6,9 @@ use serde_json::{Value, json};
 
 use crate::{
     day::{Day, duration},
-    plan::{self, Clock, Exam, Place, Step, Subject},
-    store::{Result, Store},
+    plan::{self, Clock, Place, Step, Subject},
+    record::Exam,
+    store::Store,
 };
 
 /// How many turns are shown after the next one.
@@ -50,28 +51,24 @@ pub struct Last {
 }
 
 impl Today {
-    pub fn load(store: &Store) -> Result<Self> {
-        let subjects = plan::subjects(store)?;
-        let (done, minutes) = store
-            .one(
-                "SELECT COUNT(*), COALESCE(SUM(minutes), 0) FROM session WHERE day = ?1",
-                [store.today.to_string()],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )?
-            .unwrap_or((0, 0));
-        let last = store.one(
-            "SELECT COALESCE(s.name, 'Review'), e.minutes FROM session e LEFT JOIN subject s ON s.id = e.subject
-             WHERE e.id = (SELECT MAX(id) FROM session) AND e.day = ?1",
-            [store.today.to_string()],
-            |row| Ok(Last { subject: row.get(0)?, minutes: row.get(1)? }),
-        )?;
+    pub fn load(store: &Store) -> Self {
+        let record = &store.record;
+        let subjects = plan::subjects(record);
+        let own = |id: &str| subjects.iter().position(|subject| subject.id == id);
+        let here = record.sessions.iter().filter(|row| row.day == store.today);
+        let last = record.sessions.last().filter(|row| row.day == store.today);
+        let last = last.map(|row| Last {
+            subject: match row.subject.as_deref().and_then(own) {
+                Some(index) => subjects[index].name.clone(),
+                None => "Review".into(),
+            },
+            minutes: row.minutes,
+        });
         let mut turns: HashMap<String, usize> = HashMap::new();
-        let mut leads = plan::upcoming(store, THEN + 1)?
+        let mut leads = plan::upcoming(record, THEN + 1)
             .into_iter()
             .filter_map(|turn| {
-                let index = subjects
-                    .iter()
-                    .position(|subject| subject.id == turn.subject)?;
+                let index = own(&turn.subject)?;
                 let ahead = turns.entry(turn.subject).or_default();
                 let step = subjects[index].step(store.today, *ahead);
                 *ahead += 1;
@@ -79,36 +76,32 @@ impl Today {
             });
         let mut next = leads.next();
         let then = leads.collect();
-        let clock = plan::clock(store, &subjects)?;
+        let clock = plan::clock(record, &subjects);
         if let Some(clock) = &clock {
-            let index = subjects
-                .iter()
-                .position(|subject| subject.id == clock.subject)
-                .unwrap_or(0);
+            let index = own(&clock.subject).unwrap_or(0);
             let tutor = next
                 .as_ref()
                 .is_some_and(|next| next.tutor && next.subject == index);
             next = Some(lead(&subjects, index, clock.step.clone(), tutor));
         }
-        let open_checks = plan::exams(store)?
-            .into_iter()
-            .filter(|(subject, exam)| subject.is_none() && exam.status == "upcoming")
-            .map(|(_, exam)| exam)
-            .collect();
-        Ok(Self {
+        let exams = record.exams.iter();
+        Self {
             date: store.today,
-            target: plan::target(store, store.today)?,
-            done,
-            minutes,
+            target: plan::target(record, store.today),
+            done: here.clone().count().try_into().unwrap_or(i64::MAX),
+            minutes: here.map(|row| row.minutes).sum(),
             next,
             then,
             clock,
             last,
-            open_checks,
-            planning: store.setting("planning")?,
+            open_checks: exams
+                .filter(|exam| exam.subject.is_none() && exam.status == "upcoming")
+                .cloned()
+                .collect(),
+            planning: record.setting("planning").map(Into::into),
             now: store.now,
             subjects,
-        })
+        }
     }
 
     pub fn finished(&self) -> bool {

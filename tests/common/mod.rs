@@ -10,6 +10,7 @@ use std::{
 use maths::{
     command,
     day::Day,
+    record::Record,
     store::{Result, Store},
 };
 use rusqlite::Connection;
@@ -52,12 +53,12 @@ impl Folder {
     }
 
     pub fn file(&self) -> PathBuf {
-        self.0.join("maths.db")
+        self.0.join("maths.record")
     }
 
     pub fn run(&self, words: &[&str]) -> Result<Value> {
         let words: Vec<String> = words.iter().map(ToString::to_string).collect();
-        command::run(&self.0, &words).map(|output| output.json)
+        command::run(&self.0, &words, true).map(|output| output.json)
     }
 
     pub fn ok(&self, words: &[&str]) -> Value {
@@ -91,6 +92,15 @@ impl Folder {
         Store::open(&self.0).unwrap()
     }
 
+    /// Changes a setting without going through a command.
+    pub fn set(&self, key: &str, value: &str) {
+        let set = |store: &mut Store| {
+            store.record.set(key, Some(value));
+            Ok(())
+        };
+        self.store().change(set).unwrap();
+    }
+
     /// The store as it is `days` from now.
     pub fn later(&self, days: i64) -> Store {
         let mut store = self.store();
@@ -99,28 +109,7 @@ impl Folder {
     }
 }
 
-/// Every row of every table, to compare two moments.
-pub fn contents(file: &Path) -> Vec<String> {
-    let db = Connection::open(file).unwrap();
-    let mut tables = db
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
-        .unwrap();
-    let tables: Vec<String> = tables
-        .query_map([], |row| row.get(0))
-        .unwrap()
-        .map(std::result::Result::unwrap)
-        .collect();
-    let mut all = Vec::new();
-    for table in tables {
-        let mut read = db.prepare(&format!("SELECT * FROM \"{table}\"")).unwrap();
-        let width = read.column_count();
-        let mut rows = read.query([]).unwrap();
-        while let Some(row) = rows.next().unwrap() {
-            let cells: Vec<_> = (0..width)
-                .map(|column| row.get::<_, rusqlite::types::Value>(column).unwrap())
-                .collect();
-            all.push(format!("{table} {cells:?}"));
-        }
-    }
-    all
+/// Everything in a study file, to compare two moments.
+pub fn contents(file: &Path) -> Record {
+    Record::read(&fs::read(file).unwrap()).unwrap()
 }

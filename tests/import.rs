@@ -5,45 +5,68 @@ mod common;
 use std::path::Path;
 
 use common::Folder;
-use maths::books;
+use maths::{books, record::Row};
 use rusqlite::{Connection, types::Value};
 
-/// Each query is run on the old file and its partner on the new one; the rows must be equal.
+/// Each list and the query that gives the same rows in the old file, with the new names.
 const SAME: [(&str, &str); 8] = [
     (
-        "SELECT id, name, book, book_file, thread, status, role, cover_url, position FROM subjects ORDER BY id",
-        "SELECT id, name, book, file, thread, status, role, cover, position FROM subject ORDER BY id",
+        "subject",
+        "SELECT id, name, book, book_file AS file, thread, status, role, cover_url AS cover, position FROM subjects",
     ),
     (
-        "SELECT id, subject_id, label, title, position, status, done_on, chapter, page, read_on FROM units ORDER BY id",
-        "SELECT id, subject, label, title, position, status, done_on, chapter, page, read_on FROM section ORDER BY id",
+        "section",
+        "SELECT id, subject_id AS subject, label, title, position, status, done_on, chapter, page, read_on FROM units",
     ),
     (
-        "SELECT unit_id, label, difficulty, status, updated_on, due_on FROM exercises ORDER BY unit_id, label",
-        "SELECT section, label, difficulty, result, changed_on, due_on FROM exercise ORDER BY section, label",
+        "exercise",
+        "SELECT unit_id AS section, label, difficulty, status AS result, updated_on AS changed_on, due_on FROM exercises",
     ),
     (
-        "SELECT id, subject_id, unit_id, title, url, minutes, position, status, done_on, image_url FROM videos ORDER BY id",
-        "SELECT id, subject, section, title, url, minutes, position, status, done_on, image FROM video ORDER BY id",
+        "video",
+        "SELECT id, subject_id AS subject, unit_id AS section, title, url, minutes, position, status, done_on, image_url AS image FROM videos",
     ),
     (
-        "SELECT id, subject_id, day, minutes, kind, note FROM sessions ORDER BY id",
-        "SELECT id, subject, day, minutes, kind, note FROM session ORDER BY id",
+        "session",
+        "SELECT id, subject_id AS subject, day, minutes, kind, note FROM sessions",
     ),
     (
-        "SELECT subject_id, name, level, updated_on FROM skills ORDER BY subject_id, name",
-        "SELECT subject, name, level, changed_on FROM skill ORDER BY subject, name",
+        "skill",
+        "SELECT subject_id AS subject, name, level, updated_on AS changed_on FROM skills",
     ),
     (
         // An opening chapter's check may gain the chapter's name, so that is compared apart.
-        "SELECT id, subject_id, title, kind, due_on, status, score, taken_on, auto FROM tests ORDER BY id",
-        "SELECT id, subject, title, kind, due_on, status, score, taken_on, auto FROM exam ORDER BY id",
+        "exam",
+        "SELECT id, subject_id AS subject, title, kind, due_on, status, score, taken_on, auto FROM tests",
     ),
     (
-        "SELECT id, title, phase, strand, harvard, book, note, subject_id, status, position FROM courses ORDER BY id",
-        "SELECT id, title, phase, strand, harvard, book, note, subject, status, position FROM course ORDER BY id",
+        "course",
+        "SELECT id, title, phase, strand, harvard, book, note, subject_id AS subject, status, position FROM courses",
     ),
 ];
+
+/// The rows of a query as text, with their columns' names.
+fn cells(db: &Connection, query: &str) -> Vec<Vec<(String, String)>> {
+    let names: Vec<String> = (db.prepare(query).unwrap().column_names().iter())
+        .map(ToString::to_string)
+        .collect();
+    let text = |value: Value| match value {
+        Value::Null => String::new(),
+        Value::Integer(number) => number.to_string(),
+        Value::Text(text) => text,
+        other => panic!("{other:?}"),
+    };
+    rows(db, query)
+        .into_iter()
+        .map(|row| {
+            names
+                .iter()
+                .cloned()
+                .zip(row.into_iter().map(text))
+                .collect()
+        })
+        .collect()
+}
 
 fn rows(db: &Connection, query: &str) -> Vec<Vec<Value>> {
     let mut read = db.prepare(query).unwrap();
@@ -56,7 +79,7 @@ fn rows(db: &Connection, query: &str) -> Vec<Vec<Value>> {
 
 /// The books as the old app would list them, with who assigns them, from the squeezed list.
 fn same_books(old: &Connection, folder: &Folder) {
-    let kept = books::load(&folder.store()).unwrap();
+    let kept = books::load(&folder.store().record).unwrap();
     let mut found = Vec::new();
     let mut cited = Vec::new();
     for (course, books) in &kept {
@@ -100,58 +123,56 @@ fn same_books(old: &Connection, folder: &Folder) {
 const BOOK: &str = "id, kind, author, title, edition, level, role, why, url, file, chosen, plan";
 
 fn compare(old: &Path, folder: &Folder) {
-    let new = &folder.file();
-    same_books(&Connection::open(old).unwrap(), folder);
-    let (old, new) = (
-        Connection::open(old).unwrap(),
-        Connection::open(new).unwrap(),
-    );
-    for (before, after) in SAME {
-        assert_eq!(rows(&old, before), rows(&new, after), "{after}");
+    let old = Connection::open(old).unwrap();
+    same_books(&old, folder);
+    let mut record = folder.store().record;
+    for (list, query) in SAME {
+        let mut before = cells(&old, query);
+        let mut after: Vec<Vec<(String, String)>> = record
+            .rows(list)
+            .iter()
+            .map(|row| {
+                let names = before[0].iter().map(|(name, _)| name);
+                names.map(|name| (name.clone(), row.get(name))).collect()
+            })
+            .collect();
+        before.sort();
+        after.sort();
+        assert_eq!(before, after, "{list}");
     }
-    let named = "SELECT id, chapter FROM tests WHERE chapter IS NOT NULL ORDER BY id";
-    for check in rows(&old, named) {
-        assert!(rows(&new, "SELECT id, chapter FROM exam").contains(&check));
+    let named = "SELECT id, chapter FROM tests WHERE chapter IS NOT NULL";
+    for check in cells(&old, named) {
+        let known = |exam: &&mut dyn Row| check.iter().all(|(name, cell)| exam.get(name) == *cell);
+        assert!(record.rows("exam").iter().any(known), "{check:?}");
     }
     // What has no place in the new plan is kept word for word.
-    let blocks = (
-        "sessions",
-        "SELECT id, block FROM sessions WHERE block IS NOT NULL".to_owned(),
-    );
-    let whole = [
-        "schedule",
-        "day_changes",
-        "day_blocks",
-        "block_shifts",
-        "settings",
-    ];
-    for (table, query) in whole
-        .map(|table| (table, format!("SELECT * FROM {table}")))
-        .into_iter()
-        .chain([blocks])
-    {
-        let kept = rows(
-            &new,
-            &format!("SELECT row FROM retired WHERE source = '{table}'"),
-        );
-        let expected = rows(&old, &query);
-        assert_eq!(kept.len(), expected.len(), "{table}");
-        for (kept, expected) in kept.iter().zip(expected) {
-            let Value::Text(kept) = &kept[0] else {
-                panic!("{table} is not text")
-            };
-            let kept: serde_json::Map<String, serde_json::Value> =
-                serde_json::from_str(kept).unwrap();
-            let cells: Vec<Value> = kept
-                .values()
-                .map(|cell| match cell {
-                    serde_json::Value::Null => Value::Null,
-                    serde_json::Value::Number(number) => Value::Integer(number.as_i64().unwrap()),
-                    other => Value::Text(other.as_str().unwrap().into()),
-                })
-                .collect();
-            assert_eq!(cells, expected, "{table}");
-        }
+    let retired = books::rest(&record).unwrap()["retired"].clone();
+    for (table, query) in [
+        ("schedule", "SELECT * FROM schedule"),
+        ("day_changes", "SELECT * FROM day_changes"),
+        ("day_blocks", "SELECT * FROM day_blocks"),
+        ("block_shifts", "SELECT * FROM block_shifts"),
+        ("settings", "SELECT * FROM settings"),
+        (
+            "sessions",
+            "SELECT id, block FROM sessions WHERE block IS NOT NULL",
+        ),
+    ] {
+        let kept: Vec<Vec<Value>> = (retired[table].as_array().unwrap().iter())
+            .map(|row| {
+                let cells = row.as_object().unwrap().values();
+                cells
+                    .map(|cell| match cell {
+                        serde_json::Value::Null => Value::Null,
+                        serde_json::Value::Number(number) => {
+                            Value::Integer(number.as_i64().unwrap())
+                        }
+                        other => Value::Text(other.as_str().unwrap().into()),
+                    })
+                    .collect()
+            })
+            .collect();
+        assert_eq!(kept, rows(&old, query), "{table}");
     }
 }
 
@@ -175,7 +196,7 @@ fn real_data_comes_across_whole() {
 fn no_table_of_the_old_app_is_forgotten() {
     let folder = Folder::empty();
     let old = Connection::open(folder.old()).unwrap();
-    let covered: String = SAME.iter().map(|(before, _)| *before).collect::<String>()
+    let covered: String = SAME.iter().map(|(_, query)| *query).collect::<String>()
         + " schedule day_changes day_blocks block_shifts settings resources resource_uses";
     for table in rows(&old, "SELECT name FROM sqlite_master WHERE type = 'table'") {
         let Value::Text(name) = &table[0] else {
