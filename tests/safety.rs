@@ -93,6 +93,24 @@ fn a_saved_copy_comes_back_whole() {
 }
 
 #[test]
+fn what_a_restore_replaces_is_kept_also_twice_in_one_second() {
+    let folder = Folder::new();
+    folder.ok(&["log", "geo", "50"]);
+    let changed = contents(&folder.file());
+    let day = folder.ok(&["restore"])["copies"][0].clone();
+    for _ in 0..3 {
+        folder.ok(&["restore", day.as_str().unwrap()]);
+    }
+    let kept = fs::read_dir(folder.0.join("backups")).unwrap().flatten();
+    let kept: Vec<_> = kept
+        .filter(|entry| entry.path().extension().unwrap() == "old")
+        .map(|entry| contents(&entry.path()))
+        .collect();
+    assert_eq!(kept.len(), 3);
+    assert!(kept.contains(&changed));
+}
+
+#[test]
 fn a_damaged_copy_is_never_put_back() {
     let folder = Folder::new();
     folder.ok(&["log", "geo", "50"]);

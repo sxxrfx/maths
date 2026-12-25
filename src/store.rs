@@ -160,8 +160,7 @@ fn upgrade(home: &Path) -> Result<()> {
     if !file(home).exists() {
         save(&file(home), &import::first_build(&first)?.write())?;
         private_folder(&backups(home))?;
-        let kept = backups(home).join(format!("replaced-{}.db.old", now()));
-        fs::rename(first, kept)?;
+        fs::rename(first, unused(home, "db.old"))?;
     }
     Ok(())
 }
@@ -175,7 +174,7 @@ pub fn replace(home: &Path, record: &mut Record) -> Result<Option<PathBuf>> {
     let current = file(home);
     let kept = if current.exists() {
         private_folder(&backups(home))?;
-        let kept = backups(home).join(format!("replaced-{}.record.old", now()));
+        let kept = unused(home, "record.old");
         put(&kept, &fs::read(&current)?)?;
         Some(kept)
     } else {
@@ -199,6 +198,18 @@ pub fn restore(home: &Path, day: &str) -> Result<Option<PathBuf>> {
         Record::read(&fs::read(copy)?)?
     };
     replace(home, &mut record)
+}
+
+/// A name for a file that was replaced: the second it is now, or the next one not used yet.
+fn unused(home: &Path, end: &str) -> PathBuf {
+    let mut second = now();
+    loop {
+        let kept = backups(home).join(format!("replaced-{second}.{end}"));
+        if !kept.exists() {
+            return kept;
+        }
+        second += 1;
+    }
 }
 
 fn backups(home: &Path) -> PathBuf {
