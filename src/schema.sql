@@ -49,7 +49,8 @@ CREATE TABLE video (
     position INTEGER NOT NULL
 );
 
--- One sitting. `finished` and `took` say what it changed, so that undo can put it back.
+-- One sitting. `finished`, `took` and `took_at` say what it changed, so that undo can put it back:
+-- whether it closed the section, and the kind and place of the turn it used up.
 CREATE TABLE session (
     id       INTEGER PRIMARY KEY,
     subject  TEXT REFERENCES subject ON DELETE CASCADE,
@@ -59,7 +60,8 @@ CREATE TABLE session (
     kind     TEXT NOT NULL CHECK (kind IN ('study', 'tutor', 'review')),
     note     TEXT NOT NULL DEFAULT '',
     finished INTEGER NOT NULL DEFAULT 0,
-    took     TEXT
+    took     TEXT,
+    took_at  INTEGER
 );
 
 CREATE TABLE skill (

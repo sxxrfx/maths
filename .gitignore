@@ -10,20 +10,7 @@
 !/resources/catalogue.json
 
 # Build output
-.build/
-/tools/bar/build/
-/tools/cli/target/
-.swiftpm/
-
-# Design scratch for the app (the icon source is kept)
-/tools/bar/design/*
-!/tools/bar/design/icon/
-
-.DS_Store
-
-# Real study data used by the prototype.
-/prototype/data.js
-
-# Build output
 /target/
 /dist/
+
+.DS_Store

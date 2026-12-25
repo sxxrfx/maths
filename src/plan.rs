@@ -257,9 +257,14 @@ impl Subject {
     /// `Axler, pages 16 to 25`
     pub fn pages(&self, index: usize) -> String {
         let author = self.author();
+        let start = if author.is_empty() {
+            "Page".into()
+        } else {
+            format!("{author}, page")
+        };
         match (self.sections[index].page, self.last_page(index)) {
-            (Some(first), Some(last)) => format!("{author}, pages {first} to {last}"),
-            (Some(first), None) => format!("{author}, page {first}"),
+            (Some(first), Some(last)) => format!("{start}s {first} to {last}"),
+            (Some(first), None) => format!("{start} {first}"),
             (None, _) => author.into(),
         }
     }
@@ -442,20 +447,20 @@ fn round(store: &Store) -> Result<Vec<Turn>> {
 
 /// Uses up the subject's nearest turn. A subject with none left this round studies extra,
 /// and the order stays as it was.
-pub fn take(store: &Store, subject: &str) -> Result<Option<Turn>> {
+pub fn take(store: &Store, subject: &str) -> Result<Option<(usize, Turn)>> {
     let mut left = round(store)?;
     let Some(at) = left.iter().position(|turn| turn.subject == subject) else {
         return Ok(None);
     };
     let turn = left.remove(at);
     write_queue(store, &left)?;
-    Ok(Some(turn))
+    Ok(Some((at, turn)))
 }
 
-/// Puts a turn back in front, for undo.
-pub fn give_back(store: &Store, turn: Turn) -> Result<()> {
+/// Puts a turn back where `take` found it, for undo.
+pub fn give_back(store: &Store, at: usize, turn: Turn) -> Result<()> {
     let mut left = turns(store, "queue")?;
-    left.insert(0, turn);
+    left.insert(at.min(left.len()), turn);
     write_queue(store, &left)
 }
 

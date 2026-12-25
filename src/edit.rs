@@ -193,6 +193,19 @@ fn checked(name: &str, value: &str) -> Result<Sql> {
     })
 }
 
+/// The sections a `needs` list names. One with no subject in front is in `own`.
+fn known(store: &Store, own: &str, needs: &str) -> Result<Vec<i64>> {
+    let mut found = Vec::new();
+    for need in needs.split_whitespace() {
+        found.push(if need.contains('/') {
+            section(store, need)?
+        } else {
+            section(store, &format!("{own}/{need}"))?
+        });
+    }
+    Ok(found)
+}
+
 pub fn set(store: &Store, name: &str, key: &str, words: &[String]) -> Result<String> {
     let kind = kind(name)?;
     if kind.name == "book" {
@@ -205,15 +218,8 @@ pub fn set(store: &Store, name: &str, key: &str, words: &[String]) -> Result<Str
             ("section", "chapter" | "needs", Sql::Null) => Sql::Text(String::new()),
             ("section", "needs", Sql::Text(needs)) => {
                 let own = key.split('/').next().unwrap_or_default();
-                for need in needs.split_whitespace() {
-                    let need = if need.contains('/') {
-                        need.into()
-                    } else {
-                        format!("{own}/{need}")
-                    };
-                    if section(store, &need)? == section(store, key)? {
-                        return refuse("A section cannot need itself.");
-                    }
+                if known(store, own, &needs)?.contains(&section(store, key)?) {
+                    return refuse("A section cannot need itself.");
                 }
                 Sql::Text(needs)
             }
@@ -285,6 +291,15 @@ pub fn add(store: &Store, name: &str, words: &[String]) -> Result<String> {
     let mut fields = fields(kind, words)?;
     if kind.name == "book" {
         return Ok(format!("Added book {}.", books::add(store, fields)?));
+    }
+    let text = |wanted: &str| {
+        fields.iter().find_map(|field| match field {
+            (name, Sql::Text(value)) if *name == wanted => Some(value.as_str()),
+            _ => None,
+        })
+    };
+    if let ("section", Some(needs)) = (kind.name, text("needs")) {
+        known(store, text("subject").unwrap_or_default(), needs)?;
     }
     if kind.fields.contains(&"position") && !fields.iter().any(|(name, _)| *name == "position") {
         let last = store.one(

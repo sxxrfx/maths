@@ -808,19 +808,20 @@ fn record(store: &Store, entry: &Entry) -> Result<()> {
         Some(subject) if entry.kind != Some("review") => plan::take(store, subject)?,
         _ => None,
     };
-    let kind = entry
-        .kind
-        .unwrap_or_else(|| turn.as_ref().map_or("study", |turn| turn.kind.as_str()));
+    let kind = entry.kind.unwrap_or_else(|| {
+        turn.as_ref()
+            .map_or("study", |(_, turn)| turn.kind.as_str())
+    });
     // Undo reopens a section only if this session is what closed it.
     let finished = match entry.section {
         Some(section) if entry.finish => finish_section(store, section)?,
         _ => false,
     };
     store.run(
-        "INSERT INTO session (subject, section, day, minutes, kind, note, finished, took) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        "INSERT INTO session (subject, section, day, minutes, kind, note, finished, took, took_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             entry.subject, entry.section, entry.day.to_string(), entry.minutes, kind, entry.note, finished,
-            turn.as_ref().map(|turn| &turn.kind)
+            turn.as_ref().map(|(_, turn)| &turn.kind), turn.as_ref().map(|(at, _)| at)
         ],
     )?;
     Ok(())
@@ -924,23 +925,41 @@ fn log(store: &Store, mut args: Args) -> Result<Output> {
 }
 
 fn undo(store: &Store) -> Result<Output> {
-    type Row = (i64, Option<String>, Option<i64>, i64, bool, Option<String>);
-    let last: Option<Row> = store.one(
-        "SELECT id, subject, section, minutes, finished, took FROM session ORDER BY id DESC LIMIT 1",
+    struct Last {
+        id: i64,
+        subject: Option<String>,
+        section: Option<i64>,
+        minutes: i64,
+        finished: bool,
+        took: Option<String>,
+        took_at: Option<usize>,
+    }
+    let last = store.one(
+        "SELECT id, subject, section, minutes, finished, took, took_at FROM session ORDER BY id DESC LIMIT 1",
         [],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?)),
+        |row| {
+            Ok(Last {
+                id: row.get(0)?,
+                subject: row.get(1)?,
+                section: row.get(2)?,
+                minutes: row.get(3)?,
+                finished: row.get(4)?,
+                took: row.get(5)?,
+                took_at: row.get(6)?,
+            })
+        },
     )?;
-    let Some((id, subject, section, minutes, finished, took)) = last else {
+    let Some(last) = last else {
         return refuse("Nothing is recorded yet.");
     };
-    if let (Some(section), true) = (section, finished) {
+    if let (Some(section), true) = (last.section, last.finished) {
         store.run(
             "UPDATE section SET status = 'todo', done_on = NULL WHERE id = ?1",
             [section],
         )?;
     }
-    store.run("DELETE FROM session WHERE id = ?1", [id])?;
-    let name = match &subject {
+    store.run("DELETE FROM session WHERE id = ?1", [last.id])?;
+    let name = match &last.subject {
         Some(id) => store
             .one("SELECT name FROM subject WHERE id = ?1", [id], |row| {
                 row.get(0)
@@ -948,12 +967,12 @@ fn undo(store: &Store) -> Result<Output> {
             .unwrap_or_else(|| id.clone()),
         None => "review".into(),
     };
-    if let (Some(subject), Some(kind)) = (subject, took) {
-        plan::give_back(store, Turn { subject, kind })?;
+    if let (Some(subject), Some(kind)) = (last.subject, last.took) {
+        plan::give_back(store, last.took_at.unwrap_or(0), Turn { subject, kind })?;
     }
     Ok(Output::said(format!(
         "Took back {} of {name}.",
-        duration(minutes)
+        duration(last.minutes)
     )))
 }
 

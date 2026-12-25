@@ -75,6 +75,34 @@ fn undo_puts_everything_back() {
 }
 
 #[test]
+fn undo_returns_a_turn_taken_out_of_order_to_its_own_place() {
+    let folder = Folder::new();
+    folder.ok(&["log", "num", "50"]);
+    folder.ok(&["undo"]);
+    assert_eq!(folder.turns(), ["geo", "num", "num", "geo"]);
+}
+
+#[test]
+fn a_section_can_only_need_sections_that_exist() {
+    let folder = Folder::new();
+    let add = |needs| {
+        [
+            "add",
+            "section",
+            "subject=geo",
+            "label=Z",
+            "title=Last",
+            needs,
+        ]
+    };
+    folder.no(&add("needs=num:1.1"));
+    folder.ok(&add("needs=A num/1.1"));
+    let page = folder.ok(&["subject", "geo", "Z"]);
+    assert_eq!(page["needs"].as_array().unwrap().len(), 2);
+    folder.no(&["set", "section", "geo/Z", "needs=Z"]);
+}
+
+#[test]
 fn undo_leaves_a_section_that_was_done_before() {
     let folder = Folder::new();
     folder.ok(&["unit", "done", "geo", "A"]);
