@@ -31,6 +31,17 @@ pub const NOTIFICATIONS: &CStr =
 pub const SERVICES: &CStr =
     c"/System/Library/Frameworks/ServiceManagement.framework/ServiceManagement";
 
+/// Has macOS connect this program to the window server and find the graphics chip, which AppKit
+/// would otherwise do later while everything waits.
+pub fn greet_the_screen() {
+    load(c"/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics");
+    // SAFETY: a plain question, which any thread may ask.
+    unsafe { CGMainDisplayID() };
+    load(c"/System/Library/Frameworks/Metal.framework/Metal");
+    // SAFETY: returns a new list, which is let go again; what macOS found out stays.
+    drop(unsafe { Retained::from_raw(MTLCopyAllDevices()) });
+}
+
 /// Where something of a loaded framework's is.
 fn place(symbol: &CStr) -> *mut c_void {
     const ANYWHERE: *mut c_void = -2_isize as *mut c_void;
@@ -87,6 +98,8 @@ type Object = AnyObject;
 type Turn = *const c_void;
 
 functions! {
+    fn CGMainDisplayID() -> u32;
+    fn MTLCopyAllDevices() -> *mut Object;
     fn CTFontCreateUIFontForLanguage(kind: u32, size: f64, language: *const NSString) -> *mut Object;
     fn CTFontCreateWithName(name: &NSString, size: f64, turn: Turn) -> *mut Object;
     fn CTFontCreateCopyWithAttributes(font: &Object, size: f64, turn: Turn, wanted: &Object) -> *mut Object;

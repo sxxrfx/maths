@@ -238,6 +238,9 @@ impl App {
             let home = home.clone();
             thread::spawn(move || First::new(&home, quiet))
         };
+        // Half of a start is waiting for the window server to answer. Asked before AppKit is there
+        // to ask, it answers sooner.
+        thread::spawn(apple::greet_the_screen);
         apple::load(apple::APP_KIT);
         let shared = NSApplication::sharedApplication(mtm);
         let this = Self::alloc(mtm).set_ivars(State {
