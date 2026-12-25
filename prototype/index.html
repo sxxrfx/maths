@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Maths prototype</title>
+<style>
+:root{--paper:#fff;--ink:#17191e;--soft:#5d636e;--line:#dfe1e5;--pen:#1c43b8;--on:#fff;--hover:#f1f3f7}
+.dark{--paper:#131816;--ink:#eceee8;--soft:#9ca59f;--line:#2b332f;--pen:#f0d374;--on:#17191e;--hover:#1d2421}
+*{box-sizing:border-box;margin:0}
+body{background:#8a8f94;display:flex;flex-wrap:wrap;gap:24px;padding:24px;align-items:flex-start;font:13px/18px -apple-system,system-ui,sans-serif}
+.panel{width:420px;background:var(--paper);color:var(--ink);border-radius:14px;padding:20px 24px;max-height:720px;overflow:hidden}
+.panel.tall{max-height:none}
+.top{display:flex;align-items:center;gap:10px;height:24px;color:var(--soft)}
+.top .grow{flex:1}
+.box{display:inline-block;width:11px;height:11px;border:1.5px solid var(--ink)}
+.box.f{background:var(--ink)}
+h1{font:500 34px/40px "STIX Two Text",serif;letter-spacing:-.2px}
+.lead{margin-top:26px;color:var(--ink);font-weight:600}
+.next{display:flex;gap:14px;margin-top:4px;align-items:flex-start}
+.next .no{color:var(--pen)}
+.soft{color:var(--soft)}
+.go{display:flex;gap:10px;margin-top:20px;align-items:center}
+.btn{height:36px;border-radius:8px;padding:0 18px;font-weight:600;display:flex;align-items:center;background:var(--pen);color:var(--on)}
+.btn.o{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.sec{border-top:1px solid var(--line);margin-top:22px;padding-top:14px}
+.row{display:grid;grid-template-columns:120px 34px 1fr auto;height:28px;align-items:center;white-space:nowrap}
+.row>*{overflow:hidden;text-overflow:ellipsis}
+.t{font:16px/22px "STIX Two Text",serif}
+.sub{margin-bottom:14px}
+.sub .h{display:flex;justify-content:space-between;margin-bottom:5px}
+.strip{display:flex;gap:2px;flex-wrap:wrap}
+.strip i{width:6px;height:6px;border:1px solid var(--soft);opacity:.75}
+.strip i.d{background:var(--ink);border-color:var(--ink);opacity:1}
+.strip i.n{border-color:var(--pen);background:var(--pen);opacity:1}
+.strip i.g{margin-left:4px}
+.link{color:var(--pen)}
+.ch{font-weight:600;margin:16px 0 4px;display:flex;justify-content:space-between}
+.s{display:grid;grid-template-columns:20px 36px 1fr auto;height:28px;align-items:center;white-space:nowrap}
+.s>*{overflow:hidden;text-overflow:ellipsis}
+.s .box{width:9px;height:9px}
+.lv{display:flex;gap:3px}.lv i{width:12px;height:4px;background:var(--line)}.lv i.f{background:var(--ink)}
+</style><body><script src="data.js"></script><script>
+const S=Object.fromEntries(D.subjects.map(s=>[s.id,s])), U=id=>D.units.filter(u=>u.s==id);
+const nx=(id,k=0)=>U(id).filter(u=>u.st!='done')[k];
+const pages=(id,u)=>{const l=U(id),n=l[l.indexOf(u)+1];return u.p?`page${n&&n.p>u.p+1?'s '+u.p+' to '+(n.p-1):' '+u.p}`:''};
+const book=id=>S[id].book.split(',')[0];
+function strip(id){let c=null,cur=nx(id);return '<div class=strip>'+U(id).map(u=>{const g=c!==null&&u.c!=c;c=u.c;return `<i class="${u.st=='done'?'d':u==cur?'n':''} ${g?'g':''}"></i>`}).join('')+'</div>'}
+function top(l,boxes){return `<div class=top><span>${l}</span><span class=grow></span>${boxes.map(b=>`<span class="box ${b?'f':''}"></span>`).join('')}<span>•••</span></div>`}
+function lead(id,extra=''){const u=nx(id);const p=pages(id,u);return `<div class=lead>${S[id].name}</div><div class=next><h1 class=no>${u.l}</h1><h1>${u.t}</h1></div><div class=soft style="margin-top:6px">${book(id)}${p?', '+p:''}</div>${extra}`}
+function then(q,skip){const k={};return `<div class=sec><div class=soft>Then</div>${q.map(id=>{const u=nx(id,k[id]??(id==skip?1:0));k[id]=(k[id]??(id==skip?1:0))+1;return `<div class=row><span>${S[id].name}</span><span class="t soft">${u.l}</span><span class=t>${u.t}</span></div>`}).join('')}</div>`}
+function subs(){return `<div class=sec>${D.subjects.map(s=>`<div class=sub><div class=h><span>${s.name}</span><span class=soft>${U(s.id).filter(u=>u.st=='done').length} of ${U(s.id).length}</span></div>${strip(s.id)}</div>`).join('')}<div class=link>All courses</div></div>`}
+const V={
+ free:()=>top('Friday 25 December, free day',[])+lead('la',`<div class=go><span class=btn>Start</span><span class=link>Watch: Vectors, what even are they?</span></div>`)+then(['calc','proofs','la'],'la')+subs(),
+ running:()=>top('Monday 28 December',[0,0])+lead('la',`<div class=go style="margin-top:14px"><span class=t style="font-size:22px">23 min</span><span class=soft>since 14:02</span></div><div class=go style="margin-top:12px"><span class=btn>Finish 1A</span><span class="btn o">Stop here for now</span></div><div class=go style="gap:18px;margin-top:14px"><span class=link>Tutor</span><span class=link>Book</span><span class=link>Discard</span></div>`)+then(['calc','proofs','la'],'la')+subs(),
+ done:()=>top('Monday 28 December',[1,1])+`<h1 style="margin-top:26px">Done for today</h1><div class=soft style="margin-top:6px">1 h 48 min. Calculus 1, 52 min just now. <span class=link>Undo</span></div>`+`<div class=sec style="margin-bottom:-22px;border:0;padding-top:0"><div class=soft>Next time</div></div>`+then(['proofs','la','proofs']).replace('<div class=soft>Then</div>','').replace('class=sec','class=sec style="border:0;margin-top:8px;padding-top:0"')+subs(),
+ subject:()=>{const id='proofs',cur=nx(id);let out=`<div class=top><span style="color:var(--ink)">‹ Today</span></div><h1 style="margin-top:14px">${S[id].name}</h1><div class=soft style="margin-top:4px">${S[id].book}</div><div class=soft>1 h 15 min in 1 session</div><div class=go style="gap:18px;margin-top:12px"><span class=link>Tutor</span><span class=link>Book</span></div>`;
+  const chs=[...new Set(U(id).map(u=>u.c))];
+  out+='<div class=sec style="padding-top:0">'+chs.map(c=>{const us=U(id).filter(u=>u.c==c),open=us.includes(cur);return `<div class=ch style="${open?'':'font-weight:400;margin:10px 0 0'}"><span>${c}</span><span class=soft style="font-weight:400">${us.filter(u=>u.st=='done').length} of ${us.length}</span></div>`+(open?us.map(u=>`<div class=s><span class="box ${u.st=='done'?'f':''}" style="${u==cur?'border-color:var(--pen)':''}"></span><span class="t soft">${u.l}</span><span class=t>${u.t}</span><span class=soft>${u.st=='done'?'no exercises':''}</span></div>`).join('')+`<div class=s><span class=box></span><span></span><span>Chapter check</span><span class=soft>3 days after 1.5</span></div>`:'')}).join('')+'</div>';
+  out+='<div class=sec><div class=soft style="margin-bottom:4px">Tutor’s view of your skills</div>'+D.skills.map(k=>`<div style="display:flex;justify-content:space-between;height:26px;align-items:center;gap:12px"><span>${k.n}</span><span class=lv>${[1,2,3,4,5].map(i=>`<i class="${i<=k.v?'f':''}"></i>`).join('')}</span></div>`).join('')+'</div>';
+  return out},
+ path:()=>{const P=['First proofs','Undergraduate core','Upper undergraduate','Graduate core','Beyond the core'];let out=`<div class=top><span style="color:var(--ink)">‹ Today</span></div><h1 style="margin-top:14px">All courses</h1>`;
+  for(let p=1;p<=5;p++){out+=`<div class=ch style="margin-top:20px"><span>${p}. ${P[p-1]}</span></div>`+D.courses.filter(c=>c.p==p).map(c=>`<div style="display:flex;justify-content:space-between;height:28px;align-items:center"><span class=t>${c.t}</span><span class=${c.s?'link':'soft'}>${c.s?'studying':c.st=='next'?'next':''}</span></div>`+(c.id=='real-analysis'?`<div style="padding:2px 0 10px 14px;border-left:2px solid var(--line)">`+D.books.slice(0,5).map(b=>`<div style="display:flex;justify-content:space-between;gap:12px;min-height:24px;align-items:center"><span>${b.a.split(' ').pop()}, ${b.t}</span><span class=soft>${b.p?'your plan':b.l||''}</span></div>`).join('')+`<div class=link>18 more books and lectures</div></div>`:'')).join('')}
+  return out}};
+const Z=new URLSearchParams(location.search).get('z');if(Z)document.body.style.cssText=`transform:scale(${Z});transform-origin:0 0;width:${1280/Z}px`;
+const q=new URLSearchParams(location.search);const th=(q.get('t')||'light,dark').split(',');
+for(const v of (q.get('v')||'free').split(','))for(const t of th)document.body.insertAdjacentHTML('beforeend',`<div class="panel ${t} ${q.get('tall')?'tall':''}">${V[v]()}</div>`);
+</script></body></html>

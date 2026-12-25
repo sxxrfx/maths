@@ -20,3 +20,6 @@
 !/tools/bar/design/icon/
 
 .DS_Store
+
+# Real study data used by the prototype.
+/prototype/data.js
