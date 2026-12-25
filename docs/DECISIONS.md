@@ -20,7 +20,29 @@ Cut: ten layouts, two themes, five book views, the calendar, week grid, streaks 
 
 The same small job (open the store, read 133 rows, print JSON; 80 runs, interleaved): Rust 3.7 ms, Swift 4.9 ms. Swift's binary was smaller (54 KB against 337 KB), but its tests do not run with the Command Line Tools on this Mac, and the core has to be tested. The old app was SwiftUI over a separate command: 30 MB of memory closed, 60 MB open.
 
-One crate, one library, two programs: `maths` (command line) and the menu bar app. Dependencies: `rusqlite` using the SQLite that macOS ships, `serde_json`, and the `objc2` bindings to Apple's frameworks.
+One crate and one program. Opened from the bundle as `Maths` it is the menu bar app, called as `maths` it is the command. Two programs would have carried the same rules twice. Apple's window frameworks are loaded only when the app face starts, so a command never pays for them.
+
+Dependencies: `rusqlite` using the SQLite that macOS ships, `serde_json`, and the `objc2` bindings to Apple's frameworks. Setting up Apple's SQLite costs 0.7 to 0.9 ms of each command. A copy built in could save some of that and would make the app bigger, so Apple's stays.
+
+A page is one description of text, squares and named controls. Drawing, clicks, keys, VoiceOver and `maths state` all read it. There is no tree of views behind it.
+
+`MallocSpaceEfficient=1` in the bundle asks macOS to keep less memory in reserve.
+
+## The reading list is squeezed
+
+490 books and 843 notes of which department uses them were most of the data. They change a few times a year and are read on one page, so they are kept as one compressed piece (LZMA, from macOS) of about 48 KB, and rewritten whole when a book changes.
+
+## What a section needs
+
+`src/needs.txt` says which earlier sections each section builds on. It is a draft written from the books' tables of contents, not from a careful reading. A tutor corrects it with `maths set section la/3B needs="3A 2C"`.
+
+## Driven by a program
+
+The running app listens on a socket in its own folder, which only this user can open. `maths state`, `press`, `show` and `screenshot` go through it and need no permission from macOS. `maths drive` runs the cua-driver already installed on the Mac, and only when it is asked to.
+
+## Ten designs
+
+Ten ways to do the next piece of maths were drawn with the same made-up data and scored on steps, whether a stranger would know, empty and crowded data, long names, failures, small screens, keys, and weight. The three kept are One thing (built), The map, and One line. One thing takes three presses from closed to finished and was never the worst at anything. The map's best part, what a section needs and opens, went into it.
 
 ## How the old version was measured (25 December 2026)
 
@@ -33,3 +55,5 @@ One crate, one library, two programs: `maths` (command line) and the menu bar ap
 | Command line answer | 17 ms | `maths today`, median of 40 |
 | Study data on disk | 504 KB | `maths.db` |
 | Lines of code | 22,465 | from the audit |
+
+`docs/BUDGET.md` has the new numbers beside these, and what stopped each one.
