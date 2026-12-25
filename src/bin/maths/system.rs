@@ -62,6 +62,7 @@ pub const REMIND_AT: &str = "08:30";
 
 /// Only a real app has an identity that macOS will remind or open for.
 fn bundled() -> bool {
+    apple::load(apple::FOUNDATION);
     NSBundle::mainBundle().bundleIdentifier().is_some()
 }
 

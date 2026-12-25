@@ -24,6 +24,7 @@ pub fn load(framework: &CStr) {
     );
 }
 
+pub const FOUNDATION: &CStr = c"/System/Library/Frameworks/Foundation.framework/Foundation";
 /// Brings CoreText, CoreGraphics and QuartzCore with it.
 pub const APP_KIT: &CStr = c"/System/Library/Frameworks/AppKit.framework/AppKit";
 pub const NOTIFICATIONS: &CStr =

@@ -2,6 +2,8 @@
 
 use std::{
     env,
+    fs::File,
+    io::Write as _,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     thread,
@@ -10,7 +12,7 @@ use std::{
 
 use serde_json::{Value, json};
 
-use crate::store::{Result, refuse};
+use crate::store::{self, Result, refuse};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
@@ -41,15 +43,20 @@ impl Target {
 
     /// Opens it and says so if macOS could not.
     pub fn open(&self, profile: Option<&str>) -> Result<()> {
+        if let Self::Book { file, .. } = self
+            && !file.contains("://")
+            && !Path::new(file).is_file()
+        {
+            return refuse(format!(
+                "The book is not at {file} any more. Point to it with `maths set subject <id> file=<path>`."
+            ));
+        }
         if trying_out() {
-            return Ok(());
+            let list = store::home().join("opened");
+            let mut list = File::options().append(true).create(true).open(list)?;
+            return Ok(writeln!(list, "{}", self.link())?);
         }
         if let Self::Book { file, .. } = self {
-            if !file.contains("://") && !Path::new(file).is_file() {
-                return refuse(format!(
-                    "The book is not at {file} any more. Point to it with `maths set subject <id> file=<path>`."
-                ));
-            }
             // `open` drops the page from a file link, so the browser gets it directly.
             if is_pdf(file)
                 && let Some(ardia) = find("ardia")
@@ -82,8 +89,8 @@ impl Target {
     }
 }
 
-/// With `MATHS_OPEN=off` nothing comes to the front: no other app is opened and the panel
-/// stays behind the other windows. Tests run this way.
+/// With `MATHS_OPEN=off` nothing comes to the front: the panel stays behind the other windows, and
+/// what would be opened is written to the file `opened` beside the data. Tests run this way.
 pub fn trying_out() -> bool {
     env::var_os("MATHS_OPEN").is_some_and(|open| open == "off")
 }
