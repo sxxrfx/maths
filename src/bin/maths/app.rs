@@ -107,6 +107,8 @@ pub struct State {
     status: OnceCell<Retained<NSStatusItem>>,
     choices: RefCell<Vec<Choice>>,
     menu_open: Cell<bool>,
+    /// How tall the page is.
+    height: Cell<f64>,
     hidden_at: Cell<Option<Instant>>,
     /// The reminder last handed to macOS, so that it is only handed over when it changes.
     reminder: RefCell<Option<system::Reminder>>,
@@ -163,6 +165,12 @@ define_class!(
             }
         }
 
+        /// macOS gives the square its place a moment after it is made, and moves it for others.
+        #[unsafe(method(squareMoved:))]
+        fn square_moved(&self, _note: Option<&NSNotification>) {
+            self.hang();
+        }
+
         #[unsafe(method(dayChanged:))]
         fn day_changed(&self, _note: Option<&NSNotification>) {
             // Arrives on another thread.
@@ -182,6 +190,7 @@ impl App {
             status: OnceCell::new(),
             choices: RefCell::default(),
             menu_open: Cell::new(false),
+            height: Cell::new(0.0),
             hidden_at: Cell::new(None),
             reminder: RefCell::default(),
         });
@@ -252,9 +261,18 @@ impl App {
                 button.setAction(Some(sel!(clicked:)));
             }
             button.sendActionOn(NSEventMask::LeftMouseDown | NSEventMask::RightMouseDown);
+            // SAFETY: the app outlives the window and answers `squareMoved:`.
+            unsafe {
+                NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
+                    self,
+                    sel!(squareMoved:),
+                    Some(name(c"NSWindowDidMoveNotification")),
+                    button.window().as_deref().map(AsRef::as_ref),
+                );
+            }
         }
         _ = self.ivars().status.set(status);
-        self.refresh();
+        self.mark(&self.read());
     }
 
     // ---- The page ------------------------------------------------------------
@@ -335,13 +353,22 @@ impl App {
 
     fn refresh(&self) {
         let read = self.read();
+        self.mark(&read);
+        if self.ivars().window.borrow().is_some() {
+            let (items, height) = self.page(read);
+            self.fit(items, height);
+        }
+    }
+
+    /// Fills the square in the menu bar and plans the reminder.
+    fn mark(&self, read: &Result<(Store, Today)>) {
         if let Some(button) = self
             .ivars()
             .status
             .get()
             .and_then(|status| status.button(self.mtm()))
         {
-            let (share, name) = match &read {
+            let (share, name) = match read {
                 Ok((_, today)) if today.target > 0 => {
                     #[expect(clippy::cast_precision_loss, reason = "a day has a handful of blocks")]
                     let share = (today.done as f64 / today.target as f64).min(1.0);
@@ -368,10 +395,6 @@ impl App {
         {
             system::remind(reminder.as_ref());
             self.ivars().reminder.replace(reminder);
-        }
-        if self.ivars().window.borrow().is_some() {
-            let (items, height) = self.page(read);
-            self.fit(items, height);
         }
     }
 
@@ -417,54 +440,56 @@ impl App {
         }
     }
 
-    /// Gives the panel its page and hangs it under the square in the menu bar.
+    /// Gives the panel its page.
     fn fit(&self, items: Vec<Item>, height: f64) {
-        let window = self.ivars().window.borrow();
-        let Some(Window { panel, view, .. }) = &*window else {
-            return;
+        if let Some(Window { panel, view, .. }) = &*self.ivars().window.borrow() {
+            view.show(items, height, self.dark());
+            panel.paint(&draw::colour(draw::colours(self.dark()).paper));
+        }
+        self.ivars().height.set(height);
+        self.hang();
+    }
+
+    /// The middle of the square in the menu bar and its screen, once macOS has put it there.
+    fn square(&self) -> Option<(f64, NSRect)> {
+        let window = self.ivars().status.get()?.button(self.mtm())?.window()?;
+        let (at, screen) = (window.frame(), window.screen()?);
+        let top = screen.frame().origin.y + screen.frame().size.height;
+        (at.origin.y + at.size.height > top - 4.0)
+            .then(|| (at.origin.x + at.size.width / 2.0, screen.visibleFrame()))
+    }
+
+    /// Hangs the panel under the square, or where the square was the last time.
+    fn hang(&self) {
+        let place = NSUserDefaults::standardUserDefaults();
+        let key = NSString::from_str("square");
+        let kept = place.doubleForKey(&key);
+        let square = self.square();
+        if let Some((middle, _)) = square.filter(|(middle, _)| *middle != kept) {
+            place.setDouble_forKey(middle, &key);
+        }
+        let first = || {
+            NSScreen::mainScreen(self.mtm()).map(|screen| {
+                (
+                    if kept > 0.0 { kept } else { f64::MAX },
+                    screen.visibleFrame(),
+                )
+            })
         };
-        view.show(items, height, self.dark());
-        let Some(screen) = NSScreen::mainScreen(self.mtm()).map(|screen| screen.visibleFrame())
+        let (Some(window), Some((middle, screen))) =
+            (&*self.ivars().window.borrow(), square.or_else(first))
         else {
             return;
         };
-        // Before the square is there, the panel goes where it was the last time.
-        let place = NSUserDefaults::standardUserDefaults();
-        let key = NSString::from_str("square");
-        let button = self
-            .ivars()
-            .status
-            .get()
-            .and_then(|status| status.button(self.mtm()));
-        let square = button.and_then(|button| {
-            Some((
-                button.window()?.frame(),
-                button.window()?.screen()?.visibleFrame(),
-            ))
-        });
-        let (middle, screen) = match square {
-            Some((frame, screen)) => {
-                let middle = frame.origin.x + frame.size.width / 2.0;
-                if place.doubleForKey(&key) != middle {
-                    place.setDouble_forKey(middle, &key);
-                }
-                (middle, screen)
-            }
-            None => match place.doubleForKey(&key) {
-                0.0 => (f64::MAX, screen),
-                middle => (middle, screen),
-            },
-        };
-        let tall = height.min(screen.size.height - 16.0);
+        let tall = self.ivars().height.get().min(screen.size.height - 16.0);
         let right = screen.origin.x + screen.size.width - WIDTH - 8.0;
         let x = (middle - WIDTH / 2.0).min(right).max(screen.origin.x + 8.0);
         let y = screen.origin.y + screen.size.height - 6.0 - tall;
-        panel.setFrame_display(
+        window.panel.setFrame_display(
             NSRect::new(NSPoint::new(x, y), NSSize::new(WIDTH, tall)),
             true,
         );
-        panel.paint(&draw::colour(draw::colours(self.dark()).paper));
-        panel.invalidateShadow();
+        window.panel.invalidateShadow();
     }
 
     // ---- What a press does ---------------------------------------------------
