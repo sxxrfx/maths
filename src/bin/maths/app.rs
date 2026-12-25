@@ -1,7 +1,9 @@
-//! The app: the square in the menu bar, the panel it opens, and the answers it gives agents.
+//! The app: the panel, the square in the menu bar for those who keep it there, and the answers
+//! it gives agents. Unless it is kept, it ends when its panel closes.
 
 use std::{
     cell::{Cell, OnceCell, RefCell},
+    os::unix::net::UnixListener,
     path::{Path, PathBuf},
     sync::Mutex,
     thread,
@@ -27,22 +29,26 @@ use objc2::{
     sel,
 };
 use objc2_app_kit::{
-    NSAffineTransformNSAppKitAdditions, NSApplication, NSApplicationActivationPolicy,
-    NSApplicationDelegate, NSBezierPath, NSBitmapImageFileType, NSBitmapImageRep, NSColor,
-    NSControlStateValueOff, NSControlStateValueOn, NSEventMask, NSEventType, NSGraphicsContext,
-    NSImage, NSMenu, NSMenuItem, NSScreen, NSStatusBar, NSStatusItem, NSWorkspace,
+    NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSBezierPath,
+    NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSControlStateValueOff,
+    NSControlStateValueOn, NSEventMask, NSEventType, NSImage, NSMenu, NSMenuItem, NSScreen,
+    NSStatusBar, NSStatusItem, NSWorkspace,
 };
 use objc2_foundation::{
-    NSAffineTransform, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
-    NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL, NSUserDefaults,
+    NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject, NSObjectProtocol,
+    NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL, NSUserDefaults,
 };
+use objc2_quartz_core::CATransaction;
 use serde_json::{Value, json};
 
 use crate::{
-    apple::name,
+    apple::{self, name},
     draw, system,
-    view::{PageView, Panel},
+    view::{Drawn, PageView, Panel},
 };
+
+/// How long the app waits for an agent's next question before it ends.
+const PATIENCE: Duration = Duration::from_secs(600);
 
 thread_local! {
     static APP: OnceCell<Retained<App>> = const { OnceCell::new() };
@@ -59,6 +65,11 @@ pub fn refresh() {
 
 pub fn show() {
     with(|app| app.show(true));
+}
+
+/// Draws the page again if it was drawn for another screen, or for day when it is night.
+pub fn look_changed() {
+    with(App::look_again);
 }
 
 pub fn hide() {
@@ -106,14 +117,19 @@ pub struct State {
     /// The last thing that went wrong, until the next press.
     notice: RefCell<Option<String>>,
     window: RefCell<Option<Window>>,
-    status: OnceCell<Retained<NSStatusItem>>,
+    /// The first page, until it can be shown.
+    first: RefCell<Option<Drawn>>,
+    /// The square in the menu bar, for those who keep it there.
+    status: RefCell<Option<Retained<NSStatusItem>>>,
     choices: RefCell<Vec<Choice>>,
     menu_open: Cell<bool>,
-    /// How tall the page is.
-    height: Cell<f64>,
     hidden_at: Cell<Option<Instant>>,
-    /// The reminder last handed to macOS, so that it is only handed over when it changes.
-    reminder: RefCell<Option<system::Reminder>>,
+    /// The reminder macOS was last asked for, so that it is asked once for each.
+    reminder: RefCell<Option<String>>,
+    /// Books and threads that are still being opened.
+    opening: Cell<usize>,
+    /// When an agent last asked something.
+    asked: Cell<Option<Instant>>,
 }
 
 define_class!(
@@ -127,7 +143,7 @@ define_class!(
     unsafe impl NSApplicationDelegate for App {
         #[unsafe(method(applicationDidFinishLaunching:))]
         fn launched(&self, _note: &NSNotification) {
-            self.begin();
+            self.settle();
         }
 
         #[unsafe(method(applicationShouldHandleReopen:hasVisibleWindows:))]
@@ -181,60 +197,102 @@ define_class!(
     }
 );
 
+/// What another thread gets ready while macOS starts the app.
+struct First {
+    listener: Result<UnixListener>,
+    page: Option<Drawn>,
+    kept: bool,
+}
+
+impl First {
+    fn new(home: &Path, quiet: bool) -> Self {
+        let listener = socket::listen(home);
+        let read = read(home);
+        let kept = read.as_ref().is_ok_and(|(store, _)| kept(&store.record));
+        let page = (!quiet && listener.is_ok()).then(|| {
+            apple::load(apple::APP_KIT);
+            let page = lay_out(home, &Page::Today, None, None, &read);
+            // Both are looked at again once the app can say what is true.
+            Drawn::new(page, system::dark(), 2.0)
+        });
+        Self {
+            listener,
+            page,
+            kept,
+        }
+    }
+}
+
+/// Whether the square stays in the menu bar, and the app with it.
+fn kept(record: &Record) -> bool {
+    record.setting("menu-bar").is_some()
+}
+
 impl App {
-    pub fn install(mtm: MainThreadMarker) -> &'static NSApplication {
+    /// Opens the app and returns when it ends.
+    pub fn open_and_run(mtm: MainThreadMarker) {
+        // For an agent, the panel waits until it is asked for.
+        let quiet = std::env::var_os("MATHS_QUIET").is_some();
+        let home = store::home();
+        let first = {
+            let home = home.clone();
+            thread::spawn(move || First::new(&home, quiet))
+        };
+        apple::load(apple::APP_KIT);
+        let shared = NSApplication::sharedApplication(mtm);
         let this = Self::alloc(mtm).set_ivars(State {
-            home: store::home(),
+            home,
             page: RefCell::new(Page::Today),
             picked: RefCell::default(),
             notice: RefCell::default(),
             window: RefCell::default(),
-            status: OnceCell::new(),
+            first: RefCell::default(),
+            status: RefCell::default(),
             choices: RefCell::default(),
             menu_open: Cell::new(false),
-            height: Cell::new(0.0),
             hidden_at: Cell::new(None),
             reminder: RefCell::default(),
+            opening: Cell::new(0),
+            asked: Cell::new(None),
         });
         // SAFETY: NSObject's own initializer.
         let app: Retained<Self> = unsafe { msg_send![super(this), init] };
-        let shared = NSApplication::sharedApplication(mtm);
         shared.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
         shared.setDelegate(Some(ProtocolObject::from_ref(&*app)));
-        APP.with(|slot| _ = slot.set(app));
-        Box::leak(Box::new(shared))
-    }
+        APP.with(|slot| _ = slot.set(app.clone()));
 
-    fn begin(&self) {
-        let listener = match socket::listen(&self.ivars().home) {
-            Ok(listener) => listener,
+        let first = first
+            .join()
+            .expect("the first page is made without a panic");
+        match first.listener {
+            Ok(listener) => listen(listener),
             Err(error) => {
                 eprintln!("{error}");
                 std::process::exit(1);
             }
-        };
-        // The thread ends with the process.
-        thread::Builder::new()
-            .name("socket".into())
-            .stack_size(256 * 1024)
-            .spawn(move || {
-                socket::serve(&listener, |words| {
-                    let answer = Mutex::new(Value::Null);
-                    DispatchQueue::main().exec_sync(|| {
-                        let said = with(|app| app.answer(&words))
-                            .unwrap_or_else(|| refuse("Maths is closing."));
-                        let said = said.unwrap_or_else(
-                            |error| json!({ "ok": false, "message": error.to_string() }),
-                        );
-                        *answer.lock().expect("nothing panics while holding it") = said;
-                    });
-                    answer
-                        .into_inner()
-                        .expect("nothing panics while holding it")
-                });
-            })
-            .expect("a thread can start");
+        }
+        if quiet {
+            app.wait_for_more();
+        }
+        app.ivars().first.replace(first.page);
+        // macOS can say whether it opened the app at login only later, and only those who keep
+        // the square want nothing but the square then.
+        if !first.kept {
+            app.show_first();
+        }
+        shared.run();
+    }
 
+    /// Shows the page that was made while the app started, if it was opened by hand.
+    fn show_first(&self) {
+        if let Some(page) = self.ivars().first.take() {
+            self.open_panel(page);
+            self.to_front(false);
+        }
+    }
+
+    /// The rest of the start, for which nobody has to wait.
+    fn settle(&self) {
         // SAFETY: the app outlives the notification centre's use of it and answers `dayChanged:`.
         unsafe {
             NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
@@ -244,16 +302,23 @@ impl App {
                 None,
             );
         }
-        // Opened by hand, the panel is what they came for, so it goes before the rest. At login,
-        // or for an agent, it waits.
-        if std::env::var_os("MATHS_QUIET").is_none() && !system::opened_at_login() {
-            self.show(true);
+        if !system::opened_at_login() {
+            self.show_first();
         }
-        DispatchQueue::main().exec_async(|| _ = with(App::settle));
+        self.ivars().first.take();
+        if let Some(window) = &*self.ivars().window.borrow() {
+            window.panel.setTitle(&NSString::from_str("Maths"));
+        }
+        if self.ivars().window.borrow().is_some() {
+            // The panel takes the keyboard only now, when macOS has made the app ready for it.
+            self.to_front(true);
+            self.look_again();
+        }
+        DispatchQueue::main().exec_async(|| _ = with(|app| app.mark(&read(&app.ivars().home))));
     }
 
     /// Puts the square in the menu bar.
-    fn settle(&self) {
+    fn put_square(&self) {
         let status = NSStatusBar::systemStatusBar()
             .statusItemWithLength(objc2_app_kit::NSSquareStatusItemLength);
         if let Some(button) = status.button(self.mtm()) {
@@ -273,129 +338,162 @@ impl App {
                 );
             }
         }
-        _ = self.ivars().status.set(status);
-        self.mark(&self.read());
+        self.ivars().status.replace(Some(status));
+    }
+
+    // ---- When it ends --------------------------------------------------------
+
+    /// Ends the app once nothing needs it. With its panel closed it has nothing to do: macOS
+    /// keeps the reminder, and the next opening reads the data again.
+    fn rest(&self) {
+        let state = self.ivars();
+        let waits = state.asked.get().is_some_and(|at| at.elapsed() < PATIENCE);
+        let needed = state.window.borrow().is_some()
+            || state.status.borrow().is_some()
+            || state.opening.get() > 0
+            || waits;
+        if !needed {
+            NSApplication::sharedApplication(self.mtm()).terminate(None);
+        }
+    }
+
+    /// An agent that asked something may ask more.
+    fn wait_for_more(&self) {
+        self.ivars().asked.set(Some(Instant::now()));
+        let then = DispatchTime::NOW.time(PATIENCE.as_nanos().try_into().unwrap_or(i64::MAX));
+        let _ = DispatchQueue::main().after(then, || _ = with(App::rest));
     }
 
     // ---- The page ------------------------------------------------------------
 
-    fn dark(&self) -> bool {
+    /// Whether it is night, and how many pixels a point has.
+    fn look(&self) -> (bool, f64) {
         let look = NSApplication::sharedApplication(self.mtm()).effectiveAppearance();
         let dark = name(c"NSAppearanceNameDarkAqua");
         let names = NSArray::from_slice(&[name(c"NSAppearanceNameAqua"), dark]);
-        look.bestMatchFromAppearancesWithNames(&names)
-            .is_some_and(|best| &*best == dark)
+        let best = look.bestMatchFromAppearancesWithNames(&names);
+        let window = self.ivars().window.borrow();
+        let scale = window
+            .as_ref()
+            .map(|window| window.panel.backingScaleFactor());
+        (
+            best.is_some_and(|best| &*best == dark),
+            scale.unwrap_or(2.0),
+        )
     }
 
-    fn read(&self) -> Result<(Store, Today)> {
-        let store = Store::open(&self.ivars().home)?;
-        let today = Today::load(&store);
-        Ok((store, today))
+    fn look_again(&self) {
+        let look = self.look();
+        let window = self.ivars().window.borrow();
+        let drawn = window.as_ref().and_then(|window| {
+            let page = |page: &Drawn| (page.sheet.dark, page.sheet.scale);
+            window.view.with(page)
+        });
+        drop(window);
+        if drawn.is_some_and(|drawn| drawn != look) {
+            self.refresh();
+        }
     }
 
     /// Lays the current page out.
-    fn page(&self, read: Result<(Store, Today)>) -> (Vec<Item>, f64) {
+    fn page(&self, read: &Result<(Store, Today)>) -> (Vec<Item>, f64) {
         let state = self.ivars();
-        let notice = state.notice.borrow();
-        let picked = state.picked.borrow();
-        let lay = |content: &Content| {
-            page::lay_out(
-                content,
-                notice.as_deref(),
-                picked.as_deref(),
-                &draw::measure,
-            )
-        };
-        let run = |words: &[&str]| {
-            let words: Vec<String> = words.iter().map(ToString::to_string).collect();
-            command::run(&state.home, &words, true).map(|output| output.json)
-        };
-        let page = state.page.borrow().clone();
-        let result = read.and_then(|(store, today)| {
-            // What a page is about may have been removed while it was open.
-            Ok(match &page {
-                Page::Today => None,
-                Page::Subject(id) => today
-                    .subjects
-                    .iter()
-                    .find(|subject| subject.id == *id)
-                    .map(|subject| lay(&Content::Subject(&today, subject))),
-                Page::Section(id, label) => match plan::place(&today.subjects, id, label) {
-                    Some(place) => {
-                        let exercises = &store.record.exercises;
-                        Some(lay(&Content::Section(&today, place, exercises)))
-                    }
-                    None => None,
-                },
-                Page::Courses => {
-                    let open = picked.as_ref().map(|id| run(&["course", id])).transpose()?;
-                    Some(lay(&Content::Courses(&run(&["courses"])?, open.as_ref())))
-                }
-            }
-            .unwrap_or_else(|| lay(&Content::Today(&today))))
-        });
-        result.unwrap_or_else(|error| match error {
-            Error::Missing(_) => {
-                let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
-                lay(&Content::Missing(
-                    Some(home.join("maths/data/maths.db")).filter(|old| old.is_file()),
-                ))
-            }
-            error => {
-                let copies = run(&["restore"])
-                    .ok()
-                    .and_then(|copies| serde_json::from_value(copies["copies"].clone()).ok());
-                lay(&Content::Damaged(
-                    error.to_string(),
-                    copies.unwrap_or_default(),
-                ))
-            }
-        })
+        lay_out(
+            &state.home,
+            &state.page.borrow(),
+            state.picked.borrow().as_deref(),
+            state.notice.borrow().as_deref(),
+            read,
+        )
     }
 
     fn refresh(&self) {
-        let read = self.read();
+        let read = read(&self.ivars().home);
         self.mark(&read);
-        if self.ivars().window.borrow().is_some() {
-            let (items, height) = self.page(read);
-            self.fit(items, height);
+        if self.ivars().window.borrow().is_none() {
+            return;
+        }
+        let (items, height) = self.page(&read);
+        let look = self.look();
+        let same =
+            |page: &Drawn| page.items == items && (page.sheet.dark, page.sheet.scale) == look;
+        let window = self.ivars().window.borrow();
+        let same = window.as_ref().and_then(|window| window.view.with(same));
+        drop(window);
+        // The clock asks every few seconds, and mostly nothing is new.
+        if same != Some(true) {
+            self.fit(Drawn::new((items, height), look.0, look.1));
         }
     }
 
-    /// Fills the square in the menu bar and plans the reminder.
+    /// Keeps the square in the menu bar, and the reminder with macOS, as the data says.
     fn mark(&self, read: &Result<(Store, Today)>) {
-        if let Some(button) = self
-            .ivars()
-            .status
-            .get()
-            .and_then(|status| status.button(self.mtm()))
-        {
-            let (share, name) = match read {
-                Ok((_, today)) if today.target > 0 => {
-                    #[expect(clippy::cast_precision_loss, reason = "a day has a handful of blocks")]
-                    let share = (today.done as f64 / today.target as f64).min(1.0);
-                    (
-                        share,
-                        format!("Maths, {} of {} blocks done", today.done, today.target),
-                    )
+        let state = self.ivars();
+        if let Ok((store, today)) = read {
+            let has = state.status.borrow().is_some();
+            if kept(&store.record) != has {
+                if has {
+                    let status = state.status.take();
+                    if let Some(status) = status {
+                        NSStatusBar::systemStatusBar().removeStatusItem(&status);
+                    }
+                    self.rest();
+                } else {
+                    self.put_square();
                 }
-                Ok(_) => (0.0, "Maths, free day".into()),
-                Err(_) => (0.0, "Maths".into()),
-            };
-            button.setImage(Some(&icon(share)));
-            button.setToolTip(Some(&NSString::from_str(&name)));
-            // SAFETY: a plain setter every view has.
-            unsafe { msg_send![&*button, setAccessibilityLabel: &*NSString::from_str(&name)] }
+            }
+            self.keep_reminder(store, today);
         }
-        // Only from the menu bar on, so that nothing holds up the first page.
-        if self.ivars().status.get().is_some()
-            && let Ok((store, today)) = read
-            && let reminder = system::Reminder::plan(&store.record, today)
-            && *self.ivars().reminder.borrow() != reminder
-        {
-            system::remind(reminder.as_ref());
-            self.ivars().reminder.replace(reminder);
+        let status = state.status.borrow();
+        let Some(button) = status.as_ref().and_then(|status| status.button(self.mtm())) else {
+            return;
+        };
+        let (share, name) = match read {
+            Ok((_, today)) if today.target > 0 => {
+                #[expect(clippy::cast_precision_loss, reason = "a day has a handful of blocks")]
+                let share = (today.done as f64 / today.target as f64).min(1.0);
+                (
+                    share,
+                    format!("Maths, {} of {} blocks done", today.done, today.target),
+                )
+            }
+            Ok(_) => (0.0, "Maths, free day".into()),
+            Err(_) => (0.0, "Maths".into()),
+        };
+        button.setImage(Some(&icon(share)));
+        button.setToolTip(Some(&NSString::from_str(&name)));
+        // SAFETY: a plain setter every view has.
+        unsafe { msg_send![&*button, setAccessibilityLabel: &*NSString::from_str(&name)] }
+    }
+
+    fn keep_reminder(&self, store: &Store, today: &Today) {
+        let state = self.ivars();
+        let reminder = system::Reminder::plan(&store.record, today);
+        // Without the square the app is hardly ever open when a reminder is clicked, and macOS
+        // opens it then.
+        if reminder.is_some() && state.status.borrow().is_some() {
+            system::hear_clicks();
         }
+        let words = reminder.map_or_else(String::new, |reminder| reminder.words());
+        if state.reminder.borrow().as_ref() == Some(&words) {
+            return;
+        }
+        let asking = system::ask_again(&state.home, &words);
+        state.reminder.replace(Some(words));
+        let Some(mut asking) = asking else { return };
+        thread::spawn(move || {
+            if asking.wait().is_ok_and(|status| !status.success()) {
+                DispatchQueue::main().exec_async(|| {
+                    _ = with(|app| {
+                        let state = app.ivars();
+                        if state.window.borrow().is_some() {
+                            state.notice.replace(Some(system::REFUSED.into()));
+                            app.refresh();
+                        }
+                    })
+                });
+            }
+        });
     }
 
     // ---- The panel -----------------------------------------------------------
@@ -403,18 +501,28 @@ impl App {
     /// Opens the panel. Only a person's click gives it the keyboard; an agent's leaves it alone.
     fn show(&self, keyboard: bool) {
         if self.ivars().window.borrow().is_none() {
-            let view = PageView::new(self.mtm());
-            let panel = Panel::new(&view, self.mtm());
-            let every = RcBlock::new(|_: std::ptr::NonNull<NSTimer>| refresh());
-            // SAFETY: the timer runs on the main run loop, where the block belongs.
-            let tick = unsafe {
-                NSTimer::scheduledTimerWithTimeInterval_repeats_block(20.0, true, &every)
-            };
-            self.ivars()
-                .window
-                .replace(Some(Window { panel, view, tick }));
-            self.refresh();
+            let read = read(&self.ivars().home);
+            self.mark(&read);
+            let look = self.look();
+            self.open_panel(Drawn::new(self.page(&read), look.0, look.1));
         }
+        self.to_front(keyboard);
+    }
+
+    fn open_panel(&self, page: Drawn) {
+        let view = PageView::new(self.mtm());
+        let panel = Panel::new(&view, self.mtm());
+        let every = RcBlock::new(|_: std::ptr::NonNull<NSTimer>| refresh());
+        // SAFETY: the timer runs on the main run loop, where the block belongs.
+        let tick =
+            unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(20.0, true, &every) };
+        self.ivars()
+            .window
+            .replace(Some(Window { panel, view, tick }));
+        self.fit(page);
+    }
+
+    fn to_front(&self, keyboard: bool) {
         if let Some(window) = &*self.ivars().window.borrow() {
             if launch::trying_out() {
                 window.panel.setLevel(objc2_app_kit::NSNormalWindowLevel);
@@ -425,6 +533,9 @@ impl App {
                 window.panel.orderFrontRegardless();
             }
         }
+        // Now, and not when the app next has nothing to do.
+        CATransaction::flush();
+        say_first_drawing();
     }
 
     /// Closes the panel and frees it; the next one opens on today.
@@ -437,30 +548,35 @@ impl App {
             self.ivars().page.replace(Page::Today);
             self.ivars().picked.take();
             self.ivars().notice.take();
+            // Whatever closed it may still have something to do.
+            DispatchQueue::main().exec_async(|| _ = with(App::rest));
         }
     }
 
     /// Gives the panel its page.
-    fn fit(&self, items: Vec<Item>, height: f64) {
+    fn fit(&self, page: Drawn) {
         if let Some(Window { panel, view, .. }) = &*self.ivars().window.borrow() {
-            view.show(items, height, self.dark());
-            panel.paint(&draw::colour(draw::colours(self.dark()).paper));
+            let paper = system::colour(draw::colours(page.sheet.dark).paper);
+            let tall = page.sheet.height > self.room().1;
+            view.show(page);
+            panel.scroll(view, tall, &paper);
         }
-        self.ivars().height.set(height);
         self.hang();
     }
 
     /// The middle of the square in the menu bar and its screen, once macOS has put it there.
     fn square(&self) -> Option<(f64, NSRect)> {
-        let window = self.ivars().status.get()?.button(self.mtm())?.window()?;
+        let status = self.ivars().status.borrow();
+        let window = status.as_ref()?.button(self.mtm())?.window()?;
         let (at, screen) = (window.frame(), window.screen()?);
         let top = screen.frame().origin.y + screen.frame().size.height;
         (at.origin.y + at.size.height > top - 4.0)
             .then(|| (at.origin.x + at.size.width / 2.0, screen.visibleFrame()))
     }
 
-    /// Hangs the panel under the square, or where the square was the last time.
-    fn hang(&self) {
+    /// Where the panel's middle goes, how tall it can be, and the part of the screen it has.
+    /// It hangs under the square, or where the square was the last time, or else in the corner.
+    fn room(&self) -> (f64, f64, NSRect) {
         let place = NSUserDefaults::standardUserDefaults();
         let key = NSString::from_str("square");
         let kept = place.doubleForKey(&key);
@@ -468,28 +584,33 @@ impl App {
         if let Some((middle, _)) = square.filter(|(middle, _)| *middle != kept) {
             place.setDouble_forKey(middle, &key);
         }
-        let first = || {
-            NSScreen::mainScreen(self.mtm()).map(|screen| {
-                (
-                    if kept > 0.0 { kept } else { f64::MAX },
-                    screen.visibleFrame(),
-                )
-            })
-        };
-        let (Some(window), Some((middle, screen))) =
-            (&*self.ivars().window.borrow(), square.or_else(first))
-        else {
+        let (middle, screen) = square.unwrap_or_else(|| {
+            let screen = NSScreen::mainScreen(self.mtm());
+            let screen = screen.map_or(NSRect::ZERO, |screen| screen.visibleFrame());
+            let has = self.ivars().status.borrow().is_some();
+            (if has && kept > 0.0 { kept } else { f64::MAX }, screen)
+        });
+        (middle, screen.size.height - 16.0, screen)
+    }
+
+    fn hang(&self) {
+        let window = self.ivars().window.borrow();
+        let Some(Window { panel, view, .. }) = &*window else {
             return;
         };
-        let tall = self.ivars().height.get().min(screen.size.height - 16.0);
+        let (middle, most, screen) = self.room();
+        let tall = view
+            .with(|page| page.sheet.height)
+            .unwrap_or(most)
+            .min(most);
         let right = screen.origin.x + screen.size.width - WIDTH - 8.0;
         let x = (middle - WIDTH / 2.0).min(right).max(screen.origin.x + 8.0);
         let y = screen.origin.y + screen.size.height - 6.0 - tall;
-        window.panel.setFrame_display(
-            NSRect::new(NSPoint::new(x, y), NSSize::new(WIDTH, tall)),
-            true,
-        );
-        window.panel.invalidateShadow();
+        let at = NSRect::new(NSPoint::new(x, y), NSSize::new(WIDTH, tall));
+        if panel.frame() != at {
+            panel.setFrame_display(at, false);
+            panel.invalidateShadow();
+        }
     }
 
     // ---- What a press does ---------------------------------------------------
@@ -509,7 +630,7 @@ impl App {
                 Ok("Done.".into())
             }
             Act::Web(link) => {
-                open(vec![launch::Target::Web(link.clone())], None, false);
+                self.open(vec![launch::Target::Web(link.clone())], None, false);
                 Ok(format!("Opening {link}"))
             }
             Act::Menu => {
@@ -525,9 +646,52 @@ impl App {
             let record = Store::open(&self.ivars().home)?.record;
             let both = words[0] == "start" && record.setting("side-by-side") != Some("off");
             let profile = record.setting("browser-profile").map(Into::into);
-            open(output.open, profile, both);
+            self.open(output.open, profile, both);
         }
         Ok(output.text)
+    }
+
+    /// Opens links away from the main thread, since other apps may take their time.
+    fn open(&self, targets: Vec<launch::Target>, profile: Option<String>, side_by_side: bool) {
+        let screen = NSScreen::mainScreen(self.mtm()).filter(|_| side_by_side);
+        let screen = screen.map(|screen| {
+            // From AppKit's bottom left to the top left that other tools count from.
+            let (whole, free) = (screen.frame(), screen.visibleFrame());
+            let y = whole.size.height - free.origin.y - free.size.height;
+            launch::Area {
+                x: free.origin.x,
+                y,
+                width: free.size.width,
+                height: free.size.height,
+            }
+        });
+        let opening = &self.ivars().opening;
+        opening.set(opening.get() + 1);
+        thread::spawn(move || {
+            let failed = targets
+                .iter()
+                .find_map(|target| target.open(profile.as_deref()).err());
+            if let (None, Some(screen), 2) = (&failed, screen, targets.len()) {
+                launch::side_by_side(screen);
+            }
+            let failed = failed.map(|error| error.to_string());
+            DispatchQueue::main().exec_async(move || _ = with(|app| app.opened(failed)));
+        });
+    }
+
+    fn opened(&self, failed: Option<String>) {
+        let state = self.ivars();
+        state.opening.set(state.opening.get() - 1);
+        if failed.is_some() {
+            state.notice.replace(failed);
+            // The panel closed when the other app came forward, and what went wrong would end
+            // with the app.
+            if state.status.borrow().is_none() && state.asked.get().is_none() {
+                self.show(false);
+            }
+            self.refresh();
+        }
+        self.rest();
     }
 
     fn choose(&self, choice: Choice) {
@@ -597,7 +761,8 @@ impl App {
         } else if let Some(button) = self
             .ivars()
             .status
-            .get()
+            .borrow()
+            .as_ref()
             .and_then(|status| status.button(self.mtm()))
         {
             menu.popUpMenuPositioningItem_atLocation_inView(
@@ -692,6 +857,14 @@ impl App {
             setting("side-by-side", if beside { "no" } else { "off" }),
             choices,
         );
+        let kept = kept(record);
+        self.line(
+            menu,
+            "Keep in the Menu Bar",
+            Some(kept),
+            setting("menu-bar", if kept { "off" } else { "on" }),
+            choices,
+        );
     }
 
     fn submenu(&self, menu: &NSMenu, title: &str) -> Retained<NSMenu> {
@@ -733,6 +906,9 @@ impl App {
     fn answer(&self, words: &[String]) -> Result<Value> {
         let said = |text: &str| Ok(json!({ "ok": true, "message": text }));
         let mut args = Args::parse(words.get(1..).unwrap_or_default())?;
+        if words.first().is_none_or(|word| word != "refresh") {
+            self.wait_for_more();
+        }
         match words.first().map_or("state", String::as_str) {
             "refresh" => {
                 self.refresh();
@@ -782,7 +958,7 @@ impl App {
             "press" => {
                 let name = args.rest().join(" ");
                 args.finish()?;
-                let act = find(&self.page(self.read()).0, &name)?;
+                let act = find(&self.page(&read(&self.ivars().home)).0, &name)?;
                 if act == Act::Menu {
                     return refuse(
                         "The menu needs a person. Its choices are `maths pace`, `maths ease` and `maths setting`.",
@@ -797,11 +973,11 @@ impl App {
                 let dark = if args.flag("light") {
                     false
                 } else {
-                    args.flag("dark") || self.dark()
+                    args.flag("dark") || self.look().0
                 };
                 args.finish()?;
-                let (items, height) = self.page(self.read());
-                picture(&items, height, dark, Path::new(&file))?;
+                let page = self.page(&read(&self.ivars().home));
+                picture(&Drawn::new(page, dark, 2.0), Path::new(&file))?;
                 said(&format!("Saved {file}"))
             }
             _ => Ok(self.state()),
@@ -810,7 +986,7 @@ impl App {
 
     /// Everything the page says and offers, whether or not the panel is open.
     fn state(&self) -> Value {
-        let (items, height) = self.page(self.read());
+        let (items, height) = self.page(&read(&self.ivars().home));
         let window = self.ivars().window.borrow();
         let named = |pressable: bool| -> Vec<&str> {
             let wanted = items
@@ -822,6 +998,7 @@ impl App {
             "ok": true,
             "pid": std::process::id(),
             "open": window.is_some(),
+            "kept": self.ivars().status.borrow().is_some(),
             "window": window.as_ref().map(|window| window.panel.windowNumber()),
             "page": match &*self.ivars().page.borrow() {
                 Page::Today => "today".to_owned(),
@@ -865,35 +1042,91 @@ fn find(items: &[Item], name: &str) -> Result<Act> {
     }
 }
 
-/// Opens links away from the main thread, since other apps may take their time.
-fn open(targets: Vec<launch::Target>, profile: Option<String>, side_by_side: bool) {
-    let screen = side_by_side
-        .then(MainThreadMarker::new)
-        .flatten()
-        .and_then(NSScreen::mainScreen)
-        .map(|screen| {
-            // From AppKit's bottom left to the top left that other tools count from.
-            let (whole, free) = (screen.frame(), screen.visibleFrame());
-            let y = whole.size.height - free.origin.y - free.size.height;
-            launch::Area {
-                x: free.origin.x,
-                y,
-                width: free.size.width,
-                height: free.size.height,
-            }
+fn read(home: &Path) -> Result<(Store, Today)> {
+    let store = Store::open(home)?;
+    let today = Today::load(&store);
+    Ok((store, today))
+}
+
+fn lay_out(
+    home: &Path,
+    page: &Page,
+    picked: Option<&str>,
+    notice: Option<&str>,
+    read: &Result<(Store, Today)>,
+) -> (Vec<Item>, f64) {
+    let lay = |content: &Content| page::lay_out(content, notice, picked, &draw::measure);
+    let run = |words: &[&str]| {
+        let words: Vec<String> = words.iter().map(ToString::to_string).collect();
+        command::run(home, &words, true).map(|output| output.json)
+    };
+    let (store, today) = match read {
+        Ok(read) => read,
+        Err(Error::Missing(_)) => {
+            let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+            let old = Some(home.join("maths/data/maths.db")).filter(|old| old.is_file());
+            return lay(&Content::Missing(old));
+        }
+        Err(error) => {
+            let copies = run(&["restore"]).ok();
+            let copies =
+                copies.and_then(|copies| serde_json::from_value(copies["copies"].clone()).ok());
+            return lay(&Content::Damaged(
+                error.to_string(),
+                copies.unwrap_or_default(),
+            ));
+        }
+    };
+    // What a page is about may have been removed while it was open.
+    let found = match page {
+        Page::Today => None,
+        Page::Subject(id) => {
+            let subject = today.subjects.iter().find(|subject| subject.id == *id);
+            subject.map(|subject| lay(&Content::Subject(today, subject)))
+        }
+        Page::Section(id, label) => plan::place(&today.subjects, id, label)
+            .map(|place| lay(&Content::Section(today, place, &store.record.exercises))),
+        Page::Courses => {
+            let open = picked.and_then(|id| run(&["course", id]).ok());
+            let courses = run(&["courses"]).ok();
+            courses.map(|courses| lay(&Content::Courses(&courses, open.as_ref())))
+        }
+    };
+    found.unwrap_or_else(|| lay(&Content::Today(today)))
+}
+
+/// Answers agents from now on. The thread ends with the process.
+fn listen(listener: UnixListener) {
+    let answer = |words: Vec<String>| {
+        let answer = Mutex::new(Value::Null);
+        DispatchQueue::main().exec_sync(|| {
+            let said =
+                with(|app| app.answer(&words)).unwrap_or_else(|| refuse("Maths is closing."));
+            let said =
+                said.unwrap_or_else(|error| json!({ "ok": false, "message": error.to_string() }));
+            *answer.lock().expect("nothing panics while holding it") = said;
         });
-    thread::spawn(move || {
-        let failed = targets
-            .iter()
-            .find_map(|target| target.open(profile.as_deref()).err());
-        if let Some(error) = failed {
-            let text = error.to_string();
-            DispatchQueue::main().exec_async(move || {
-                with(|app| app.ivars().notice.replace(Some(text)));
-                refresh();
-            });
-        } else if let (Some(screen), true) = (screen, targets.len() == 2) {
-            launch::side_by_side(screen);
+        answer
+            .into_inner()
+            .expect("nothing panics while holding it")
+    };
+    thread::Builder::new()
+        .name("socket".into())
+        .stack_size(256 * 1024)
+        .spawn(move || socket::serve(&listener, answer))
+        .expect("a thread can start");
+}
+
+/// With `MATHS_TIMING` set, prints when the first page was handed to the screen, in
+/// milliseconds since 1970, so the time from launch can be measured from outside.
+fn say_first_drawing() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        if std::env::var_os("MATHS_TIMING").is_some() {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default();
+            println!("{:.1}", now.as_secs_f64() * 1000.0);
         }
     });
 }
@@ -923,43 +1156,10 @@ fn icon(share: f64) -> Retained<NSImage> {
     image
 }
 
-/// Draws a page into a file without a window, twice as large as on paper so letters stay sharp.
-fn picture(items: &[Item], height: f64, dark: bool, file: &Path) -> Result<()> {
-    const SCALE: f64 = 2.0;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a page is far smaller than the limit"
-    )]
-    let (wide, tall) = ((WIDTH * SCALE) as isize, (height * SCALE) as isize);
-    // SAFETY: no planes are given, so AppKit allocates them to match the numbers.
-    let bitmap = unsafe {
-        NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
-            NSBitmapImageRep::alloc(), std::ptr::null_mut(), wide, tall, 8, 4, true, false, name(c"NSDeviceRGBColorSpace"), 0, 0,
-        )
-    };
-    let context = bitmap
-        .as_ref()
-        .and_then(|bitmap| NSGraphicsContext::graphicsContextWithBitmapImageRep(bitmap));
-    let (Some(bitmap), Some(context)) = (bitmap, context) else {
-        return refuse("macOS could not make the picture.");
-    };
-    // Text and shapes count from the top left, as they do in the panel.
-    let context =
-        NSGraphicsContext::graphicsContextWithCGContext_flipped(&context.CGContext(), true);
-    NSGraphicsContext::saveGraphicsState_class();
-    NSGraphicsContext::setCurrentContext(Some(&context));
-    let turn = NSAffineTransform::new();
-    turn.translateXBy_yBy(0.0, height * SCALE);
-    turn.scaleXBy_yBy(SCALE, -SCALE);
-    turn.concat();
-    draw::page(
-        items,
-        draw::colours(dark),
-        None,
-        None,
-        NSRect::new(NSPoint::ZERO, NSSize::new(WIDTH, height)),
-    );
-    NSGraphicsContext::restoreGraphicsState_class();
+/// Saves a page as a PNG, whether or not the panel is open.
+fn picture(page: &Drawn, file: &Path) -> Result<()> {
+    let image = page.sheet.picture();
+    let bitmap = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &image);
     // SAFETY: a PNG needs no properties.
     let png = unsafe {
         bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())

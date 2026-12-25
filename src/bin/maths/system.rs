@@ -1,11 +1,25 @@
 //! What macOS does for the app: the reminder, and opening it at login. Both are off until asked for.
+//!
+//! macOS keeps the reminder and shows it whether or not the app is open. What it says changes
+//! as sections are finished, so whoever changes the data, the app or a command, starts this
+//! program once more to hand the new words over. It takes no window and ends when macOS has them.
+
+use std::{
+    fs::File,
+    io::{Read, Seek, Write},
+    os::unix::{fs::OpenOptionsExt, process::CommandExt},
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    sync::mpsc,
+    time::Duration,
+};
 
 use block2::{DynBlock, RcBlock};
 use dispatch2::DispatchQueue;
 use maths::{
-    plan,
+    launch, plan,
     record::Record,
-    store::{Result, refuse},
+    store::{Result, Store, refuse},
     today::Today,
 };
 use objc2::{
@@ -13,15 +27,37 @@ use objc2::{
     rc::Retained,
     runtime::{AnyObject, Bool, ProtocolObject},
 };
-use objc2_foundation::{NSBundle, NSDateComponents, NSError, NSObject, NSObjectProtocol, NSString};
+use objc2_app_kit::NSColor;
+use objc2_foundation::{
+    NSArray, NSBundle, NSDateComponents, NSError, NSObject, NSObjectProtocol, NSString,
+    NSUserDefaults,
+};
 use objc2_user_notifications::{
     UNAuthorizationOptions, UNCalendarNotificationTrigger, UNMutableNotificationContent,
     UNNotificationRequest, UNNotificationResponse, UNNotificationSound, UNUserNotificationCenter,
     UNUserNotificationCenterDelegate,
 };
 
-use crate::{app, apple};
+use crate::{APP, app, apple};
 
+/// Night, as the user set it. The app itself can say so only once it has started.
+pub fn dark() -> bool {
+    let set = NSUserDefaults::standardUserDefaults()
+        .stringForKey(&NSString::from_str("AppleInterfaceStyle"));
+    set.is_some_and(|set| set.to_string() == "Dark")
+}
+
+pub fn colour(hex: u32) -> Retained<NSColor> {
+    let part = |shift: u32| f64::from(hex >> shift & 0xff) / 255.0;
+    NSColor::colorWithSRGBRed_green_blue_alpha(part(16), part(8), part(0), 1.0)
+}
+
+// ---- The reminder ------------------------------------------------------------
+
+/// The word that makes this program hand the reminder over.
+pub const REMIND: &str = "remind";
+pub const REFUSED: &str =
+    "macOS does not let Maths remind you. Allow it in System Settings, under Notifications.";
 pub const REMIND_AT: &str = "08:30";
 
 /// Only a real app has an identity that macOS will remind or open for.
@@ -58,10 +94,86 @@ impl Reminder {
             text: format!("{} {}", lead.label, lead.title).trim().to_owned(),
         })
     }
+
+    /// All of it in one text, to compare with what macOS was told before.
+    pub fn words(&self) -> String {
+        let Self {
+            hour,
+            minute,
+            weekdays,
+            title,
+            text,
+        } = self;
+        format!("{hour}:{minute:02} {weekdays:?} {title}: {text}")
+    }
+}
+
+/// What macOS was last told; nothing at first.
+fn told(home: &Path) -> PathBuf {
+    home.join("reminder")
+}
+
+/// Starts this program once more to hand the reminder over, if macOS was told another.
+pub fn ask_again(home: &Path, words: &str) -> Option<Child> {
+    if std::fs::read_to_string(told(home)).unwrap_or_default() == words {
+        return None;
+    }
+    let here = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let mut again = Command::new(here);
+    again
+        .arg0(APP)
+        .arg(REMIND)
+        .env("MATHS_HOME", home)
+        .process_group(0);
+    again
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    again.spawn().ok()
+}
+
+/// After a command changed the data while the app was closed.
+pub fn data_changed(home: &Path) {
+    let Ok(store) = Store::open(home) else { return };
+    if store.record.setting("remind").is_some() || told(home).exists() {
+        let reminder = Reminder::plan(&store.record, &Today::load(&store));
+        ask_again(
+            home,
+            &reminder.map_or_else(String::new, |reminder| reminder.words()),
+        );
+    }
+}
+
+/// Hands the reminder over to macOS and waits until it has it.
+pub fn hand_over(home: &Path) -> Result<()> {
+    let mut file = File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .open(told(home))?;
+    // One at a time, and each with the data as it is by then.
+    file.lock()?;
+    let store = Store::open(home)?;
+    let reminder = Reminder::plan(&store.record, &Today::load(&store));
+    let words = reminder.as_ref().map_or_else(String::new, Reminder::words);
+    let mut before = String::new();
+    file.read_to_string(&mut before)?;
+    if before == words {
+        return Ok(());
+    }
+    if bundled() && !launch::trying_out() {
+        tell(reminder.as_ref())?;
+    }
+    file.set_len(0)?;
+    file.rewind()?;
+    file.write_all(words.as_bytes())?;
+    Ok(())
 }
 
 define_class!(
-    /// Clicking a reminder opens the panel.
+    /// Clicking a reminder opens the panel, if the app is open already.
     #[unsafe(super(NSObject))]
     struct Clicks;
 
@@ -86,42 +198,72 @@ thread_local! {
     static CLICKS: Retained<Clicks> = unsafe { msg_send![Clicks::class(), new] };
 }
 
-/// Replaces what macOS was asked before. Asks for permission the first time there is something to say.
-pub fn remind(reminder: Option<&Reminder>) {
-    if !bundled() {
-        return;
-    }
-    apple::load(apple::NOTIFICATIONS);
-    let center = UNUserNotificationCenter::currentNotificationCenter();
-    CLICKS.with(|clicks| center.setDelegate(Some(ProtocolObject::from_ref(&**clicks))));
-    center.removeAllPendingNotificationRequests();
-    let Some(reminder) = reminder else { return };
-    // Whether they agree is theirs to change later in System Settings, so the answer is not needed.
-    let asked = RcBlock::new(|_: Bool, _: *mut NSError| {});
-    center.requestAuthorizationWithOptions_completionHandler(
-        UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound,
-        &asked,
-    );
-    let content = UNMutableNotificationContent::new();
-    content.setTitle(&NSString::from_str(&reminder.title));
-    content.setBody(&NSString::from_str(&reminder.text));
-    content.setSound(Some(&UNNotificationSound::defaultSound()));
-    for &weekday in &reminder.weekdays {
-        let when = NSDateComponents::new();
-        when.setWeekday(weekday);
-        when.setHour(reminder.hour);
-        when.setMinute(reminder.minute);
-        let trigger =
-            UNCalendarNotificationTrigger::triggerWithDateMatchingComponents_repeats(&when, true);
-        let name = NSString::from_str(&format!("study-{weekday}"));
-        let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
-            &name,
-            &content,
-            Some(&trigger),
-        );
-        center.addNotificationRequest_withCompletionHandler(&request, None);
+pub fn hear_clicks() {
+    if bundled() && !launch::trying_out() {
+        apple::load(apple::NOTIFICATIONS);
+        let center = UNUserNotificationCenter::currentNotificationCenter();
+        CLICKS.with(|clicks| center.setDelegate(Some(ProtocolObject::from_ref(&**clicks))));
     }
 }
+
+/// Replaces what macOS was told before. It asks the user the first time there is something to say.
+fn tell(reminder: Option<&Reminder>) -> Result<()> {
+    /// Long enough to read macOS's question. Later the next change asks for the answer.
+    const ANSWER: Duration = Duration::from_secs(120);
+    const DONE: Duration = Duration::from_secs(10);
+    apple::load(apple::NOTIFICATIONS);
+    let center = UNUserNotificationCenter::currentNotificationCenter();
+    let (say, said) = mpsc::channel();
+    if reminder.is_some() {
+        let say = say.clone();
+        let asked = RcBlock::new(move |yes: Bool, _: *mut NSError| _ = say.send(yes.as_bool()));
+        center.requestAuthorizationWithOptions_completionHandler(
+            UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound,
+            &asked,
+        );
+        if said.recv_timeout(ANSWER) != Ok(true) {
+            return refuse(REFUSED);
+        }
+    }
+    center.removeAllPendingNotificationRequests();
+    if let Some(reminder) = reminder {
+        let content = UNMutableNotificationContent::new();
+        content.setTitle(&NSString::from_str(&reminder.title));
+        content.setBody(&NSString::from_str(&reminder.text));
+        content.setSound(Some(&UNNotificationSound::defaultSound()));
+        for &weekday in &reminder.weekdays {
+            let when = NSDateComponents::new();
+            when.setWeekday(weekday);
+            when.setHour(reminder.hour);
+            when.setMinute(reminder.minute);
+            let trigger = UNCalendarNotificationTrigger::triggerWithDateMatchingComponents_repeats(
+                &when, true,
+            );
+            let name = NSString::from_str(&format!("study-{weekday}"));
+            let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
+                &name,
+                &content,
+                Some(&trigger),
+            );
+            center.addNotificationRequest_withCompletionHandler(&request, None);
+        }
+    }
+    // macOS answers in the order it was asked, so by then it has all of the above.
+    let wanted = reminder.map_or(0, |reminder| reminder.weekdays.len());
+    let listed = RcBlock::new(
+        move |waiting: std::ptr::NonNull<NSArray<UNNotificationRequest>>| {
+            // SAFETY: macOS passes a list that lives through the call.
+            _ = say.send(unsafe { waiting.as_ref() }.len() == wanted);
+        },
+    );
+    center.getPendingNotificationRequestsWithCompletionHandler(&listed);
+    match said.recv_timeout(DONE) {
+        Ok(true) => Ok(()),
+        _ => refuse("macOS did not take the reminder."),
+    }
+}
+
+// ---- Login -------------------------------------------------------------------
 
 /// `SMAppService.mainApp`, which macOS uses for opening an app at login.
 fn service() -> Option<Retained<AnyObject>> {

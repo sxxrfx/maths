@@ -2,10 +2,11 @@
 
 use std::{
     env,
+    ffi::OsString,
     io::{self, Write},
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
-    process::{Command, ExitCode},
+    process::{Command, ExitCode, Stdio},
 };
 
 use maths::{
@@ -14,7 +15,7 @@ use maths::{
 };
 use serde_json::{Value, json};
 
-use crate::APP;
+use crate::{APP, system};
 
 /// Commands the open app answers, since they are about its window.
 const WINDOW: [&str; 6] = ["show", "hide", "quit", "state", "press", "screenshot"];
@@ -57,7 +58,13 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
     let home = store::home();
     let verb = words.first().map_or("today", String::as_str);
     if WINDOW.contains(&verb) {
-        return match socket::ask(&home, words)? {
+        let mut answer = socket::ask(&home, words)?;
+        // What is asked about the page can be answered by an app that opens for it.
+        if answer.is_none() && !matches!(verb, "hide" | "quit") {
+            open_app(&home)?;
+            answer = socket::ask(&home, words)?;
+        }
+        return match answer {
             Some(answer) if answer["ok"] == false => {
                 refuse(answer["message"].as_str().unwrap_or("The app refused."))
             }
@@ -68,7 +75,7 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
                 };
                 Ok((text, answer))
             }
-            None => refuse("The app is not open. Open it with `maths app`."),
+            None => refuse("The app is not open."),
         };
     }
     match verb {
@@ -77,8 +84,10 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
         _ => {
             let output = command::run(&home, words, as_json)?;
             if output.changed {
-                // The app redraws if it is open; if it is not, there is nothing to redraw.
-                let _ = socket::ask(&home, &["refresh".into()]);
+                // The app redraws if it is open. If it is not, macOS may still have to know.
+                if !matches!(socket::ask(&home, &["refresh".into()]), Ok(Some(_))) {
+                    system::data_changed(&home);
+                }
             }
             if !output.open.is_empty() {
                 let record = store::Store::open(&home)?.record;
@@ -91,43 +100,55 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
     }
 }
 
+/// Opens the app without its panel, and waits until it answers.
 fn open_app(home: &Path) -> Result<(String, Value)> {
     let said = |text: &str| Ok((text.to_owned(), json!({ "ok": true, "message": text })));
     if socket::ask(home, &["state".into()])?.is_some() {
         return said("Already open.");
     }
     let here = env::current_exe()?.canonicalize()?;
-    let folder = here.parent().unwrap_or(Path::new("/"));
-    let bundle = folder
+    let mut given = vec![
+        ("MATHS_HOME", home.as_os_str().to_owned()),
+        ("MATHS_QUIET", "1".into()),
+    ];
+    for name in ["MATHS_TODAY", "MATHS_OPEN"] {
+        given.extend(env::var_os(name).map(|value| (name, value)));
+    }
+    let mut command = match here
         .ancestors()
-        .find(|path| path.extension().is_some_and(|end| end == "app"));
-    let mut command = match bundle {
+        .find(|path| path.extension().is_some_and(|end| end == "app"))
+    {
         Some(bundle) => {
             let mut open = Command::new("/usr/bin/open");
-            open.arg("-g")
-                .arg("--env")
-                .arg(format!("MATHS_HOME={}", home.display()))
-                .args(["--env", "MATHS_QUIET=1"])
-                .arg(bundle);
+            open.arg("-g");
+            for (name, value) in &given {
+                let mut both = OsString::from(name);
+                both.push("=");
+                both.push(value);
+                open.arg("--env").arg(both);
+            }
+            open.arg(bundle);
             open
         }
         None => {
             let mut app = Command::new(&here);
-            app.arg0(APP)
-                .env("MATHS_HOME", home)
-                .env("MATHS_QUIET", "1")
-                .process_group(0)
-                .stdin(std::process::Stdio::null());
-            app.stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null());
+            app.arg0(APP).envs(given).process_group(0);
             app
         }
     };
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     command.spawn()?;
-    for _ in 0..100 {
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        if socket::ask(home, &["state".into()])?.is_some() {
-            return said("Open. Look for the small square in the menu bar.");
+    for _ in 0..500 {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        if let Some(state) = socket::ask(home, &["state".into()])? {
+            return said(if state["kept"] == true {
+                "Open. Look for the small square in the menu bar."
+            } else {
+                "Open, with its panel closed. It ends by itself after ten minutes without a question."
+            });
         }
     }
     refuse("The app did not start.")
@@ -135,8 +156,9 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
 
 /// Runs one cua-driver tool on the app, which it finds by its process.
 fn drive(home: &Path, words: &[String]) -> Result<(String, Value)> {
+    open_app(home)?;
     let Some(state) = socket::ask(home, &["state".into()])? else {
-        return refuse("The app is not open. Open it with `maths app`.");
+        return refuse("The app is not open.");
     };
     let Some(driver): Option<PathBuf> = launch::find("cua-driver") else {
         return refuse(

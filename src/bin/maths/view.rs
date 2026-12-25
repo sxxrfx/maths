@@ -1,4 +1,4 @@
-//! The panel under the menu bar: one view that draws a page, finds clicks and keys in it, and
+//! The panel under the menu bar: one view that shows a page, finds clicks and keys in it, and
 //! hands each named item to VoiceOver.
 
 use std::cell::{Cell, RefCell};
@@ -15,14 +15,31 @@ use objc2_app_kit::{
     NSWindowStyleMask,
 };
 use objc2_foundation::{NSArray, NSCopying, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
+use objc2_quartz_core::CALayer;
 
-use crate::{app, apple::name, draw};
+use crate::{
+    app,
+    apple::name,
+    draw::{self, Sheet},
+};
+
+/// A page and its picture.
+pub struct Drawn {
+    pub items: Vec<Item>,
+    pub sheet: Sheet,
+}
+
+impl Drawn {
+    pub fn new((items, height): (Vec<Item>, f64), dark: bool, scale: f64) -> Self {
+        let sheet = Sheet::new(&items, height, dark, scale);
+        Self { items, sheet }
+    }
+}
 
 #[derive(Default)]
 pub struct Shown {
-    items: RefCell<Vec<Item>>,
+    page: RefCell<Option<Drawn>>,
     voices: RefCell<Option<Retained<NSArray>>>,
-    dark: Cell<bool>,
     hover: Cell<Option<usize>>,
     focus: Cell<Option<usize>>,
     pressed: Cell<Option<usize>>,
@@ -52,16 +69,14 @@ define_class!(
             true
         }
 
-        #[unsafe(method(drawRect:))]
-        fn draw(&self, dirty: NSRect) {
-            let shown = self.ivars();
-            draw::page(&shown.items.borrow(), draw::colours(shown.dark.get()), shown.hover.get(), shown.focus.get(), dirty);
-            say_first_drawing();
-        }
-
         #[unsafe(method(viewDidChangeEffectiveAppearance))]
         fn appearance_changed(&self) {
-            app::refresh();
+            app::look_changed();
+        }
+
+        #[unsafe(method(viewDidChangeBackingProperties))]
+        fn screen_changed(&self) {
+            app::look_changed();
         }
 
         #[unsafe(method(mouseMoved:))]
@@ -72,14 +87,16 @@ define_class!(
         #[unsafe(method(mouseExited:))]
         fn left(&self, _event: &NSEvent) {
             if self.ivars().hover.take().is_some() {
-                self.setNeedsDisplay(true);
+                self.touch();
             }
         }
 
         #[unsafe(method(mouseDown:))]
         fn down(&self, event: &NSEvent) {
             self.hover_at(event);
-            self.ivars().focus.set(None);
+            if self.ivars().focus.take().is_some() {
+                self.touch();
+            }
             self.ivars().pressed.set(self.ivars().hover.get());
         }
 
@@ -118,8 +135,9 @@ define_class!(
             let shown = self.ivars();
             if shown.voices.borrow().is_none() {
                 let mtm = self.mtm();
-                let items = shown.items.borrow();
-                let named = items.iter().enumerate().filter(|(_, item)| !item.name.is_empty());
+                let page = shown.page.borrow();
+                let items = page.iter().flat_map(|page| &page.items);
+                let named = items.enumerate().filter(|(_, item)| !item.name.is_empty());
                 let voices: Vec<Retained<AnyObject>> =
                     named.map(|(index, item)| Voice::new(self, index, item, mtm).into()).collect();
                 *shown.voices.borrow_mut() = Some(NSArray::from_retained_slice(&voices));
@@ -164,77 +182,93 @@ impl PageView {
             )
         };
         view.addTrackingArea(&area);
+        // The view's own layer only holds the page's, so AppKit draws nothing of its own.
+        view.setLayer(Some(&CALayer::new()));
+        view.setWantsLayer(true);
         view
     }
 
+    /// The page that is shown.
+    pub fn with<T>(&self, work: impl FnOnce(&Drawn) -> T) -> Option<T> {
+        self.ivars().page.borrow().as_ref().map(work)
+    }
+
     /// Shows a page. The keyboard stays where it was if the same thing is still there.
-    pub fn show(&self, items: Vec<Item>, height: f64, dark: bool) {
+    pub fn show(&self, page: Drawn) {
         let shown = self.ivars();
         let focused = shown.focus.get().and_then(|index| {
-            shown
-                .items
-                .borrow()
-                .get(index)
-                .map(|item| item.name.clone())
+            self.with(|page| page.items.get(index).map(|item| item.name.clone()))?
         });
         shown.focus.set(focused.and_then(|name| {
-            items
-                .iter()
-                .position(|item| item.act.is_some() && item.name == name)
+            let here = |item: &Item| item.act.is_some() && item.name == name;
+            page.items.iter().position(here)
         }));
         shown.hover.set(None);
         shown.pressed.set(None);
-        *shown.items.borrow_mut() = items;
+        self.setFrameSize(NSSize::new(WIDTH, page.sheet.height));
+        if let Some(layer) = self.layer() {
+            page.sheet.put_on(&layer);
+        }
+        *shown.page.borrow_mut() = Some(page);
         *shown.voices.borrow_mut() = None;
-        shown.dark.set(dark);
-        self.setFrameSize(NSSize::new(WIDTH, height));
-        self.setNeedsDisplay(true);
+        if shown.focus.get().is_some() {
+            self.touch();
+        }
+    }
+
+    /// Shows what the pointer and the keyboard are on now.
+    fn touch(&self) {
+        let shown = self.ivars();
+        self.with(|page| {
+            page.sheet
+                .touch(&page.items, shown.hover.get(), shown.focus.get());
+        });
     }
 
     fn hover_at(&self, event: &NSEvent) {
         let at = self.convertPoint_fromView(event.locationInWindow(), None);
         // The last drawn is on top.
-        let hover = self
-            .ivars()
-            .items
-            .borrow()
-            .iter()
-            .rposition(|item| item.act.is_some() && item.at.holds(at.x, at.y));
+        let under = |item: &Item| item.act.is_some() && item.at.holds(at.x, at.y);
+        let hover = self.with(|page| page.items.iter().rposition(under));
+        let hover = hover.flatten();
         if self.ivars().hover.replace(hover) != hover {
-            self.setNeedsDisplay(true);
+            self.touch();
         }
     }
 
     fn move_focus(&self, forward: bool) {
         let shown = self.ivars();
-        let items = shown.items.borrow();
         // The map's squares are left out: the list under it leads to the same pages.
-        let stops: Vec<usize> = (0..items.len())
-            .filter(|&index| {
-                items[index].act.is_some() && !matches!(items[index].shape, Shape::Cell(_))
-            })
-            .collect();
+        let stop = |item: &Item| item.act.is_some() && !matches!(item.shape, Shape::Cell(_));
+        let stops = self.with(|page| {
+            let items = page.items.iter().enumerate();
+            let stops = items.filter(|(_, item)| stop(item));
+            stops
+                .map(|(index, item)| (index, draw::rect(&item.at)))
+                .collect::<Vec<_>>()
+        });
+        let stops = stops.unwrap_or_default();
         if stops.is_empty() {
             return;
         }
         let at = shown
             .focus
             .get()
-            .and_then(|focus| stops.iter().position(|&stop| stop == focus));
+            .and_then(|focus| stops.iter().position(|stop| stop.0 == focus));
         let next = match (at, forward) {
             (None, true) => 0,
             (None, false) => stops.len() - 1,
             (Some(at), true) => (at + 1) % stops.len(),
             (Some(at), false) => (at + stops.len() - 1) % stops.len(),
         };
-        shown.focus.set(Some(stops[next]));
-        self.scrollRectToVisible(draw::rect(&items[stops[next]].at));
-        self.setNeedsDisplay(true);
+        shown.focus.set(Some(stops[next].0));
+        self.scrollRectToVisible(stops[next].1);
+        self.touch();
     }
 
     fn press(&self, index: Option<usize>) {
         let act: Option<Act> =
-            index.and_then(|index| self.ivars().items.borrow().get(index)?.act.clone());
+            index.and_then(|index| self.with(|page| page.items.get(index)?.act.clone())?);
         if let Some(act) = act {
             app::press(&act);
         }
@@ -260,9 +294,8 @@ define_class!(
         fn frame(&self) -> NSRect {
             // Worked out when asked, since the page scrolls under it.
             let Some(view) = self.ivars().view.load() else { return NSRect::ZERO };
-            let Some(at) = view.ivars().items.borrow().get(self.ivars().index).map(|item| draw::rect(&item.at)) else {
-                return NSRect::ZERO;
-            };
+            let at = view.with(|page| page.items.get(self.ivars().index).map(|item| draw::rect(&item.at)));
+            let Some(at) = at.flatten() else { return NSRect::ZERO };
             match view.window() {
                 Some(window) => window.convertRectToScreen(view.convertRect_toView(at, None)),
                 None => NSRect::ZERO,
@@ -342,48 +375,48 @@ impl Panel {
             panel.setReleasedWhenClosed(false);
             panel
         };
-        panel.setTitle(&NSString::from_str("Maths"));
         panel.setLevel(objc2_app_kit::NSPopUpMenuWindowLevel);
         panel.setOpaque(false);
         panel.setBackgroundColor(Some(&NSColor::clearColor()));
         panel.setHasShadow(true);
         panel.setHidesOnDeactivate(false);
-
-        let scroll = NSScrollView::new(mtm);
-        scroll.setHasVerticalScroller(true);
-        scroll.setAutohidesScrollers(true);
-        scroll.setDocumentView(Some(view));
-        scroll.setWantsLayer(true);
-        if let Some(layer) = scroll.layer() {
-            // SAFETY: a plain setter that takes one CGFloat.
-            let () = unsafe { msg_send![&*layer, setCornerRadius: 14.0_f64] };
-            layer.setMasksToBounds(true);
-        }
-        panel.setContentView(Some(&scroll));
-        panel.makeFirstResponder(Some(view));
+        panel.hold(view);
         panel
     }
-    /// The colour past the ends of the page, seen when scrolling runs over.
-    pub fn paint(&self, paper: &NSColor) {
-        if let Some(scroll) = self
-            .contentView()
-            .and_then(|view| view.downcast::<NSScrollView>().ok())
-        {
-            scroll.setBackgroundColor(paper);
-        }
-    }
-}
 
-/// With `MATHS_TIMING` set, prints when the page was first drawn, in milliseconds since 1970, so
-/// the time from launch can be measured from outside.
-fn say_first_drawing() {
-    static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| {
-        if std::env::var_os("MATHS_TIMING").is_some() {
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default();
-            println!("{:.1}", now.as_secs_f64() * 1000.0);
+    /// Puts something in the panel, with round corners.
+    fn hold(&self, content: &NSView) {
+        content.setWantsLayer(true);
+        if let Some(layer) = content.layer() {
+            layer.setCornerRadius(14.0);
+            layer.setMasksToBounds(true);
         }
-    });
+        self.setContentView(Some(content));
+    }
+
+    /// Lets a page that is taller than its place scroll, which most never are.
+    pub fn scroll(&self, view: &PageView, tall: bool, paper: &NSColor) {
+        let scroll = self
+            .contentView()
+            .and_then(|content| content.downcast::<NSScrollView>().ok());
+        match (scroll, tall) {
+            (None, true) => {
+                let scroll = NSScrollView::new(self.mtm());
+                scroll.setHasVerticalScroller(true);
+                scroll.setAutohidesScrollers(true);
+                scroll.setBackgroundColor(paper);
+                view.removeFromSuperview();
+                scroll.setDocumentView(Some(view));
+                self.hold(&scroll);
+            }
+            // The colour past the ends of the page, seen when scrolling runs over.
+            (Some(scroll), true) => scroll.setBackgroundColor(paper),
+            (Some(scroll), false) => {
+                scroll.setDocumentView(None);
+                self.hold(view);
+            }
+            (None, false) => return,
+        }
+        self.makeFirstResponder(Some(view));
+    }
 }

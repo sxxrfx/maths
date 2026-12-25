@@ -39,7 +39,7 @@ maths courses                      the whole path; `maths course <id>` shows its
 maths order [subject[:tutor] ...]  see or agree the order of courses
 maths pace [mon tue wed thu fri sat sun]   blocks on each day, such as 3 3 3 3 0 0 0
 maths ease <date|off>              ease in: one block a day in that week, two in the next
-maths setting <planning|browser-profile|remind|side-by-side> [value|off]
+maths setting <planning|browser-profile|remind|side-by-side|menu-bar> [value|off]
 maths add|set|remove <kind> ...    change anything else (maths help edit)
 
 maths import <old maths.db> [--replace]
@@ -56,7 +56,13 @@ Add --json to any command to read the answer as JSON.
 ";
 
 /// What can be set with `maths setting`.
-const SETTINGS: [&str; 4] = ["planning", "browser-profile", "remind", "side-by-side"];
+const SETTINGS: [&str; 5] = [
+    "planning",
+    "browser-profile",
+    "remind",
+    "side-by-side",
+    "menu-bar",
+];
 
 /// What a command says, for a person and for a program.
 #[derive(Debug)]

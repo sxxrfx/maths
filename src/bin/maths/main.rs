@@ -10,6 +10,7 @@ mod view;
 
 use std::{env, path::Path, process::ExitCode};
 
+use maths::store;
 use objc2::MainThreadMarker;
 
 /// The name the bundle gives the program.
@@ -19,11 +20,19 @@ fn main() -> ExitCode {
     let mut words = env::args();
     let name = words.next().unwrap_or_default();
     let words: Vec<String> = words.collect();
-    if words.is_empty() && Path::new(&name).file_name().is_some_and(|name| name == APP) {
-        apple::load(apple::APP_KIT);
-        let mtm = MainThreadMarker::new().expect("a program starts on its main thread");
-        app::App::install(mtm).run();
-        return ExitCode::SUCCESS;
+    if Path::new(&name).file_name().is_none_or(|name| name != APP) {
+        return cli::main(words);
     }
-    cli::main(words)
+    match words.first() {
+        None => {
+            let mtm = MainThreadMarker::new().expect("a program starts on its main thread");
+            app::App::open_and_run(mtm);
+            ExitCode::SUCCESS
+        }
+        Some(word) if word == system::REMIND => match system::hand_over(&store::home()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        },
+        Some(_) => cli::main(words),
+    }
 }
