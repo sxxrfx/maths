@@ -34,11 +34,11 @@ Only letters have pixels of their own, packed into one small picture. Squares, l
 
 ## Nothing runs while the page is closed
 
-Two things used to need a program that stays: the square in the menu bar, and the morning reminder. The reminder is handed to macOS, which shows it on its own. For someone who opens the page once a day, a square is not worth 11 MB from morning to night, so the app ends when its page closes and opens in 70 ms from the Dock, Spotlight or a reminder. "Keep in the Menu Bar" in the menu brings the square back, and then the app stays.
+Two things used to need a program that stays: the square in the menu bar, and the morning reminder. The reminder is handed to macOS, which shows it on its own. For someone who opens the page once a day, a square is not worth 13 MB from morning to night, so the app ends when its page closes and opens in 65 ms from the Dock, Spotlight or a reminder. "Keep in the Menu Bar" in the menu brings the square back, and then the app stays.
 
 What was told to macOS is written beside the data. When a command changes the plan and the app is closed, the program starts itself once more for a moment, tells macOS, and ends.
 
-An app that a program opened with `maths state`, `press`, `screenshot` or `drive` stays for ten minutes after the last question, since another usually follows.
+After `maths state`, `press`, `screenshot` or `drive` the app stays for ten minutes, since another question usually follows. The commands that record do not count, so a tutor never keeps it running.
 
 ## The start is macOS's own
 
@@ -84,12 +84,13 @@ Ten ways to do the next piece of maths were drawn with the same made-up data and
 
 | | Old | How |
 |---|---|---|
-| Installed size | 14.4 MB | `du -sk` of the app (9,356 KB) plus the `maths` command (5,099,376 bytes), in millions of bytes |
+| Installed size | 14.7 MB | all files of the app and the `maths` command, 14,664,145 bytes |
 | Memory in use | 30 MB | `footprint` of the app running since login, panel closed |
 | Memory, panel open | 60 MB | peak footprint of the same process, `vmmap --summary` |
-| Start time | 294 ms | process start to the first drawing of today's page, on a copy of the data, median of 12, in turn with the new app |
-| Command line answer | 8.0 ms | `maths today`, median of 120, in turn with the new one |
+| Start time | 231 ms | process start to the first drawing of today's page, on a copy of the data, median of 24, in turn with the new app |
+| Command line answer | 6.9 ms | `maths today`, median of 100, in turn with the new one |
+| Command line change | 7.0 ms | `maths skill set`, the same |
 | Study data on disk | 504 KB | `maths.db` |
-| Lines of code | 22,465 | from the audit |
+| Lines of code | 22,488 | all code in git, tests and tools too |
 
 `docs/BUDGET.md` has the new numbers beside these, and what stopped each one.
