@@ -7,6 +7,7 @@ pub mod day;
 pub mod edit;
 pub mod import;
 pub mod launch;
+pub mod page;
 pub mod plan;
 pub mod socket;
 pub mod store;

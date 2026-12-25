@@ -12,13 +12,20 @@ use serde_json::{Value, json};
 
 use crate::store::{Result, private_folder, refuse};
 
-fn path(home: &Path) -> PathBuf {
-    home.join("app.sock")
+/// The longest path macOS takes for a socket.
+const LONGEST: usize = 103;
+
+fn path(home: &Path) -> Result<PathBuf> {
+    let path = home.join("app.sock");
+    if path.as_os_str().len() > LONGEST {
+        return refuse(format!("{} is too long a path for the app. Choose a shorter MATHS_HOME.", home.display()));
+    }
+    Ok(path)
 }
 
 /// Sends words to the app and waits for its answer; `None` when the app is not open.
 pub fn ask(home: &Path, words: &[String]) -> Result<Option<Value>> {
-    let mut stream = match UnixStream::connect(path(home)) {
+    let mut stream = match UnixStream::connect(path(home)?) {
         Ok(stream) => stream,
         Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused) => {
             return Ok(None);
@@ -38,7 +45,7 @@ pub fn ask(home: &Path, words: &[String]) -> Result<Option<Value>> {
 /// Opens the socket, unless another copy of the app already answers on it.
 pub fn listen(home: &Path) -> Result<UnixListener> {
     private_folder(home)?;
-    let path = path(home);
+    let path = path(home)?;
     if UnixStream::connect(&path).is_ok() {
         return refuse("Maths is already open.");
     }
@@ -53,7 +60,7 @@ pub fn listen(home: &Path) -> Result<UnixListener> {
 
 pub fn close(home: &Path) {
     // Left behind, it is only a dead name that the next start replaces.
-    let _ = std::fs::remove_file(path(home));
+    let _ = path(home).map(std::fs::remove_file);
 }
 
 /// Answers every request with `answer`, one at a time, for as long as the app runs.

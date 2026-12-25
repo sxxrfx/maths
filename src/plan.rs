@@ -35,6 +35,8 @@ pub struct Subject {
     pub sections: Vec<Section>,
     pub exams: Vec<Exam>,
     pub video: Option<Video>,
+    /// Name and level from 0 to 5, the weakest first.
+    pub skills: Vec<(String, i64)>,
     pub minutes: i64,
     pub sessions: i64,
 }
@@ -228,6 +230,12 @@ pub fn subjects(store: &Store) -> Result<Vec<Subject>> {
     )?;
     for (subject, video) in videos {
         subjects[index[&subject]].video.get_or_insert(video);
+    }
+    let skills = store.all("SELECT subject, name, level FROM skill ORDER BY level, name", [], |row| {
+        Ok((row.get::<_, String>(0)?, (row.get(1)?, row.get(2)?)))
+    })?;
+    for (subject, skill) in skills {
+        subjects[index[&subject]].skills.push(skill);
     }
     Ok(subjects)
 }

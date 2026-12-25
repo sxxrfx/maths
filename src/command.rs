@@ -23,7 +23,7 @@ maths discard                      forget the session that is running
 maths log <subject|review> <minutes> [--finish] [--kind tutor] [--day 2026-12-25] [--note ...] [--again]
 maths undo                         take back the last recorded session
 maths first <subject>              do this subject next; the others keep their order
-maths open <subject> [tutor|book|video]
+maths open <subject> [tutor|book|video] [section]
 
 maths subject <subject>            its sections, exercises, skills and sessions
 maths unit done|todo <subject> <section>
@@ -37,7 +37,7 @@ maths courses                      the whole path; `maths course <id>` shows its
 maths order [subject[:tutor] ...]  see or agree the order of courses
 maths pace [mon tue wed thu fri sat sun]   blocks on each day, such as 3 3 3 3 0 0 0
 maths ease <date|off>              ease in: one block a day in that week, two in the next
-maths setting <planning|browser-profile> [value|off]
+maths setting <planning|browser-profile|remind|side-by-side> [value|off]
 maths add|set|remove <kind> ...    change anything else (maths help edit)
 
 maths import <old maths.db> [--replace]
@@ -47,7 +47,7 @@ maths app                          open the app in the menu bar
 maths show [today|<subject>|courses] / hide / quit
 maths state                        what the app's window shows, as JSON
 maths press <control>              press a control by its name
-maths screenshot <file.png> [--light|--dark on]
+maths screenshot <file.png> [--light|--dark]
 maths drive <tool> [json]          run a cua-driver tool on the app
 
 Add --json to any command to read the answer as JSON.
@@ -99,7 +99,7 @@ pub fn run(home: &Path, words: &[String]) -> Result<Output> {
 fn edit_help() -> String {
     format!(
         "maths add <kind> field=value ...\nmaths set <kind> <key> field=value ...   (field= clears it)\n\
-         maths remove <kind> <key>\n\nA section's key is subject/section, an exercise's subject/section/exercise,\n\
+         maths remove <kind> <key>\n\nA section's key is subject/section, an exercise's subject/section/exercise, a skill's subject/skill,\n\
          and the rest have an id.\n\n{}",
         edit::help()
     )
@@ -121,9 +121,9 @@ fn read(store: &Store, verb: &str, mut args: Args) -> Result<Output> {
         }
         "open" => {
             let id = args.need("which subject")?;
-            let what = args.take();
+            let (what, section) = (args.take(), args.take());
             args.finish()?;
-            open(store, &id, what.as_deref())
+            open(store, &id, what.as_deref(), section.as_deref())
         }
         "courses" => {
             args.finish()?;
@@ -169,7 +169,8 @@ fn setting_key(name: &str) -> Result<&'static str> {
         "planning" => Ok("planning"),
         "browser-profile" => Ok("browser-profile"),
         "remind" => Ok("remind"),
-        _ => refuse(format!("There is no setting {name}. There are planning, browser-profile and remind.")),
+        "side-by-side" => Ok("side-by-side"),
+        _ => refuse(format!("There is no setting {name}. There are planning, browser-profile, remind and side-by-side.")),
     }
 }
 
@@ -191,11 +192,6 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
          WHERE section IN (SELECT id FROM section WHERE subject = ?1) ORDER BY section, CAST(label AS INTEGER), label",
         [id],
         |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?, row.get::<_, String>(3)?)),
-    )?;
-    let skills = store.all(
-        "SELECT name, level, changed_on FROM skill WHERE subject = ?1 ORDER BY level, name",
-        [id],
-        |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?, row.get::<_, String>(2)?)),
     )?;
     let videos = store.all(
         "SELECT id, title, url, status FROM video WHERE subject = ?1 ORDER BY position, id",
@@ -225,9 +221,9 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
             _ = writeln!(text, "  {mark} {:<5} {}{gap}{note}", section.label, section.title);
         }
     }
-    if !skills.is_empty() {
+    if !subject.skills.is_empty() {
         text += "\nSkills, from the tutor\n";
-        for (name, level, _) in &skills {
+        for (name, level) in &subject.skills {
             _ = writeln!(text, "  {level}/5 {name}");
         }
     }
@@ -248,38 +244,48 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
             })
         })
         .collect();
-    json["skills"] = skills.iter().map(|(name, level, on)| json!({ "name": name, "level": level, "changed_on": on })).collect();
+    json["skills"] = subject.skills.iter().map(|(name, level)| json!({ "name": name, "level": level })).collect();
     json["checks"] = subject.exams.iter().map(exam_json).collect();
     json["videos"] = videos.iter().map(|(id, title, url, status)| json!({ "id": id, "title": title, "url": url, "done": status == "done" })).collect();
     json["log"] = sessions.into();
     Ok(Output::new(text, json))
 }
 
-fn open(store: &Store, id: &str, what: Option<&str>) -> Result<Output> {
+fn open(store: &Store, id: &str, what: Option<&str>, label: Option<&str>) -> Result<Output> {
     let today = Today::load(store)?;
+    if id == "planning" {
+        let link = today.planning.map(launch::Target::Thread);
+        return finish_open("Planning", link.into_iter().collect());
+    }
     let index = named(&today.subjects, id)?;
     let subject = &today.subjects[index];
-    // The page to open at is the one for the section this subject has reached.
-    let page = match subject.step(today.date, 0) {
-        Step::Section(section) => subject.sections[section].page,
-        Step::Check(_) | Step::Final => None,
+    // Without a section, the one this subject has reached.
+    let section = match (label, subject.step(today.date, 0)) {
+        (Some(label), _) => {
+            edit::section(store, &format!("{id}/{label}"))?;
+            subject.sections.iter().find(|section| section.label == label)
+        }
+        (None, Step::Section(section)) => subject.sections.get(section),
+        (None, Step::Check(_) | Step::Final) => None,
     };
+    let page = section.and_then(|section| section.page);
     let tutor = today.thread(index).map(|link| launch::Target::Thread(link.to_owned()));
-    let book = subject.file.as_deref().map(|file| launch::Target::Book { file: file.to_owned(), page });
+    let book = subject.file.clone().map(|file| launch::Target::Book { file, page });
     let video = subject.video.as_ref().map(|video| launch::Target::Web(video.url.clone()));
-    let wanted: Vec<Option<launch::Target>> = match what {
-        None => return finish_open(subject, [book, tutor].into_iter().flatten().collect()),
+    let wanted = match what {
+        // The tutor comes last, so it is the window in front.
+        None => vec![book, tutor],
         Some("tutor") => vec![tutor],
         Some("book") => vec![book],
         Some("video") => vec![video],
         Some(other) => return refuse(format!("Open the tutor, book or video, not {other}.")),
     };
-    finish_open(subject, wanted.into_iter().flatten().collect())
+    finish_open(&subject.name, wanted.into_iter().flatten().collect())
 }
 
-fn finish_open(subject: &Subject, open: Vec<launch::Target>) -> Result<Output> {
+fn finish_open(name: &str, open: Vec<launch::Target>) -> Result<Output> {
     if open.is_empty() {
-        return refuse(format!("{} has nothing like that to open yet.", subject.name));
+        return refuse(format!("{name} has nothing like that to open yet."));
     }
     let links: Vec<String> = open.iter().map(launch::Target::link).collect();
     let mut output = Output::new(format!("Opening {}\n", links.join("\n        ")), json!({ "ok": true, "open": links }));
@@ -829,6 +835,12 @@ fn bring_in(home: &Path, mut args: Args) -> Result<Output> {
     }
     let fresh = Store::in_memory(home)?;
     let report = import::import(&fresh, Path::new(&old))?;
+    // The old app has none of these, so what was chosen here stays.
+    if let Ok(current) = Store::open(home) {
+        for key in ["planning", "browser-profile", "remind", "side-by-side"] {
+            fresh.set(key, current.setting(key)?.as_deref())?;
+        }
+    }
     let kept = fresh.save_as_current()?;
     let mut text = String::from("Brought in:\n");
     for (table, count) in &report.rows {

@@ -16,7 +16,7 @@ struct Kind {
     fields: &'static [&'static str],
 }
 
-const KINDS: [Kind; 8] = [
+const KINDS: [Kind; 9] = [
     Kind { name: "subject", fields: &["id", "name", "book", "file", "thread", "status", "role", "cover", "position"] },
     Kind {
         name: "section",
@@ -27,6 +27,7 @@ const KINDS: [Kind; 8] = [
         name: "video",
         fields: &["subject", "section", "title", "url", "minutes", "image", "status", "done_on", "position"],
     },
+    Kind { name: "skill", fields: &["name", "level"] },
     Kind { name: "session", fields: &["day", "minutes", "kind", "note"] },
     Kind { name: "exam", fields: &["subject", "chapter", "title", "kind", "due_on", "status", "score", "taken_on"] },
     Kind {
@@ -64,6 +65,12 @@ fn find(store: &Store, kind: &Kind, key: &str) -> Result<(String, Vec<Sql>)> {
                 return refuse("Name an exercise as subject/section/exercise, such as la/1A/3.");
             };
             ("section = ?1 AND label = ?2", vec![Sql::Integer(section(store, place)?), Sql::Text(label.into())])
+        }
+        "skill" => {
+            let Some((subject, name)) = key.split_once('/') else {
+                return refuse("Name a skill as subject/skill, such as \"la/Span\".");
+            };
+            ("subject = ?1 AND name = ?2", vec![Sql::Text(subject.into()), Sql::Text(name.into())])
         }
         _ => ("id = ?1", vec![Sql::Text(key.into())]),
     };
@@ -140,8 +147,11 @@ pub fn set(store: &Store, name: &str, key: &str, words: &[String]) -> Result<Str
 
 pub fn add(store: &Store, name: &str, words: &[String]) -> Result<String> {
     let kind = kind(name)?;
-    if matches!(kind.name, "exercise" | "session") {
-        return refuse(format!("Use `maths {}` for that.", if kind.name == "session" { "log" } else { "exercise add" }));
+    match kind.name {
+        "exercise" => return refuse("Use `maths exercise add` for that."),
+        "skill" => return refuse("Use `maths skill set` for that."),
+        "session" => return refuse("Use `maths log` for that."),
+        _ => {}
     }
     let mut fields = fields(kind, words)?;
     if kind.fields.contains(&"position") && !fields.iter().any(|(name, _)| *name == "position") {

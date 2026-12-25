@@ -87,12 +87,12 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
     let mut command = match bundle {
         Some(bundle) => {
             let mut open = Command::new("/usr/bin/open");
-            open.arg("-g").arg("--env").arg(format!("MATHS_HOME={}", home.display())).arg(bundle);
+            open.arg("-g").arg("--env").arg(format!("MATHS_HOME={}", home.display())).args(["--env", "MATHS_QUIET=1"]).arg(bundle);
             open
         }
         None => {
             let mut app = Command::new(folder.join("maths-app"));
-            app.env("MATHS_HOME", home).process_group(0).stdin(std::process::Stdio::null());
+            app.env("MATHS_HOME", home).env("MATHS_QUIET", "1").process_group(0).stdin(std::process::Stdio::null());
             app.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
             app
         }

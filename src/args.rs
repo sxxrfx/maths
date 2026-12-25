@@ -3,7 +3,7 @@
 use crate::store::{Result, refuse};
 
 /// Options that stand alone; every other `--option` takes the next word.
-const FLAGS: [&str; 7] = ["finish", "passed", "failed", "again", "quiet", "replace", "light"];
+const FLAGS: [&str; 8] = ["finish", "passed", "failed", "again", "quiet", "replace", "light", "dark"];
 
 #[derive(Debug, Default)]
 pub struct Args {
