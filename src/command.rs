@@ -270,7 +270,7 @@ fn subject_page(store: &Store, id: &str) -> Result<Output> {
         for section in sections {
             let mark = if section.done { "■" } else { "□" };
             let note = section.exercises();
-            let gap = if note.is_empty() { "" } else { "  · " };
+            let gap = if note.is_empty() { "" } else { ",  " };
             _ = writeln!(
                 text,
                 "  {mark} {:<5} {}{gap}{note}",
@@ -468,19 +468,19 @@ fn course(store: &Store, id: &str) -> Result<Output> {
         let word = |key: &str| book[key].as_str().unwrap_or_default().to_owned();
         _ = writeln!(
             text,
-            "  {:<4} {}, {}{}{} · {} of 10 departments",
+            "  {:<4} {}, {}{}{}, {} of 10 departments",
             book["id"],
             word("author"),
             word("title"),
             if book["plan"] == true {
-                " · your plan"
+                ", your plan"
             } else {
                 ""
             },
             if word("level").is_empty() {
                 String::new()
             } else {
-                format!(" · {}", word("level"))
+                format!(", {}", word("level"))
             },
             book["cited_by"].as_array().map_or(0, Vec::len),
         );
@@ -940,7 +940,14 @@ fn undo(store: &Store) -> Result<Output> {
         )?;
     }
     store.run("DELETE FROM session WHERE id = ?1", [id])?;
-    let name = subject.clone().unwrap_or_else(|| "review".into());
+    let name = match &subject {
+        Some(id) => store
+            .one("SELECT name FROM subject WHERE id = ?1", [id], |row| {
+                row.get(0)
+            })?
+            .unwrap_or_else(|| id.clone()),
+        None => "review".into(),
+    };
     if let (Some(subject), Some(kind)) = (subject, took) {
         plan::give_back(store, Turn { subject, kind })?;
     }

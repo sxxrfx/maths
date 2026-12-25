@@ -153,6 +153,9 @@ fn drive(home: &Path, words: &[String]) -> Result<(String, Value)> {
     };
     input["pid"] = state["pid"].clone();
     if tool == "get_window_state" && input["window_id"].is_null() {
+        if state["window"].is_null() {
+            return refuse("The panel is closed. Open it with `maths show`.");
+        }
         input["window_id"] = state["window"].clone();
     }
     let output = Command::new(driver)
