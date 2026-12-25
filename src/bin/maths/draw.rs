@@ -3,15 +3,14 @@
 use maths::page::{Font, Ink, Item, Mark, Rect, Shape};
 use objc2::{AnyThread, rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{
-    NSAttributedStringNSExtendedStringDrawing, NSBaselineOffsetAttributeName, NSBezierPath,
-    NSColor, NSFont, NSFontAttributeName, NSFontWeightRegular, NSFontWeightSemibold,
-    NSForegroundColorAttributeName, NSLineBreakMode, NSMutableParagraphStyle,
-    NSParagraphStyleAttributeName, NSStringDrawingOptions, NSTextAlignment,
-    NSUnderlineStyleAttributeName,
+    NSAttributedStringNSExtendedStringDrawing, NSBezierPath, NSColor, NSFont, NSLineBreakMode,
+    NSMutableParagraphStyle, NSStringDrawingOptions, NSTextAlignment,
 };
 use objc2_foundation::{
     NSAttributedString, NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString,
 };
+
+use crate::apple::name;
 
 /// Paper and ink by day, a blackboard by night.
 pub struct Colours {
@@ -52,6 +51,10 @@ pub fn colour(hex: u32) -> Retained<NSColor> {
     NSColor::colorWithSRGBRed_green_blue_alpha(part(16), part(8), part(0), 1.0)
 }
 
+/// AppKit's own values for these weights.
+const REGULAR: f64 = 0.0;
+const SEMIBOLD: f64 = 0.3;
+
 fn font(kind: Font) -> Retained<NSFont> {
     // STIX Two comes with macOS; if it is ever missing, the system's serif is close enough.
     let serif = |name: &str, size: f64| {
@@ -62,9 +65,8 @@ fn font(kind: Font) -> Retained<NSFont> {
         Font::Title => serif("STIXTwoText_Medium", 34.0),
         Font::Clock => serif("STIXTwoText", 22.0),
         Font::Row => serif("STIXTwoText", 16.0),
-        // SAFETY: these weights are constants AppKit always has.
-        Font::Body => NSFont::systemFontOfSize_weight(13.0, unsafe { NSFontWeightRegular }),
-        Font::Strong => NSFont::systemFontOfSize_weight(13.0, unsafe { NSFontWeightSemibold }),
+        Font::Body => NSFont::systemFontOfSize_weight(13.0, REGULAR),
+        Font::Strong => NSFont::systemFontOfSize_weight(13.0, SEMIBOLD),
     }
 }
 
@@ -92,14 +94,14 @@ fn styled(
     });
     // A fixed line height puts all the spare room above the letters; half of it belongs below.
     let spare = (kind.line() - (font.ascender() - font.descender())) / 2.0;
-    // SAFETY: the keys are constants AppKit always has, each paired below with the type it wants.
+    // SAFETY: each key is paired below with the type it wants.
     unsafe {
         let keys = [
-            NSFontAttributeName,
-            NSForegroundColorAttributeName,
-            NSParagraphStyleAttributeName,
-            NSBaselineOffsetAttributeName,
-            NSUnderlineStyleAttributeName,
+            name(c"NSFontAttributeName"),
+            name(c"NSForegroundColorAttributeName"),
+            name(c"NSParagraphStyleAttributeName"),
+            name(c"NSBaselineOffsetAttributeName"),
+            name(c"NSUnderlineStyleAttributeName"),
         ];
         let values: [Retained<AnyObject>; 5] = [
             font.into(),

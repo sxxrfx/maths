@@ -1,25 +1,25 @@
 //! What macOS does for the app: the reminder, and opening it at login. Both are off until asked for.
 
-use block2::RcBlock;
+use block2::{DynBlock, RcBlock};
+use dispatch2::DispatchQueue;
 use maths::{
     plan,
     store::{Result, Store, refuse},
     today::Today,
 };
 use objc2::{
-    class, msg_send,
+    ClassType, class, define_class, msg_send,
     rc::Retained,
     runtime::{AnyObject, Bool, ProtocolObject},
 };
-use objc2_foundation::{NSBundle, NSDateComponents, NSError, NSString};
+use objc2_foundation::{NSBundle, NSDateComponents, NSError, NSObject, NSObjectProtocol, NSString};
 use objc2_user_notifications::{
     UNAuthorizationOptions, UNCalendarNotificationTrigger, UNMutableNotificationContent,
-    UNNotificationRequest, UNNotificationSound, UNUserNotificationCenter,
+    UNNotificationRequest, UNNotificationResponse, UNNotificationSound, UNUserNotificationCenter,
     UNUserNotificationCenterDelegate,
 };
 
-#[link(name = "ServiceManagement", kind = "framework")]
-unsafe extern "C" {}
+use crate::{app, apple};
 
 pub const REMIND_AT: &str = "08:30";
 
@@ -67,11 +67,30 @@ impl Reminder {
     }
 }
 
-/// Clicking a reminder opens the panel.
-pub fn answer_reminders(app: &ProtocolObject<dyn UNUserNotificationCenterDelegate>) {
-    if bundled() {
-        UNUserNotificationCenter::currentNotificationCenter().setDelegate(Some(app));
+define_class!(
+    /// Clicking a reminder opens the panel.
+    #[unsafe(super(NSObject))]
+    struct Clicks;
+
+    unsafe impl NSObjectProtocol for Clicks {}
+
+    unsafe impl UNUserNotificationCenterDelegate for Clicks {
+        #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
+        fn clicked(
+            &self,
+            _: &UNUserNotificationCenter,
+            _: &UNNotificationResponse,
+            done: &DynBlock<dyn Fn()>,
+        ) {
+            DispatchQueue::main().exec_async(app::show);
+            done.call(());
+        }
     }
+);
+
+thread_local! {
+    // SAFETY: NSObject's own way to make one.
+    static CLICKS: Retained<Clicks> = unsafe { msg_send![Clicks::class(), new] };
 }
 
 /// Replaces what macOS was asked before. Asks for permission the first time there is something to say.
@@ -79,7 +98,9 @@ pub fn remind(reminder: Option<&Reminder>) {
     if !bundled() {
         return;
     }
+    apple::load(apple::NOTIFICATIONS);
     let center = UNUserNotificationCenter::currentNotificationCenter();
+    CLICKS.with(|clicks| center.setDelegate(Some(ProtocolObject::from_ref(&**clicks))));
     center.removeAllPendingNotificationRequests();
     let Some(reminder) = reminder else { return };
     // Whether they agree is theirs to change later in System Settings, so the answer is not needed.
@@ -114,6 +135,7 @@ fn service() -> Option<Retained<AnyObject>> {
     if !bundled() {
         return None;
     }
+    apple::load(apple::SERVICES);
     // SAFETY: the class and its method exist since macOS 13, the oldest the app allows.
     unsafe { msg_send![class!(SMAppService), mainAppService] }
 }

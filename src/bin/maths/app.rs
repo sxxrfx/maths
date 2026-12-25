@@ -26,22 +26,19 @@ use objc2::{
     sel,
 };
 use objc2_app_kit::{
-    NSAffineTransformNSAppKitAdditions, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
-    NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSBezierPath,
-    NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSControlStateValueOff,
-    NSControlStateValueOn, NSDeviceRGBColorSpace, NSEventMask, NSEventType, NSGraphicsContext,
+    NSAffineTransformNSAppKitAdditions, NSApplication, NSApplicationActivationPolicy,
+    NSApplicationDelegate, NSBezierPath, NSBitmapImageFileType, NSBitmapImageRep, NSColor,
+    NSControlStateValueOff, NSControlStateValueOn, NSEventMask, NSEventType, NSGraphicsContext,
     NSImage, NSMenu, NSMenuItem, NSScreen, NSStatusBar, NSStatusItem, NSWorkspace,
 };
 use objc2_foundation::{
     NSAffineTransform, NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject,
     NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL,
 };
-use objc2_user_notifications::{
-    UNNotificationResponse, UNUserNotificationCenter, UNUserNotificationCenterDelegate,
-};
 use serde_json::{Value, json};
 
 use crate::{
+    apple::name,
     draw, system,
     view::{PageView, Panel},
 };
@@ -57,6 +54,10 @@ fn with<T>(work: impl FnOnce(&App) -> T) -> Option<T> {
 
 pub fn refresh() {
     with(App::refresh);
+}
+
+pub fn show() {
+    with(|app| app.show(true));
 }
 
 pub fn hide() {
@@ -134,19 +135,6 @@ define_class!(
         #[unsafe(method(applicationWillTerminate:))]
         fn ending(&self, _note: &NSNotification) {
             socket::close(&self.ivars().home);
-        }
-    }
-
-    unsafe impl UNUserNotificationCenterDelegate for App {
-        #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
-        fn reminder_clicked(
-            &self,
-            _center: &UNUserNotificationCenter,
-            _response: &UNNotificationResponse,
-            done: &block2::DynBlock<dyn Fn()>,
-        ) {
-            self.show(true);
-            done.call(());
         }
     }
 
@@ -252,11 +240,10 @@ impl App {
             NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
                 self,
                 sel!(dayChanged:),
-                Some(objc2_foundation::NSCalendarDayChangedNotification),
+                Some(name(c"NSCalendarDayChangedNotification")),
                 None,
             );
         }
-        system::answer_reminders(ProtocolObject::from_ref(self));
         self.refresh();
         // Opened by hand, the panel is what they came for. At login, or for an agent, it waits.
         if std::env::var_os("MATHS_QUIET").is_none() && !system::opened_at_login() {
@@ -268,12 +255,10 @@ impl App {
 
     fn dark(&self) -> bool {
         let look = NSApplication::sharedApplication(self.mtm()).effectiveAppearance();
-        // SAFETY: both names are constants AppKit always has.
-        unsafe {
-            let names = NSArray::from_slice(&[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]);
-            look.bestMatchFromAppearancesWithNames(&names)
-                .is_some_and(|name| &*name == NSAppearanceNameDarkAqua)
-        }
+        let dark = name(c"NSAppearanceNameDarkAqua");
+        let names = NSArray::from_slice(&[name(c"NSAppearanceNameAqua"), dark]);
+        look.bestMatchFromAppearancesWithNames(&names)
+            .is_some_and(|best| &*best == dark)
     }
 
     /// Reads the data and lays the current page out.
@@ -891,7 +876,7 @@ fn picture(items: &[Item], height: f64, dark: bool, file: &Path) -> Result<()> {
     // SAFETY: no planes are given, so AppKit allocates them to match the numbers.
     let bitmap = unsafe {
         NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
-            NSBitmapImageRep::alloc(), std::ptr::null_mut(), wide, tall, 8, 4, true, false, NSDeviceRGBColorSpace, 0, 0,
+            NSBitmapImageRep::alloc(), std::ptr::null_mut(), wide, tall, 8, 4, true, false, name(c"NSDeviceRGBColorSpace"), 0, 0,
         )
     };
     let context = bitmap

@@ -10,13 +10,13 @@ use objc2::{
     runtime::AnyObject,
 };
 use objc2_app_kit::{
-    NSAccessibility, NSAccessibilityButtonRole, NSAccessibilityElement, NSAccessibilityGroupRole,
-    NSAccessibilityStaticTextRole, NSBackingStoreType, NSColor, NSEvent, NSEventModifierFlags,
-    NSPanel, NSScrollView, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowStyleMask,
+    NSAccessibility, NSAccessibilityElement, NSBackingStoreType, NSColor, NSEvent,
+    NSEventModifierFlags, NSPanel, NSScrollView, NSTrackingArea, NSTrackingAreaOptions, NSView,
+    NSWindowStyleMask,
 };
-use objc2_foundation::{NSArray, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{NSArray, NSCopying, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 
-use crate::{app, draw};
+use crate::{app, apple::name, draw};
 
 #[derive(Default)]
 pub struct Shown {
@@ -56,6 +56,7 @@ define_class!(
         fn draw(&self, dirty: NSRect) {
             let shown = self.ivars();
             draw::page(&shown.items.borrow(), draw::colours(shown.dark.get()), shown.hover.get(), shown.focus.get(), dirty);
+            say_first_drawing();
         }
 
         #[unsafe(method(viewDidChangeEffectiveAppearance))]
@@ -133,8 +134,7 @@ define_class!(
 
         #[unsafe(method_id(accessibilityRole))]
         fn role(&self) -> Option<Retained<NSString>> {
-            // SAFETY: a constant AppKit always has.
-            Some(NSString::from_str(&unsafe { NSAccessibilityGroupRole }.to_string()))
+            Some(name(c"NSAccessibilityGroupRole").copy())
         }
 
         #[unsafe(method_id(accessibilityLabel))]
@@ -283,16 +283,16 @@ impl Voice {
             view: Weak::new(view),
             index,
         });
-        // SAFETY: a plain initializer, and roles that are constants AppKit always has.
+        // SAFETY: a plain initializer.
         unsafe {
             let voice: Retained<Self> = msg_send![super(this), init];
-            let name = NSString::from_str(&item.name);
+            let label = NSString::from_str(&item.name);
             if item.act.is_some() {
-                voice.setAccessibilityRole(Some(NSAccessibilityButtonRole));
-                voice.setAccessibilityLabel(Some(&name));
+                voice.setAccessibilityRole(Some(name(c"NSAccessibilityButtonRole")));
+                voice.setAccessibilityLabel(Some(&label));
             } else {
-                voice.setAccessibilityRole(Some(NSAccessibilityStaticTextRole));
-                voice.setAccessibilityValue(Some(&name));
+                voice.setAccessibilityRole(Some(name(c"NSAccessibilityStaticTextRole")));
+                voice.setAccessibilityValue(Some(&label));
             }
             voice.setAccessibilityEnabled(true);
             voice.setAccessibilityParent(Some(view));
@@ -369,4 +369,18 @@ impl Panel {
             scroll.setBackgroundColor(paper);
         }
     }
+}
+
+/// With `MATHS_TIMING` set, prints when the page was first drawn, in milliseconds since 1970, so
+/// the time from launch can be measured from outside.
+fn say_first_drawing() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        if std::env::var_os("MATHS_TIMING").is_some() {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default();
+            println!("{:.1}", now.as_secs_f64() * 1000.0);
+        }
+    });
 }

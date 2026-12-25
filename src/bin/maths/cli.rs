@@ -1,4 +1,4 @@
-//! `maths`, the command line.
+//! The command line.
 
 use std::{
     env,
@@ -14,11 +14,12 @@ use maths::{
 };
 use serde_json::{Value, json};
 
+use crate::APP;
+
 /// Commands the open app answers, since they are about its window.
 const WINDOW: [&str; 6] = ["show", "hide", "quit", "state", "press", "screenshot"];
 
-fn main() -> ExitCode {
-    let mut words: Vec<String> = env::args().skip(1).collect();
+pub fn main(mut words: Vec<String>) -> ExitCode {
     let before = words.len();
     words.retain(|word| word != "--json");
     let as_json = words.len() < before;
@@ -98,7 +99,6 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
     }
     let here = env::current_exe()?.canonicalize()?;
     let folder = here.parent().unwrap_or(Path::new("/"));
-    // Maths.app/Contents/Helpers/maths, or next to it in a build folder.
     let bundle = folder
         .ancestors()
         .find(|path| path.extension().is_some_and(|end| end == "app"));
@@ -113,8 +113,9 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
             open
         }
         None => {
-            let mut app = Command::new(folder.join("maths-app"));
-            app.env("MATHS_HOME", home)
+            let mut app = Command::new(&here);
+            app.arg0(APP)
+                .env("MATHS_HOME", home)
                 .env("MATHS_QUIET", "1")
                 .process_group(0)
                 .stdin(std::process::Stdio::null());
