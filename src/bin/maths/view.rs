@@ -3,7 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 
-use maths::page::{Act, Item, Shape, WIDTH};
+use maths::page::{Act, Item, Shape, WIDTH, whole};
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
     rc::{Retained, Weak},
@@ -30,8 +30,8 @@ pub struct Drawn {
 }
 
 impl Drawn {
-    pub fn new((items, height): (Vec<Item>, f64), dark: bool, scale: f64) -> Self {
-        let sheet = Sheet::new(&items, height, dark, scale);
+    pub fn new((items, height): (Vec<Item>, f64), dark: bool, scale: f64, moving: bool) -> Self {
+        let sheet = Sheet::new(&items, height, dark, scale, moving);
         Self { items, sheet }
     }
 }
@@ -118,10 +118,14 @@ define_class!(
             const ESCAPE: u16 = 53;
             const DOWN: u16 = 125;
             const UP: u16 = 126;
+            const LEFT: u16 = 123;
+            const RIGHT: u16 = 124;
             match event.keyCode() {
                 TAB if event.modifierFlags().contains(NSEventModifierFlags::Shift) => self.move_focus(false),
                 TAB | DOWN => self.move_focus(true),
                 UP => self.move_focus(false),
+                LEFT => self.move_part(false),
+                RIGHT => self.move_part(true),
                 RETURN | ENTER | SPACE => self.press(self.ivars().focus.get()),
                 ESCAPE => app::hide(),
                 // SAFETY: passes the event on exactly as it came.
@@ -200,7 +204,7 @@ impl PageView {
             self.with(|page| page.items.get(index).map(|item| item.name.clone()))?
         });
         shown.focus.set(focused.and_then(|name| {
-            let here = |item: &Item| item.act.is_some() && item.name == name;
+            let here = |item: &Item| item.stops() && item.name == name;
             page.items.iter().position(here)
         }));
         shown.hover.set(None);
@@ -228,7 +232,10 @@ impl PageView {
     fn hover_at(&self, event: &NSEvent) {
         let at = self.convertPoint_fromView(event.locationInWindow(), None);
         // The last drawn is on top.
-        let under = |item: &Item| item.act.is_some() && item.at.holds(at.x, at.y);
+        let under = |item: &Item| {
+            let reacts = item.act.is_some() || matches!(item.shape, Shape::Cell(_));
+            reacts && item.at.holds(at.x, at.y)
+        };
         let hover = self.with(|page| page.items.iter().rposition(under));
         let hover = hover.flatten();
         if self.ivars().hover.replace(hover) != hover {
@@ -237,33 +244,65 @@ impl PageView {
     }
 
     fn move_focus(&self, forward: bool) {
-        let shown = self.ivars();
-        // The map's squares are left out: the list under it leads to the same pages.
-        let stop = |item: &Item| item.act.is_some() && !matches!(item.shape, Shape::Cell(_));
-        let stops = self.with(|page| {
-            let items = page.items.iter().enumerate();
-            let stops = items.filter(|(_, item)| stop(item));
-            stops
-                .map(|(index, item)| (index, draw::rect(&item.at)))
-                .collect::<Vec<_>>()
+        let focus = self.ivars().focus.get();
+        let next = self.with(|page| {
+            let items = &page.items;
+            // A map or chart is one stop, on the part that is lit by itself.
+            let stop = |index: &usize| match (whole(items, *index), &items[*index].shape) {
+                (Some(whole), Shape::Cell(part)) => {
+                    let at = match &items[whole].shape {
+                        Shape::Map(map) => map.at,
+                        Shape::Chart(chart) => chart.at,
+                        _ => return false,
+                    };
+                    *part == at && items[*index].stops()
+                }
+                _ => items[*index].stops(),
+            };
+            let stops: Vec<usize> = (0..items.len()).filter(stop).collect();
+            let at = focus.and_then(|focus| {
+                let own = |stop: usize| {
+                    let group = whole(items, focus);
+                    stop == focus || group.is_some() && whole(items, stop) == group
+                };
+                stops.iter().position(|&stop| own(stop))
+            });
+            let next = match (at, forward) {
+                (None, true) => 0,
+                (None, false) => stops.len().checked_sub(1)?,
+                (Some(at), true) => (at + 1) % stops.len(),
+                (Some(at), false) => (at + stops.len() - 1) % stops.len(),
+            };
+            stops.get(next).copied()
         });
-        let stops = stops.unwrap_or_default();
-        if stops.is_empty() {
-            return;
+        self.focus_on(next.flatten());
+    }
+
+    /// Goes to the next part of the map or chart the keyboard is on.
+    fn move_part(&self, forward: bool) {
+        let next = self.with(|page| {
+            let items = &page.items;
+            let focus = self.ivars().focus.get()?;
+            let own = whole(items, focus)?;
+            let part = |index: &usize| whole(items, *index) == Some(own) && items[*index].stops();
+            if forward {
+                (focus + 1..items.len()).find(part)
+            } else {
+                (0..focus).rev().find(part)
+            }
+        });
+        self.focus_on(next.flatten());
+    }
+
+    fn focus_on(&self, index: Option<usize>) {
+        let at = index.and_then(|index| {
+            self.with(|page| page.items.get(index).map(|item| draw::rect(&item.at)))?
+        });
+        if let Some(at) = at {
+            self.ivars().focus.set(index);
+            self.scrollRectToVisible(at);
+            self.touch();
         }
-        let at = shown
-            .focus
-            .get()
-            .and_then(|focus| stops.iter().position(|stop| stop.0 == focus));
-        let next = match (at, forward) {
-            (None, true) => 0,
-            (None, false) => stops.len() - 1,
-            (Some(at), true) => (at + 1) % stops.len(),
-            (Some(at), false) => (at + stops.len() - 1) % stops.len(),
-        };
-        shown.focus.set(Some(stops[next].0));
-        self.scrollRectToVisible(stops[next].1);
-        self.touch();
     }
 
     fn press(&self, index: Option<usize>) {
@@ -388,7 +427,8 @@ impl Panel {
     fn hold(&self, content: &NSView) {
         content.setWantsLayer(true);
         if let Some(layer) = content.layer() {
-            layer.setCornerRadius(14.0);
+            // Round enough to run beside the corners of the tiles in it.
+            layer.setCornerRadius(26.0);
             layer.setMasksToBounds(true);
         }
         self.setContentView(Some(content));

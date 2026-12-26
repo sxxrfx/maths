@@ -102,7 +102,6 @@ functions! {
     fn CGMainDisplayID() -> u32;
     fn MTLCopyAllDevices() -> *mut Object;
     fn CTFontCreateUIFontForLanguage(kind: u32, size: f64, language: *const NSString) -> *mut Object;
-    fn CTFontCreateWithName(name: &NSString, size: f64, turn: Turn) -> *mut Object;
     fn CTFontCreateCopyWithAttributes(font: &Object, size: f64, turn: Turn, wanted: &Object) -> *mut Object;
     fn CTFontDescriptorCreateWithAttributes(wanted: *const Object) -> *mut Object;
     fn CTFontGetAscent(font: &Object) -> f64;
@@ -125,8 +124,9 @@ functions! {
     fn CGContextScaleCTM(context: &CGContext, x: f64, y: f64);
     fn CGContextTranslateCTM(context: &CGContext, x: f64, y: f64);
     fn CGContextSetTextPosition(context: &CGContext, x: f64, y: f64);
+    fn CACurrentMediaTime() -> f64;
     fn CGPathCreateMutable() -> *mut CGMutablePath;
-    fn CGPathAddRect(path: &CGMutablePath, turn: Turn, at: NSRect);
+    fn CGPathAddRoundedRect(path: &CGMutablePath, turn: Turn, at: NSRect, wide: f64, tall: f64);
     fn CGPathMoveToPoint(path: &CGMutablePath, turn: Turn, x: f64, y: f64);
     fn CGPathAddCurveToPoint(path: &CGMutablePath, turn: Turn, ax: f64, ay: f64, bx: f64, by: f64, x: f64, y: f64);
 }

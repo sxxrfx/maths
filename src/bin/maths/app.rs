@@ -130,6 +130,12 @@ pub struct State {
     opening: Cell<usize>,
     /// When an agent last asked something.
     asked: Cell<Option<Instant>>,
+    /// Sessions today, as far as the open panel knows.
+    sessions: Cell<Option<i64>>,
+    /// A session ended while the panel was open, and its result is shown until the next begins.
+    ended: Cell<bool>,
+    /// Pages whose charts have appeared before; they are simply there from then on.
+    seen: RefCell<Vec<Page>>,
 }
 
 define_class!(
@@ -211,9 +217,9 @@ impl First {
         let kept = read.as_ref().is_ok_and(|(store, _)| kept(&store.record));
         let page = (!quiet && listener.is_ok()).then(|| {
             apple::load(apple::APP_KIT);
-            let page = lay_out(home, &Page::Today, None, None, &read);
+            let page = lay_out(home, &Page::Today, false, None, None, &read);
             // Both are looked at again once the app can say what is true.
-            Drawn::new(page, system::dark(), 2.0)
+            Drawn::new(page, system::dark(), 2.0, false)
         });
         Self {
             listener,
@@ -257,6 +263,9 @@ impl App {
             reminder: RefCell::default(),
             opening: Cell::new(0),
             asked: Cell::new(None),
+            sessions: Cell::new(None),
+            ended: Cell::new(false),
+            seen: RefCell::default(),
         });
         // SAFETY: NSObject's own initializer.
         let app: Retained<Self> = unsafe { msg_send![super(this), init] };
@@ -317,7 +326,13 @@ impl App {
             self.to_front(true);
             self.look_again();
         }
-        DispatchQueue::main().exec_async(|| _ = with(|app| app.mark(&read(&app.ivars().home))));
+        DispatchQueue::main().exec_async(|| {
+            _ = with(|app| {
+                let read = read(&app.ivars().home);
+                app.mark(&read);
+                app.watch(&read);
+            });
+        });
     }
 
     /// Puts the square in the menu bar.
@@ -404,6 +419,7 @@ impl App {
         lay_out(
             &state.home,
             &state.page.borrow(),
+            state.ended.get(),
             state.picked.borrow().as_deref(),
             state.notice.borrow().as_deref(),
             read,
@@ -416,6 +432,7 @@ impl App {
         if self.ivars().window.borrow().is_none() {
             return;
         }
+        let result = self.watch(&read) && *self.ivars().page.borrow() == Page::Today;
         let (items, height) = self.page(&read);
         let look = self.look();
         let same =
@@ -425,8 +442,33 @@ impl App {
         drop(window);
         // The clock asks every few seconds, and mostly nothing is new.
         if same != Some(true) {
-            self.fit(Drawn::new((items, height), look.0, look.1));
+            let moving = (self.first_time() || result) && !system::still();
+            self.fit(Drawn::new((items, height), look.0, look.1, moving));
         }
+    }
+
+    /// Whether a session ended since the last look.
+    fn watch(&self, read: &Result<(Store, Today)>) -> bool {
+        let state = self.ivars();
+        let Ok((_, today)) = read else { return false };
+        let before = state.sessions.replace(Some(today.done));
+        let result = before.is_some_and(|before| today.done > before);
+        let undone = before.is_some_and(|before| today.done < before);
+        if result || undone || today.clock.is_some() {
+            state.ended.set(result);
+        }
+        result
+    }
+
+    /// Whether this page has charts that nobody has seen yet.
+    fn first_time(&self) -> bool {
+        let page = self.ivars().page.borrow();
+        let mut seen = self.ivars().seen.borrow_mut();
+        let first = matches!(*page, Page::Subject(_) | Page::Courses) && !seen.contains(&page);
+        if first {
+            seen.push(page.clone());
+        }
+        first
     }
 
     /// Keeps the square in the menu bar, and the reminder with macOS, as the data says.
@@ -506,8 +548,9 @@ impl App {
         if self.ivars().window.borrow().is_none() {
             let read = read(&self.ivars().home);
             self.mark(&read);
+            self.watch(&read);
             let look = self.look();
-            self.open_panel(Drawn::new(self.page(&read), look.0, look.1));
+            self.open_panel(Drawn::new(self.page(&read), look.0, look.1, false));
         }
         self.to_front(keyboard);
     }
@@ -551,6 +594,8 @@ impl App {
             self.ivars().page.replace(Page::Today);
             self.ivars().picked.take();
             self.ivars().notice.take();
+            self.ivars().sessions.take();
+            self.ivars().ended.take();
             // Whatever closed it may still have something to do.
             DispatchQueue::main().exec_async(|| _ = with(App::rest));
         }
@@ -559,7 +604,8 @@ impl App {
     /// Gives the panel its page.
     fn fit(&self, page: Drawn) {
         if let Some(Window { panel, view, .. }) = &*self.ivars().window.borrow() {
-            let paper = system::colour(draw::colours(page.sheet.dark).paper);
+            let paper = draw::colours(page::Ground::Paper, page.sheet.dark).back;
+            let paper = system::colour(paper);
             let tall = page.sheet.height > self.room().1;
             view.show(page);
             panel.scroll(view, tall, &paper);
@@ -977,7 +1023,7 @@ impl App {
                 };
                 args.finish()?;
                 let page = self.page(&read(&self.ivars().home));
-                picture(&Drawn::new(page, dark, 2.0), Path::new(&file))?;
+                picture(&Drawn::new(page, dark, 2.0, false), Path::new(&file))?;
                 said(&format!("Saved {file}"))
             }
             _ => Ok(self.state()),
@@ -1051,6 +1097,7 @@ fn read(home: &Path) -> Result<(Store, Today)> {
 fn lay_out(
     home: &Path,
     page: &Page,
+    ended: bool,
     picked: Option<&str>,
     notice: Option<&str>,
     read: &Result<(Store, Today)>,
@@ -1079,6 +1126,7 @@ fn lay_out(
     };
     // What a page is about may have been removed while it was open.
     let found = match page {
+        Page::Today if ended => Some(lay(&Content::Ended(today))),
         Page::Today => None,
         Page::Subject(id) => {
             let subject = today.subjects.iter().find(|subject| subject.id == *id);
@@ -1089,7 +1137,7 @@ fn lay_out(
         Page::Courses => {
             let open = picked.and_then(|id| run(&["course", id]).ok());
             let courses = run(&["courses"]).ok();
-            courses.map(|courses| lay(&Content::Courses(&courses, open.as_ref())))
+            courses.map(|courses| lay(&Content::Courses(today, &courses, open.as_ref())))
         }
     };
     found.unwrap_or_else(|| lay(&Content::Today(today)))

@@ -27,7 +27,7 @@ use objc2::{
     rc::Retained,
     runtime::{AnyObject, Bool, ProtocolObject},
 };
-use objc2_app_kit::NSColor;
+use objc2_app_kit::{NSColor, NSWorkspace};
 use objc2_foundation::{
     NSArray, NSBundle, NSDateComponents, NSError, NSObject, NSObjectProtocol, NSString,
     NSUserDefaults,
@@ -45,6 +45,11 @@ pub fn dark() -> bool {
     let set = NSUserDefaults::standardUserDefaults()
         .stringForKey(&NSString::from_str("AppleInterfaceStyle"));
     set.is_some_and(|set| set.to_string() == "Dark")
+}
+
+/// Whether the user asked macOS for less motion.
+pub fn still() -> bool {
+    NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
 }
 
 pub fn colour(hex: u32) -> Retained<NSColor> {

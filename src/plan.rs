@@ -42,10 +42,11 @@ pub struct Section {
     pub page: Option<i64>,
     pub done: bool,
     pub done_on: Option<Day>,
-    /// Exercises set, marked, and solved unaided.
+    /// Exercises set, marked, solved unaided, and solved with a hint.
     pub set: i64,
     pub marked: i64,
     pub unaided: i64,
+    pub hints: i64,
     /// Labels of the sections it builds on, as they are stored.
     pub needs: String,
 }
@@ -224,12 +225,13 @@ impl Subject {
 
 /// The subjects of the plan in their order, each with its sections and checks.
 pub fn subjects(record: &Record) -> Vec<Subject> {
-    let mut tallies: HashMap<i64, [i64; 3]> = HashMap::new();
+    let mut tallies: HashMap<i64, [i64; 4]> = HashMap::new();
     for exercise in &record.exercises {
-        let [set, marked, unaided] = tallies.entry(exercise.section).or_default();
+        let [set, marked, unaided, hints] = tallies.entry(exercise.section).or_default();
         *set += 1;
         *marked += i64::from(exercise.result != "assigned");
         *unaided += i64::from(exercise.result == "unaided");
+        *hints += i64::from(exercise.result == "hint");
     }
     record
         .subjects
@@ -250,7 +252,7 @@ pub fn subjects(record: &Record) -> Vec<Subject> {
                 status: subject.status.clone(),
                 sections: sections
                     .map(|row| {
-                        let [set, marked, unaided] =
+                        let [set, marked, unaided, hints] =
                             tallies.get(&row.id).copied().unwrap_or_default();
                         Section {
                             id: row.id,
@@ -263,6 +265,7 @@ pub fn subjects(record: &Record) -> Vec<Subject> {
                             set,
                             marked,
                             unaided,
+                            hints,
                             needs: row.needs.clone(),
                         }
                     })

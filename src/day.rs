@@ -80,6 +80,28 @@ impl Day {
         WEEKDAYS[self.weekday()]
     }
 
+    /// The Monday of its week.
+    pub fn monday(self) -> Self {
+        Self(self.0 - (self.0 + 3).rem_euclid(7))
+    }
+
+    /// `25 Dec`.
+    pub fn short(self) -> String {
+        let (_, month, day) = self.civil();
+        format!("{day} {}", &MONTHS[month - 1][..3])
+    }
+
+    /// The week that starts on this day: `21 to 27 Dec`, `28 Dec to 3 Jan`.
+    pub fn week(self) -> String {
+        let last = Self(self.0 + 6);
+        let ((_, month, day), (_, other, _)) = (self.civil(), last.civil());
+        if month == other {
+            format!("{day} to {}", last.short())
+        } else {
+            format!("{} to {}", self.short(), last.short())
+        }
+    }
+
     /// `Friday 25 December`.
     pub fn long(self) -> String {
         let (_, month, day) = self.civil();
@@ -123,6 +145,14 @@ mod tests {
             Day::parse("2026-12-25").unwrap().long(),
             "Friday 25 December"
         );
+    }
+
+    #[test]
+    fn a_week_is_named_by_its_ends() {
+        let friday = Day::parse("2026-12-25").unwrap();
+        assert_eq!(friday.monday().week(), "21 to 27 Dec");
+        assert_eq!(friday.monday().monday(), friday.monday());
+        assert_eq!(Day(friday.monday().0 + 7).week(), "28 Dec to 3 Jan");
     }
 
     #[test]

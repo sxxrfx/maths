@@ -4,7 +4,7 @@ mod common;
 
 use common::Folder;
 use maths::{
-    page::{Act, Content, Font, Item, Page, Shape, WIDTH, lay_out},
+    page::{Act, Content, Font, Ground, Item, Page, Shape, WIDTH, lay_out},
     plan,
     today::Today,
 };
@@ -12,9 +12,8 @@ use maths::{
 /// Letters of one width stand in for real fonts.
 fn measure(text: &str, font: Font, width: f64) -> (f64, f64) {
     let letter = match font {
-        Font::Title => 16.0,
-        Font::Clock => 11.0,
-        Font::Row => 7.6,
+        Font::Big(size) => f64::from(size) * 0.55,
+        Font::Row => 7.0,
         Font::Body | Font::Strong => 6.6,
     };
     let whole = text.chars().count() as f64 * letter;
@@ -149,8 +148,9 @@ fn the_other_pages_hold_together() {
         }
     }
     let courses = folder.ok(&["courses"]);
-    page(&Content::Courses(&courses, None));
+    page(&Content::Courses(&today, &courses, None));
     let open = page(&Content::Courses(
+        &today,
         &courses,
         Some(&folder.ok(&["course", "num"])),
     ));
@@ -233,4 +233,121 @@ fn two_sections_with_one_name_are_two_controls() {
     names.sort();
     names.dedup();
     assert_eq!(names.len(), all, "{names:?}");
+}
+
+/// The time on each part of the only chart, in the order they are drawn.
+fn parts(items: &[Item]) -> Vec<&str> {
+    let mut charts = items.iter().filter_map(|item| match &item.shape {
+        Shape::Chart(chart) => Some(chart),
+        _ => None,
+    });
+    let chart = charts.next().expect("the page has a chart");
+    assert!(charts.next().is_none(), "one chart is enough");
+    assert!(chart.at < chart.parts.len());
+    for part in &chart.parts {
+        assert!(part.at.x >= 0.0 && part.at.y >= 0.0 && part.step <= 4);
+    }
+    chart.parts.iter().map(|part| part.words.as_str()).collect()
+}
+
+#[test]
+fn charts_hold_with_nothing_one_session_and_a_long_break() {
+    let folder = Folder::empty();
+    folder.ok(&["import", folder.old().to_str().unwrap()]);
+    folder.ok(&["add", "subject", "id=new", "name=New"]);
+    let courses = folder.ok(&["courses"]);
+    let subject = |today: &Today| {
+        let of = |subject: &&plan::Subject| subject.id == "new";
+        page(&Content::Subject(
+            today,
+            today.subjects.iter().find(of).unwrap(),
+        ))
+    };
+    let chart = |item: &Item| matches!(item.shape, Shape::Chart(_));
+
+    let nothing = Today::load(&folder.store());
+    assert!(!subject(&nothing).iter().any(chart));
+    page(&Content::Courses(&nothing, &courses, None));
+
+    folder.ok(&["log", "new", "1"]);
+    let one = Today::load(&folder.store());
+    let items = subject(&one);
+    let weeks = parts(&items);
+    assert!(weeks.last().unwrap().starts_with("1 min, "), "{weeks:?}");
+    assert!(weeks[..15].iter().all(|week| week.starts_with("Nothing, ")));
+    let named = |item: &&Item| matches!(item.shape, Shape::Cell(_)) && !item.name.is_empty();
+    assert_eq!(items.iter().filter(named).count(), 1);
+
+    // Two years later the course still shows its own weeks, and the half year is empty.
+    let later = Today::load(&folder.later(730));
+    let items = subject(&later);
+    assert!(parts(&items).last().unwrap().starts_with("1 min, "));
+    let half = page(&Content::Courses(&later, &courses, None));
+    if half.iter().any(chart) {
+        let days = parts(&half);
+        assert!(days.iter().all(|day| day.starts_with("Nothing, ")));
+    }
+}
+
+#[test]
+fn a_long_name_is_never_cut_off_in_large_letters_or_on_a_tile() {
+    let folder = Folder::new();
+    let long = "Introduction to Commutative Algebra and Algebraic Geometry for Beginners";
+    folder.ok(&["set", "subject", "geo", &format!("name={long}")]);
+    folder.ok(&[
+        "set",
+        "section",
+        "geo/A",
+        &format!("title={long}, Part One"),
+    ]);
+    folder.ok(&[
+        "set",
+        "subject",
+        "num",
+        "name=Donaudampfschifffahrtsgesellschaft",
+    ]);
+    folder.ok(&["start", "geo", "--quiet"]);
+    folder.ok(&["stop", "geo", "--finish", "--minutes", "754"]);
+    folder.ok(&["log", "num", "1440"]);
+    let today = Today::load(&folder.store());
+    let mut pages = vec![
+        page(&Content::Today(&today)),
+        page(&Content::Ended(&today)),
+        page(&Content::Courses(&today, &folder.ok(&["courses"]), None)),
+    ];
+    for (at, subject) in today.subjects.iter().enumerate() {
+        pages.push(page(&Content::Subject(&today, subject)));
+        pages.push(page(&Content::Section(&today, (at, 0), &[])));
+    }
+    for item in pages.iter().flatten() {
+        let Shape::Text {
+            text, font, wrap, ..
+        } = &item.shape
+        else {
+            continue;
+        };
+        if !matches!(font, Font::Big(_)) && item.on == Ground::Paper {
+            continue;
+        }
+        let (w, h) = measure(text, *font, if *wrap { item.at.w } else { 1e4 });
+        assert!(w <= item.at.w + 0.5 && h <= item.at.h + 0.5, "{item:?}");
+    }
+}
+
+#[test]
+fn the_end_of_a_session_is_told_with_its_time_and_its_section() {
+    let folder = Folder::new();
+    folder.ok(&["start", "num", "--quiet"]);
+    folder.ok(&["stop", "num", "--finish", "--minutes", "50"]);
+    let today = Today::load(&folder.store());
+    let ended = page(&Content::Ended(&today));
+    let told = |items: &[Item]| {
+        let mint = items.iter().filter(|item| item.on == Ground::Mint);
+        mint.map(|item| item.name.clone()).collect::<Vec<_>>()
+    };
+    let words = told(&ended);
+    assert!(words.contains(&"50 min".to_owned()), "{words:?}");
+    assert!(words.iter().any(|name| name.ends_with(" is done.")));
+    assert!(words.contains(&"Undo the last session".to_owned()));
+    assert!(told(&page(&Content::Today(&today))).is_empty());
 }

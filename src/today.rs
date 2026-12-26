@@ -28,6 +28,8 @@ pub struct Today {
     pub last: Option<Last>,
     /// Checks that belong to no subject, such as placement, and are still to be taken.
     pub open_checks: Vec<Exam>,
+    /// Every session so far, the oldest first.
+    pub sittings: Vec<Sitting>,
     /// The thread that covers what has no thread of its own.
     pub planning: Option<String>,
     pub now: i64,
@@ -57,6 +59,17 @@ pub struct Last {
     pub id: String,
     pub subject: String,
     pub minutes: i64,
+    /// The section it finished, if it did: `1A Rⁿ and Cⁿ`.
+    pub finished: Option<String>,
+}
+
+/// One session, as the charts need it.
+#[derive(Debug, Clone, Copy)]
+pub struct Sitting {
+    /// Index into `Today::subjects`; none for review.
+    pub subject: Option<usize>,
+    pub day: Day,
+    pub minutes: i64,
 }
 
 impl Today {
@@ -73,7 +86,19 @@ impl Today {
                 None => "Review".into(),
             },
             minutes: row.minutes,
+            finished: row.section.filter(|_| row.finished).and_then(|id| {
+                let mut sections = subjects.iter().flat_map(|subject| &subject.sections);
+                let section = sections.find(|section| section.id == id)?;
+                Some(format!("{} {}", section.label, section.title))
+            }),
         });
+        let sittings = record.sessions.iter().map(|row| Sitting {
+            subject: row.subject.as_deref().and_then(own),
+            day: row.day,
+            minutes: row.minutes,
+        });
+        let mut sittings: Vec<_> = sittings.collect();
+        sittings.sort_by_key(|sitting| sitting.day);
         let clock = plan::clock(record, &subjects);
         let mut running = clock.as_ref();
         let mut turns: HashMap<String, usize> = HashMap::new();
@@ -102,6 +127,7 @@ impl Today {
             then,
             clock,
             last,
+            sittings,
             open_checks: exams
                 .filter(|exam| exam.subject.is_none() && exam.status == "upcoming")
                 .cloned()

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use serde_json::Value;
 
 use crate::{
-    day::duration,
+    day::{Day, duration},
     plan::{self, Place, Section, Step, Subject},
     record::Exercise,
     today::{Lead, Today},
@@ -15,28 +15,46 @@ use crate::{
 pub const WIDTH: f64 = 420.0;
 const MARGIN: f64 = 24.0;
 const INNER: f64 = WIDTH - 2.0 * MARGIN;
+/// Between tiles, and between them and the edge.
+const GAP: f64 = 8.0;
+/// Between a tile's edge and what is on it, so that it lines up with the rest of the page.
+const PAD: f64 = MARGIN - GAP;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Font {
-    /// The one thing to do.
-    Title,
-    /// The running clock.
-    Clock,
-    /// Names of sections and courses.
-    Row,
     Body,
     Strong,
+    /// Names of sections and courses.
+    Row,
+    /// The one thing that matters, in one of `SIZES`.
+    Big(u8),
 }
+
+/// The sizes of large letters.
+pub const SIZES: [u8; 9] = [28, 34, 40, 48, 56, 64, 72, 84, 96];
+/// Headings that name something rather than show it off.
+const TITLE: Font = Font::Big(28);
 
 impl Font {
     pub fn line(self) -> f64 {
         match self {
-            Self::Title => 40.0,
-            Self::Clock => 28.0,
-            Self::Row => 22.0,
             Self::Body | Self::Strong => 18.0,
+            Self::Row => 22.0,
+            Self::Big(size) => (f64::from(size) * 1.05).round(),
         }
     }
+}
+
+/// What something lies on, which decides its colours.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ground {
+    Paper,
+    /// How far you are, and what is finished.
+    Mint,
+    /// Time.
+    Cream,
+    /// How exercises went.
+    Lilac,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,8 +72,19 @@ pub enum Mark {
     Done,
 }
 
+/// How an exercise went, told by how full its square is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grade {
+    Unaided,
+    Hint,
+    Unsolved,
+    ToDo,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Shape {
+    /// The colour of its ground, behind what is put on it.
+    Tile,
     /// Cut off with an ellipsis unless it may wrap.
     Text {
         text: String,
@@ -69,11 +98,14 @@ pub enum Shape {
         main: bool,
     },
     Square(Mark),
+    Grade(Grade),
     /// One small square per section, with the place of each.
     Strip(Vec<(f64, f64, Mark)>),
     /// Every section of a subject and the lines between those that build on each other.
     Map(Map),
-    /// One of the map's squares, which draws it.
+    /// Time, drawn as parts to point at.
+    Chart(Chart),
+    /// One part of the map or chart before it, which draws it.
     Cell(usize),
     /// How many of five.
     Level(i64),
@@ -96,6 +128,37 @@ pub struct Map {
 
 /// How far the map's rows are apart.
 pub const MAP_ROW: f64 = 30.0;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Chart {
+    pub kind: Kind,
+    pub parts: Vec<Part>,
+    /// The part with the most, which is lit while nothing is pointed at.
+    pub at: usize,
+    /// Goes before that part's words then.
+    pub lead: &'static str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// A column for each week, on one floor.
+    Weeks,
+    /// A square for each day, darker for more, a column of seven for each week.
+    Days,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Part {
+    /// Where it is drawn, from the chart's corner.
+    pub at: Rect,
+    /// From 0 for nothing to 4 for the most.
+    pub step: u8,
+    /// Its exact value: `2 h 10 min, 21 to 27 Dec`.
+    pub words: String,
+}
+
+/// Room under a map or chart for the words of the part that is pointed at.
+pub const CAPTION: f64 = 26.0;
 
 /// What pressing something does.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -136,17 +199,34 @@ impl Rect {
 pub struct Item {
     pub at: Rect,
     pub shape: Shape,
+    pub on: Ground,
     pub act: Option<Act>,
     /// What a screen reader and `maths press` call it. Empty when another item says the same.
     pub name: String,
 }
 
+impl Item {
+    /// Whether the pointer and the keyboard can be on it.
+    pub fn stops(&self) -> bool {
+        self.act.is_some() || matches!(self.shape, Shape::Cell(_)) && !self.name.is_empty()
+    }
+}
+
+/// The map or chart that a part belongs to.
+pub fn whole(items: &[Item], part: usize) -> Option<usize> {
+    matches!(items.get(part)?.shape, Shape::Cell(_)).then_some(())?;
+    let whole = |item: &Item| matches!(item.shape, Shape::Map(_) | Shape::Chart(_));
+    items[..part].iter().rposition(whole)
+}
+
 pub enum Content<'a> {
     Today(&'a Today),
+    /// Today, just after a session ended.
+    Ended(&'a Today),
     Subject(&'a Today, &'a Subject),
     Section(&'a Today, Place, &'a [Exercise]),
     /// Every course, and the one whose books are shown.
-    Courses(&'a Value, Option<&'a Value>),
+    Courses(&'a Today, &'a Value, Option<&'a Value>),
     /// No data yet, and where the old app's is if it is on this Mac.
     Missing(Option<PathBuf>),
     /// The data cannot be used, why, and the days of the saved copies.
@@ -166,17 +246,21 @@ pub fn lay_out(
     let mut sheet = Sheet {
         items: Vec::new(),
         y: 20.0,
+        on: Ground::Paper,
         measure,
     };
     match content {
-        Content::Today(today) => today_page(&mut sheet, today, notice),
+        Content::Today(today) => today_page(&mut sheet, today, false, notice),
+        Content::Ended(today) => today_page(&mut sheet, today, true, notice),
         Content::Subject(today, subject) => {
             subject_page(&mut sheet, today, subject, picked, notice)
         }
         Content::Section(today, place, exercises) => {
             section_page(&mut sheet, today, *place, exercises, notice)
         }
-        Content::Courses(courses, open) => courses_page(&mut sheet, courses, *open, notice),
+        Content::Courses(today, courses, open) => {
+            courses_page(&mut sheet, today, courses, *open, notice);
+        }
         Content::Missing(old) => missing_page(&mut sheet, old.as_ref(), notice),
         Content::Damaged(why, copies) => damaged_page(&mut sheet, why, copies, notice),
     }
@@ -190,6 +274,8 @@ fn words(command: &[&str]) -> Option<Act> {
 struct Sheet<'a> {
     items: Vec<Item>,
     y: f64,
+    /// What is put down next lies on this.
+    on: Ground,
     measure: Measure<'a>,
 }
 
@@ -198,6 +284,7 @@ impl Sheet<'_> {
         self.items.push(Item {
             at: Rect { x, y, w, h },
             shape,
+            on: self.on,
             act: None,
             name: String::new(),
         });
@@ -256,6 +343,60 @@ impl Sheet<'_> {
         x + w + 18.0
     }
 
+    /// Puts what `fill` lays out on a tile, which grows with it.
+    fn tile(&mut self, x: f64, w: f64, on: Ground, fill: impl FnOnce(&mut Self)) {
+        let below = std::mem::replace(&mut self.on, on);
+        let (index, top) = (self.items.len(), self.y);
+        self.put(x, top, w, 0.0, Shape::Tile);
+        self.y += 22.0;
+        fill(self);
+        self.y += 16.0;
+        self.items[index].at.h = self.y - top;
+        self.on = below;
+    }
+
+    /// The largest size at which a text fills its place in so many lines. A long name gets
+    /// smaller first and more lines then, and is never cut off.
+    fn fit(&self, text: &str, w: f64, most: u8, lines: usize) -> Font {
+        let fits = |size: u8, lines: usize| {
+            let font = Font::Big(size);
+            #[expect(clippy::cast_precision_loss, reason = "a few lines")]
+            let room = font.line() * lines as f64 + 1.0;
+            let mut words = text.split(' ');
+            words.all(|word| (self.measure)(word, font, 1e4).0 <= w)
+                && (self.measure)(text, font, w).1 <= room
+        };
+        let sizes = || SIZES.into_iter().rev().filter(|size| *size <= most);
+        let few = sizes().find(|&size| size >= 40 && fits(size, lines));
+        let more = || sizes().find(|&size| fits(size, lines + 1));
+        Font::Big(few.or_else(more).unwrap_or(SIZES[0]))
+    }
+
+    /// One very large thing, with its capitals at the top of its place.
+    fn big(&mut self, x: f64, w: f64, text: &str, most: u8, lines: usize) {
+        let font = self.fit(text, w, most, lines);
+        let Font::Big(size) = font else { return };
+        let above = (f64::from(size) * 0.175).round();
+        let h = (self.measure)(text, font, w).1;
+        let shape = Shape::Text {
+            text: text.into(),
+            font,
+            ink: Ink::Ink,
+            right: false,
+            wrap: true,
+        };
+        let y = self.y - above;
+        self.put(x, y, w, h, shape).name = text.into();
+        self.y = y + h + 4.0;
+    }
+
+    /// One line under a large thing.
+    fn note(&mut self, x: f64, w: f64, text: &str) {
+        let y = self.y;
+        self.text(x, y, w, text, Font::Body, Ink::Ink).name = text.into();
+        self.y += 18.0;
+    }
+
     fn button(&mut self, x: f64, text: &str, main: bool, act: Option<Act>) -> f64 {
         let w = (self.measure)(text, Font::Strong, INNER).0.ceil() + 36.0;
         let y = self.y;
@@ -306,12 +447,12 @@ impl Sheet<'_> {
     fn heading(&mut self, label: &str, title: &str) {
         let mut x = MARGIN;
         if !label.is_empty() {
-            let w = (self.measure)(label, Font::Title, INNER).0.ceil();
+            let w = (self.measure)(label, TITLE, INNER).0.ceil();
             let y = self.y;
-            self.text(x, y, w, label, Font::Title, Ink::Pen).name = format!("Section {label}");
-            x += w + 14.0;
+            self.text(x, y, w, label, TITLE, Ink::Pen).name = format!("Section {label}");
+            x += w + 12.0;
         }
-        self.paragraph(x, title, Font::Title, Ink::Ink);
+        self.paragraph(x, title, TITLE, Ink::Ink);
     }
 
     fn notice(&mut self, notice: Option<&str>) {
@@ -324,7 +465,7 @@ impl Sheet<'_> {
 
 // ---- Today -------------------------------------------------------------------
 
-fn today_page(sheet: &mut Sheet, today: &Today, notice: Option<&str>) {
+fn today_page(sheet: &mut Sheet, today: &Today, ended: bool, notice: Option<&str>) {
     let mut date = today.date.long();
     if today.target == 0 {
         date += ", free day";
@@ -370,26 +511,34 @@ fn today_page(sheet: &mut Sheet, today: &Today, notice: Option<&str>) {
     sheet.notice(notice);
 
     if today.finished() {
-        sheet.y += 26.0;
-        sheet.paragraph(MARGIN, "Done for today", Font::Title, Ink::Ink);
-        sheet.y += 6.0;
-        undo_line(sheet, today);
-        sheet.y += 12.0;
-        let y = sheet.y;
-        sheet.link(MARGIN, y, "Do one more", "Do one more", words(&["start"]));
-        sheet.y += 18.0;
+        sheet.y += GAP;
+        sheet.tile(GAP, WIDTH - 2.0 * GAP, Ground::Mint, |sheet| {
+            sheet.big(MARGIN, INNER, "Done for today", 96, 2);
+            undo_line(sheet, today);
+            sheet.y += 16.0;
+            sheet.button(MARGIN, "Do one more", true, words(&["start"]));
+            sheet.y += 36.0;
+        });
         let coming: Vec<&Lead> = today.next.iter().chain(&today.then).collect();
         turns(sheet, today, "Next time", &coming);
     } else if let Some(lead) = &today.next {
+        let ended = today.last.as_ref().filter(|_| ended);
+        if let Some(last) = ended {
+            sheet.y += GAP;
+            sheet.tile(GAP, WIDTH - 2.0 * GAP, Ground::Mint, |sheet| {
+                sheet.big(MARGIN, INNER, &duration(last.minutes), 84, 1);
+                undo_line(sheet, today);
+            });
+        }
         lead_block(sheet, today, lead);
-        if today.clock.is_none() && today.last.is_some() {
+        if today.clock.is_none() && today.last.is_some() && ended.is_none() {
             sheet.y += 14.0;
             undo_line(sheet, today);
         }
         turns(sheet, today, "Then", &today.then.iter().collect::<Vec<_>>());
     } else {
         sheet.y += 26.0;
-        sheet.paragraph(MARGIN, "No courses in the order", Font::Title, Ink::Ink);
+        sheet.paragraph(MARGIN, "No courses in the order", TITLE, Ink::Ink);
         sheet.y += 6.0;
         sheet.paragraph(
             MARGIN,
@@ -440,24 +589,29 @@ fn undo_line(sheet: &mut Sheet, today: &Today) {
         String::new()
     };
     if let Some(last) = &today.last {
-        text += &format!("{}, {}.", last.subject, duration(last.minutes));
+        // On its own tile the time is already there, in large letters.
+        text += &match &last.finished {
+            Some(section) if sheet.on == Ground::Mint => {
+                format!("{}: {section} is done.", last.subject)
+            }
+            _ => format!("{}, {}.", last.subject, duration(last.minutes)),
+        };
     }
+    let w = (sheet.measure)(&text, Font::Body, 1e4).0.ceil();
     let y = sheet.y;
-    let w = (sheet.measure)(&text, Font::Body, INNER - 50.0).0.ceil();
-    sheet
-        .text(MARGIN, y, w, &text, Font::Body, Ink::Soft)
-        .name
-        .clone_from(&text);
+    sheet.paragraph(MARGIN, &text, Font::Body, Ink::Soft);
     if let Some(last) = &today.last {
-        sheet.link(
-            MARGIN + w + 6.0,
-            y,
-            "Undo",
-            "Undo the last session",
-            words(&["undo", &last.id]),
-        );
+        // Beside the words if there is room, or on a line of its own.
+        let (x, y) = if w <= INNER - 50.0 {
+            sheet.items.last_mut().expect("the words").at.w = w;
+            (MARGIN + w + 6.0, y)
+        } else {
+            sheet.y += 22.0;
+            (MARGIN, sheet.y - 18.0)
+        };
+        let undo = words(&["undo", &last.id]);
+        sheet.link(x, y, "Undo", "Undo the last session", undo);
     }
-    sheet.y += 18.0;
 }
 
 fn lead_block(sheet: &mut Sheet, today: &Today, lead: &Lead) {
@@ -478,10 +632,9 @@ fn lead_block(sheet: &mut Sheet, today: &Today, lead: &Lead) {
     if let Some(clock) = &today.clock {
         let y = sheet.y + 14.0;
         let time = duration(clock.minutes(today.now));
-        let w = (sheet.measure)(&time, Font::Clock, INNER).0.ceil();
-        sheet.text(MARGIN, y, w, &time, Font::Clock, Ink::Ink).name =
-            format!("Studying for {time}");
-        sheet.y = y + 40.0;
+        let w = (sheet.measure)(&time, TITLE, INNER).0.ceil();
+        sheet.text(MARGIN, y, w, &time, TITLE, Ink::Ink).name = format!("Studying for {time}");
+        sheet.y = y + 42.0;
         let x = match &clock.step {
             Step::Section(_) => sheet.button(
                 MARGIN,
@@ -625,9 +778,9 @@ fn ties(sheet: &mut Sheet, today: &Today, place: Place, most: usize) {
                 section.label.clone(),
             )));
             let mark = mark(section, subject.now() == Some(index));
-            sheet.put(LEFT, y + 8.5, 9.0, 9.0, Shape::Square(mark));
+            sheet.put(LEFT, y + 7.5, 11.0, 11.0, Shape::Square(mark));
             sheet.text(
-                LEFT + 19.0,
+                LEFT + 20.0,
                 y + 2.0,
                 labels,
                 &section.label,
@@ -639,7 +792,7 @@ fn ties(sheet: &mut Sheet, today: &Today, place: Place, most: usize) {
             } else {
                 sheet.right(y + 4.0, &subject.name, Ink::Soft) + 10.0
             };
-            let x = LEFT + 19.0 + labels;
+            let x = LEFT + 20.0 + labels;
             sheet.text(
                 x,
                 y + 2.0,
@@ -767,25 +920,21 @@ fn subject_page(
     notice: Option<&str>,
 ) {
     sheet.back("Today", Page::Today);
-    sheet.paragraph(MARGIN, &subject.name, Font::Title, Ink::Ink);
+    sheet.y -= 6.0;
+    sheet.tile(GAP, WIDTH - 2.0 * GAP, Ground::Mint, |sheet| {
+        sheet.big(MARGIN, INNER, &subject.name, 96, 1);
+        let (done, all) = (subject.done(), subject.sections.len());
+        sheet.note(MARGIN, INNER, &format!("{done} of {all} sections done"));
+    });
     sheet.notice(notice);
-    sheet.y += 4.0;
+    sheet.y += 14.0;
     sheet.paragraph(MARGIN, &subject.book, Font::Body, Ink::Soft);
-    if subject.sessions > 0 {
-        let s = if subject.sessions == 1 { "" } else { "s" };
-        let time = format!(
-            "{} in {} session{s}",
-            duration(subject.minutes),
-            subject.sessions
-        );
-        sheet.paragraph(MARGIN, &time, Font::Body, Ink::Soft);
-    }
     let index = today
         .subjects
         .iter()
         .position(|other| other.id == subject.id)
         .unwrap_or(0);
-    let y = sheet.y + 12.0;
+    let y = sheet.y + 10.0;
     let x = openers(sheet, today, index, None, MARGIN, y);
     if today.next.as_ref().is_none_or(|next| next.subject != index) {
         sheet.link(
@@ -831,6 +980,7 @@ fn subject_page(
         }
         check_row(sheet, today, subject, chapter);
     }
+    results(sheet, today, index);
 
     if !subject.skills.is_empty() {
         sheet.rule();
@@ -848,9 +998,9 @@ fn subject_page(
                 .name = format!("{skill}, level {level} of 5");
             sheet.put(
                 WIDTH - MARGIN - 104.0,
-                y + 11.0,
+                y + 10.0,
                 72.0,
-                4.0,
+                6.0,
                 Shape::Level(*level),
             );
             sheet.right(y + 4.0, &format!("{level}/5"), Ink::Soft);
@@ -918,7 +1068,7 @@ fn map(
         step,
     };
     let h = chapters.len() as f64 * MAP_ROW;
-    sheet.put(MARGIN, top, INNER, h + 28.0, Shape::Map(map));
+    sheet.put(MARGIN, top, INNER, h + CAPTION, Shape::Map(map));
     for (index, (section, (x, y))) in sections.iter().zip(cells).enumerate() {
         let (x, y) = (MARGIN + x - step / 2.0, top + y - 13.0);
         let item = sheet.put(x, y, step, 26.0, Shape::Cell(index));
@@ -928,7 +1078,7 @@ fn map(
         item.act = Some(Act::Go(Page::Section(id, section.label.clone())));
     }
     // The name of the square under the pointer goes below the rows.
-    sheet.y = top + h + 28.0;
+    sheet.y = top + h + CAPTION;
 }
 
 fn section_row(sheet: &mut Sheet, subject: &Subject, section: &Section, labels: f64, now: bool) {
@@ -943,7 +1093,8 @@ fn section_row(sheet: &mut Sheet, subject: &Subject, section: &Section, labels: 
     let tick = sheet.put(MARGIN - 8.0, y, 28.0, 28.0, Shape::Row);
     tick.name = name;
     tick.act = words(&["unit", what, &subject.id, &section.label]);
-    sheet.put(MARGIN, y + 9.5, 9.0, 9.0, Shape::Square(mark(section, now)));
+    let square = Shape::Square(mark(section, now));
+    sheet.put(MARGIN, y + 8.5, 11.0, 11.0, square);
     let open = sheet.put(MARGIN + 20.0, y, INNER - 12.0, 28.0, Shape::Row);
     open.name = format!("Go to {} {}", section.label, section.title);
     open.act = Some(Act::Go(Page::Section(
@@ -977,6 +1128,264 @@ fn section_row(sheet: &mut Sheet, subject: &Subject, section: &Section, labels: 
     sheet.y += 28.0;
 }
 
+/// Time by the week, and how the exercises went: what there is of them, side by side.
+fn results(sheet: &mut Sheet, today: &Today, index: usize) {
+    const HALF: f64 = (WIDTH - 3.0 * GAP) / 2.0;
+    let subject = &today.subjects[index];
+    let count = |of: fn(&Section) -> i64| subject.sections.iter().map(of).sum::<i64>();
+    let (set, marked) = (
+        count(|section| section.set),
+        count(|section| section.marked),
+    );
+    let (time, practice) = (subject.sessions > 0, marked > 0);
+    if !time && !practice {
+        return;
+    }
+    let w = if time && practice {
+        HALF
+    } else {
+        WIDTH - 2.0 * GAP
+    };
+    let inner = w - 2.0 * PAD;
+    sheet.y += 20.0;
+    let (first, top) = (sheet.items.len(), sheet.y);
+    let mut bottom = top;
+    if time {
+        sheet.tile(GAP, w, Ground::Cream, |sheet| {
+            sheet.big(MARGIN, inner, &hours(subject.minutes), 64, 1);
+            let s = if subject.sessions == 1 { "" } else { "s" };
+            let rest = rest(subject.minutes);
+            let text = format!("{rest}in {} session{s}", subject.sessions);
+            sheet.note(MARGIN, inner, &text);
+            sheet.y += 14.0;
+            weeks(sheet, today, index, MARGIN, inner);
+        });
+        bottom = sheet.y;
+    }
+    let second = sheet.items.len();
+    if practice {
+        let x = if time { GAP + w + GAP } else { GAP };
+        let (unaided, hints) = (
+            count(|section| section.unaided),
+            count(|section| section.hints),
+        );
+        let grades = [
+            (Grade::Unaided, unaided, "unaided"),
+            (Grade::Hint, hints, "with a hint"),
+            (Grade::Unsolved, marked - unaided - hints, "unsolved"),
+            (Grade::ToDo, set - marked, "to do"),
+        ];
+        sheet.y = top;
+        sheet.tile(x, w, Ground::Lilac, |sheet| {
+            let x = x + PAD;
+            sheet.big(x, inner, &format!("{unaided} of {set}"), 64, 1);
+            sheet.note(x, inner, "solved unaided");
+            sheet.y += 14.0;
+            split(sheet, x, inner, &grades);
+            sheet.y += 10.0;
+            for (grade, count, word) in grades.into_iter().filter(|(_, count, _)| *count > 0) {
+                let y = sheet.y;
+                sheet.put(x, y + 4.5, 11.0, 11.0, Shape::Grade(grade));
+                let text = format!("{count} {word}");
+                sheet
+                    .text(x + 19.0, y + 1.0, inner - 19.0, &text, Font::Body, Ink::Ink)
+                    .name
+                    .clone_from(&text);
+                sheet.y += 20.0;
+            }
+        });
+    }
+    // Tiles side by side end together.
+    sheet.y = sheet.y.max(bottom);
+    for tile in [first, second] {
+        if let Some(tile) = sheet.items.get_mut(tile) {
+            tile.at.h = sheet.y - top;
+        }
+    }
+}
+
+/// A bar in as many parts as there are grades, each as long as its share.
+fn split(sheet: &mut Sheet, mut x: f64, w: f64, grades: &[(Grade, i64, &str)]) {
+    #![expect(clippy::cast_precision_loss, reason = "a course has few exercises")]
+    const LEAST: f64 = 10.0;
+    let grades = || grades.iter().filter(|(_, count, _)| *count > 0);
+    let all: i64 = grades().map(|(_, count, _)| count).sum();
+    let free = w - 3.0 * (grades().count() as f64 - 1.0) - LEAST * grades().count() as f64;
+    for (grade, count, _) in grades() {
+        let w = LEAST + free * *count as f64 / all as f64;
+        let y = sheet.y;
+        sheet.put(x, y, w, 10.0, Shape::Grade(*grade));
+        x += w + 3.0;
+    }
+    sheet.y += 10.0;
+}
+
+/// `14 h`, or `52 min` before the first hour is full.
+fn hours(minutes: i64) -> String {
+    if minutes < 60 {
+        duration(minutes)
+    } else {
+        format!("{} h", minutes / 60)
+    }
+}
+
+/// What `hours` leaves out: `and 26 min `.
+fn rest(minutes: i64) -> String {
+    if minutes > 60 && minutes % 60 > 0 {
+        format!("and {} ", duration(minutes % 60))
+    } else {
+        String::new()
+    }
+}
+
+/// Puts a chart down, and a control on each part that has something to say.
+fn chart(sheet: &mut Sheet, at: Rect, chart: Chart, reach: impl Fn(&Rect) -> Rect) {
+    let parts = chart.parts.iter().enumerate();
+    let cells: Vec<_> = parts
+        .map(|(index, part)| {
+            let reach = reach(&part.at);
+            let words = if part.step > 0 { &*part.words } else { "" };
+            (index, reach, words.to_owned())
+        })
+        .collect();
+    sheet.put(at.x, at.y, at.w, at.h + CAPTION, Shape::Chart(chart));
+    for (index, part, words) in cells {
+        let (x, y) = (at.x + part.x, at.y + part.y);
+        sheet.put(x, y, part.w, part.h, Shape::Cell(index)).name = words;
+    }
+    sheet.y = at.y + at.h + CAPTION;
+}
+
+/// The part with the most, the latest of them if several have it.
+fn most(minutes: &[i64]) -> (usize, i64) {
+    let most = minutes.iter().copied().enumerate();
+    most.max_by_key(|&(_, minutes)| minutes).unwrap_or_default()
+}
+
+fn said(minutes: i64) -> String {
+    if minutes > 0 {
+        duration(minutes)
+    } else {
+        "Nothing".into()
+    }
+}
+
+/// The last weeks of a subject as columns.
+fn weeks(sheet: &mut Sheet, today: &Today, subject: usize, x: f64, w: f64) {
+    #![expect(clippy::cast_precision_loss, reason = "a few weeks of minutes")]
+    const SPACE: f64 = 4.0;
+    const TALL: f64 = 62.0;
+    let count: usize = if w > 200.0 { 16 } else { 8 };
+    let own = || {
+        let sittings = today.sittings.iter();
+        sittings.filter(|sitting| sitting.subject == Some(subject))
+    };
+    let span = 7 * (count as i64 - 1);
+    // After a long break the chart stays with the weeks that have something.
+    let last = own().next_back().map_or(today.date, |sitting| sitting.day);
+    let end = today.date.monday().0;
+    let start = if last.0 < end - span {
+        last.monday().0 - span
+    } else {
+        end - span
+    };
+    let mut minutes = vec![0; count];
+    for sitting in own() {
+        let week = (sitting.day.0 - start).div_euclid(7);
+        if let Some(week) = usize::try_from(week)
+            .ok()
+            .and_then(|at| minutes.get_mut(at))
+        {
+            *week += sitting.minutes;
+        }
+    }
+    let (at, top) = most(&minutes);
+    let step = (w + SPACE) / count as f64;
+    let parts = minutes.iter().enumerate().map(|(index, &minutes)| {
+        // A week without study leaves its foot, so the gap is seen to be one.
+        let h = (minutes as f64 / top.max(1) as f64 * TALL).max(4.0);
+        Part {
+            at: Rect {
+                x: index as f64 * step,
+                y: TALL - h,
+                w: step - SPACE,
+                h,
+            },
+            step: u8::from(minutes > 0),
+            words: format!(
+                "{}, {}",
+                said(minutes),
+                Day(start + 7 * index as i64).week()
+            ),
+        }
+    });
+    let weeks = Chart {
+        kind: Kind::Weeks,
+        parts: parts.collect(),
+        at,
+        lead: "",
+    };
+    let y = sheet.y;
+    // The whole height of a column can be pointed at, however small it is.
+    let reach = |part: &Rect| Rect {
+        x: (part.x - SPACE / 2.0).max(0.0),
+        y: 0.0,
+        w: step.min(w - (part.x - SPACE / 2.0).max(0.0)),
+        h: TALL,
+    };
+    chart(sheet, Rect { x, y, w, h: TALL }, weeks, reach);
+}
+
+/// Half a year of days as squares, Monday at the top.
+fn days(sheet: &mut Sheet, today: &Today) {
+    #![expect(clippy::cast_precision_loss, reason = "half a year of days")]
+    const WEEKS: i64 = 24;
+    const SPACE: f64 = 3.0;
+    let start = today.date.monday().0 - 7 * (WEEKS - 1);
+    let mut minutes = vec![0; usize::try_from(today.date.0 - start + 1).unwrap_or(0)];
+    for sitting in &today.sittings {
+        let day = usize::try_from(sitting.day.0 - start).ok();
+        if let Some(day) = day.and_then(|at| minutes.get_mut(at)) {
+            *day += sitting.minutes;
+        }
+    }
+    let (at, top) = most(&minutes);
+    let step = (INNER + SPACE) / WEEKS as f64;
+    let parts = minutes.iter().enumerate().map(|(index, &minutes)| {
+        let day = Day(start + index as i64);
+        Part {
+            at: Rect {
+                x: (index / 7) as f64 * step,
+                y: (index % 7) as f64 * step,
+                w: step - SPACE,
+                h: step - SPACE,
+            },
+            step: u8::try_from((minutes * 4 + top - 1) / top.max(1)).unwrap_or(4),
+            words: format!("{}, {} {}", said(minutes), day.weekday_name(), day.short()),
+        }
+    });
+    let days = Chart {
+        kind: Kind::Days,
+        parts: parts.collect(),
+        at,
+        lead: if top > 0 { "Most: " } else { "" },
+    };
+    let y = sheet.y;
+    let h = 7.0 * step - SPACE;
+    let reach = |part: &Rect| Rect {
+        w: step.min(INNER - part.x),
+        h: step.min(h - part.y),
+        ..*part
+    };
+    let at = Rect {
+        x: MARGIN,
+        y,
+        w: INNER,
+        h,
+    };
+    chart(sheet, at, days, reach);
+}
+
 fn check_row(sheet: &mut Sheet, today: &Today, subject: &Subject, chapter: &str) {
     let last = subject
         .exams
@@ -993,9 +1402,9 @@ fn check_row(sheet: &mut Sheet, today: &Today, subject: &Subject, chapter: &str)
     let y = sheet.y;
     sheet.put(
         MARGIN,
-        y + 9.5,
-        9.0,
-        9.0,
+        y + 8.5,
+        11.0,
+        11.0,
         Shape::Square(if passed { Mark::Done } else { Mark::Open }),
     );
     sheet
@@ -1054,15 +1463,23 @@ fn section_page(
         sheet.paragraph(MARGIN, text, Font::Body, Ink::Soft);
         return;
     }
+    if section.marked > 0 {
+        sheet.tile(GAP, WIDTH - 2.0 * GAP, Ground::Lilac, |sheet| {
+            let result = format!("{} of {}", section.unaided, section.set);
+            sheet.big(MARGIN, INNER, &result, 48, 1);
+            sheet.note(MARGIN, INNER, "solved unaided");
+        });
+        sheet.y += 14.0;
+    }
     sheet.paragraph(MARGIN, "Exercises", Font::Body, Ink::Soft);
     sheet.y += 4.0;
     for exercise in own {
         // Each press moves the mark on to the next of the four.
-        let (state, next, ink) = match exercise.result.as_str() {
-            "unaided" => ("unaided", "hint", Ink::Ink),
-            "hint" => ("with a hint", "unsolved", Ink::Soft),
-            "unsolved" => ("unsolved", "assigned", Ink::Soft),
-            _ => ("to do", "unaided", Ink::Soft),
+        let (state, next, grade) = match exercise.result.as_str() {
+            "unaided" => ("unaided", "hint", Grade::Unaided),
+            "hint" => ("with a hint", "unsolved", Grade::Hint),
+            "unsolved" => ("unsolved", "assigned", Grade::Unsolved),
+            _ => ("to do", "unaided", Grade::ToDo),
         };
         let name = format!(
             "Exercise {}, {}, {state}. Change",
@@ -1079,7 +1496,15 @@ fn section_page(
             Font::Body,
             Ink::Soft,
         );
-        sheet.right(y + 5.0, state, ink);
+        let ink = if grade == Grade::Unaided {
+            Ink::Ink
+        } else {
+            Ink::Soft
+        };
+        let w = (sheet.measure)(state, Font::Body, INNER).0.ceil();
+        let x = WIDTH - MARGIN - 11.0;
+        sheet.text(x - 8.0 - w, y + 5.0, w, state, Font::Body, ink);
+        sheet.put(x, y + 8.5, 11.0, 11.0, Shape::Grade(grade));
     }
 }
 
@@ -1093,10 +1518,46 @@ const PHASES: [&str; 5] = [
     "Beyond the core",
 ];
 
-fn courses_page(sheet: &mut Sheet, courses: &Value, open: Option<&Value>, notice: Option<&str>) {
+fn courses_page(
+    sheet: &mut Sheet,
+    today: &Today,
+    courses: &Value,
+    open: Option<&Value>,
+    notice: Option<&str>,
+) {
+    let plural = |count: usize, word: &str| {
+        let s = if count == 1 { "" } else { "s" };
+        format!("{count} {word}{s}")
+    };
     sheet.back("Today", Page::Today);
-    sheet.paragraph(MARGIN, "All courses", Font::Title, Ink::Ink);
+    sheet.y -= 6.0;
+    let sections = || today.subjects.iter().flat_map(|subject| &subject.sections);
+    let all = sections().count();
+    if all > 0 {
+        sheet.tile(GAP, WIDTH - 2.0 * GAP, Ground::Mint, |sheet| {
+            let done = sections().filter(|section| section.done).count();
+            sheet.big(MARGIN, INNER, &format!("{done} of {all}"), 96, 1);
+            let courses = plural(today.subjects.len(), "course");
+            sheet.note(MARGIN, INNER, &format!("sections done in {courses}"));
+        });
+        sheet.y += GAP;
+    }
+    if !today.sittings.is_empty() {
+        sheet.tile(GAP, WIDTH - 2.0 * GAP, Ground::Cream, |sheet| {
+            let minutes = today.sittings.iter().map(|sitting| sitting.minutes);
+            let minutes = minutes.sum();
+            sheet.big(MARGIN, INNER, &hours(minutes), 48, 1);
+            // They are in the order of their days.
+            let sittings = today.sittings.chunk_by(|one, next| one.day == next.day);
+            let text = format!("{}on {}", rest(minutes), plural(sittings.count(), "day"));
+            sheet.note(MARGIN, INNER, &text);
+            sheet.y += 14.0;
+            days(sheet, today);
+        });
+    }
     sheet.notice(notice);
+    sheet.y += 26.0;
+    sheet.paragraph(MARGIN, "All courses", TITLE, Ink::Ink);
     let mut phase = 0;
     for course in courses.as_array().into_iter().flatten() {
         let word = |key: &str| course[key].as_str().unwrap_or_default();
@@ -1214,16 +1675,20 @@ fn book_list(sheet: &mut Sheet, course: &Value) {
 // ---- Without data ------------------------------------------------------------
 
 fn missing_page(sheet: &mut Sheet, old: Option<&PathBuf>, notice: Option<&str>) {
-    sheet.paragraph(MARGIN, "Maths", Font::Title, Ink::Ink);
+    // An empty app is all colour. Its tile is as large as the page, and gets its size at the end.
+    sheet.on = Ground::Mint;
+    sheet.put(0.0, 0.0, WIDTH, 0.0, Shape::Tile);
+    sheet.y += 14.0;
+    sheet.big(MARGIN, INNER, "Maths", 96, 1);
     sheet.notice(notice);
-    sheet.y += 6.0;
+    sheet.y += 4.0;
     match old {
         Some(old) => {
             sheet.paragraph(
                 MARGIN,
                 "Copy your plan and record from the old app. It is only read, so the old app goes on working.",
                 Font::Body,
-                Ink::Soft,
+                Ink::Ink,
             );
             sheet.y += 20.0;
             sheet.button(
@@ -1238,13 +1703,14 @@ fn missing_page(sheet: &mut Sheet, old: Option<&PathBuf>, notice: Option<&str>) 
             MARGIN,
             "No study data yet. Bring it in with `maths import <old maths.db>`.",
             Font::Body,
-            Ink::Soft,
+            Ink::Ink,
         ),
     }
+    sheet.items[0].at.h = (sheet.y + 22.0).ceil();
 }
 
 fn damaged_page(sheet: &mut Sheet, why: &str, copies: &[String], notice: Option<&str>) {
-    sheet.paragraph(MARGIN, "Your data cannot be read", Font::Title, Ink::Ink);
+    sheet.paragraph(MARGIN, "Your data cannot be read", TITLE, Ink::Ink);
     sheet.notice(notice);
     sheet.y += 6.0;
     // The command it names is for the terminal; here the copies are buttons.
