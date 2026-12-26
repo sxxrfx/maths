@@ -289,19 +289,28 @@ pub fn login() -> Option<bool> {
     Some(status == ENABLED)
 }
 
-pub fn toggle_login() -> Result<()> {
-    let (Some(service), Some(on)) = (service(), login()) else {
+pub fn open_at_login(on: bool) -> Result<()> {
+    let (Some(service), false) = (service(), launch::trying_out()) else {
         return refuse("Only the finished app can open at login.");
     };
+    if login() == Some(on) {
+        return Ok(());
+    }
     // SAFETY: both take a place for an error and return whether they worked.
     let done: std::result::Result<(), Retained<NSError>> = unsafe {
         if on {
-            msg_send![&*service, unregisterAndReturnError: _]
-        } else {
             msg_send![&*service, registerAndReturnError: _]
+        } else {
+            msg_send![&*service, unregisterAndReturnError: _]
         }
     };
-    done.or_else(|error| refuse(error.localizedDescription().to_string()))
+    if let Err(error) = done {
+        return refuse(error.localizedDescription().to_string());
+    }
+    if login() == Some(on) {
+        return Ok(());
+    }
+    refuse("macOS waits for you: allow Maths in System Settings, under Login Items.")
 }
 
 /// Whether macOS opened the app because the user logged in.

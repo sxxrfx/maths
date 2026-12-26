@@ -6,7 +6,7 @@ verify.py run [feature ...]    drive all features, or the named ones
 verify.py list                 the features
 verify.py cleanup              end what a stopped run left open, keep the evidence
 """
-import base64, ctypes, hashlib, json, os, pathlib, plistlib, re, shutil, sqlite3, subprocess, sys, tempfile, time
+import ctypes, hashlib, json, os, pathlib, plistlib, re, shutil, sqlite3, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -19,7 +19,11 @@ FEATURES = {}
 KEYS = {"return": 36, "tab": 48, "escape": 53, "left": 123, "right": 124, "down": 125, "up": 126}
 SHIFT = 1 << 17
 MAC = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
-MAC.CGEventCreateKeyboardEvent.restype = MAC.CGEventCreateScrollWheelEvent2.restype = ctypes.c_void_p
+MAC.CGEventCreateKeyboardEvent.restype = MAC.CGEventCreateScrollWheelEvent2.restype = MAC.CGEventCreateMouseEvent.restype = ctypes.c_void_p
+
+
+class Point(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double)]
 
 
 def feature(name):
@@ -85,7 +89,16 @@ class Trial:
         self.maths("import", str(self.old))
         self.maths("set", "subject", "num", f"file={self.book}")
 
-    # The window, through cua-driver: no pointer moves and nothing comes to the front.
+    # The window, through cua-driver: no pointer moves, and the user never sees the window.
+
+    def windows(self):
+        listed = subprocess.run(["cua-driver", "call", "list_windows", json.dumps({"pid": self.state()["pid"]})], capture_output=True, text=True).stdout
+        return json.loads(listed)["windows"]
+
+    def unseen(self):
+        """Nothing of the app is on any screen: no page, no menu, no square."""
+        seen = [window for window in self.windows() if window["bounds"]["x"] > -20_000]
+        self.expect("the user sees nothing of it", not seen)
 
     def drive(self, tool, **words):
         done = subprocess.run([MATHS, "drive", tool, json.dumps(words)], capture_output=True, text=True, env=self.env(), timeout=60)
@@ -95,20 +108,23 @@ class Trial:
             return {"said": (done.stdout + done.stderr).strip()}
 
     def picture(self, name):
-        """What the window server shows of the panel."""
+        """The panel as it stands, and what VoiceOver finds in it. macOS draws no window that is
+        outside every screen, so the app draws it."""
+        self.unseen()
         seen = self.drive("get_window_state")
         self.pictures += 1
         file = self.out / f"{self.pictures}-{name}.png"
-        file.write_bytes(base64.b64decode(seen["screenshot_png_b64"]))
+        self.maths("screenshot", str(file), "--window")
+        seen["picture"] = file.read_bytes()
         self.note(f"picture {file.name}, accessibility tree:\n{seen['tree_markdown']}")
         return seen
 
-    def press(self, name, role="AXButton"):
+    def press(self, name):
         """Presses a control by its accessibility name, as VoiceOver does."""
         end = time.time() + 5
-        while True:  # a menu takes a moment to open
+        while True:  # a page takes a moment to change
             seen = self.drive("get_window_state")
-            found = re.search(rf'\[(\d+)\] {role} [("]{re.escape(name)}', seen.get("tree_markdown", ""))
+            found = re.search(rf'\[(\d+)\] AXButton [("]{re.escape(name)}', seen.get("tree_markdown", ""))
             if found or time.time() > end:
                 break
         if not found:
@@ -118,18 +134,19 @@ class Trial:
         self.note(f"pressed {name!r}")
 
     def choose(self, *path):
-        """Opens the panel's menu and chooses from it."""
-        self.press("Settings")
-        self.press(path[-1], "AXMenuItem")
-        time.sleep(0.3)
+        """Takes a choice of the panel's menu. The menu is built and not shown: macOS draws an open
+        menu above everything, also above what the user is doing."""
+        self.maths("menu", "/".join(path))
+        self.unseen()
 
     def click(self, x, y):
         """A mouse click at a place on the panel, in points."""
-        self.drive("get_window_state")
-        self.drive("click", x=x * 2, y=y * 2)
+        place = self.windows()[0]["bounds"]
+        for kind in (1, 2):  # down and up
+            self.send(ctypes.c_void_p(MAC.CGEventCreateMouseEvent(None, kind, Point(place["x"] + x, place["y"] + y), 0)))
         self.note(f"clicked at {x}, {y}")
 
-    # Keys and the wheel go to the trial app alone, whichever window the user is in. macOS gives
+    # Keys, clicks and the wheel go to the trial app alone, whichever window the user is in. macOS gives
     # cua-driver no way to do that unless the user has allowed it.
 
     def send(self, event, app=None):
@@ -205,7 +222,6 @@ def open_and_close(t):
     panel = [w for w in listed["windows"] if w["layer"] == 0 and w["bounds"]["height"] > 200]
     t.expect("opening it shows today's page, unasked", len(panel) == 1)
     seen = json.loads(subprocess.run(["cua-driver", "call", "get_window_state", json.dumps({"pid": int(pid[0]), "window_id": panel[0]["window_id"], "session": "maths"})], capture_output=True, text=True).stdout)
-    (t.out / "1-just-opened.png").write_bytes(base64.b64decode(seen["screenshot_png_b64"]))
     t.expect("the page names the next section", "Points" in seen["tree_markdown"])
     t.key("escape", app=pid[0])
     t.until("Escape closes it, and then nothing of it is running", lambda: not t.running())
@@ -498,7 +514,7 @@ def study_days(t):
     t.expect("Friday is a study day now", "3 0 1 0 3 0 0" in t.maths("pace"))
     t.choose("Blocks a Day", "2")
     t.expect("two blocks on each", "2 0 2 0 2 0 0" in t.maths("pace"))
-    t.choose("Ease In")
+    t.choose("Ease In, One More Block Each Week")
     t.expect("not easing in any more", "Easing" not in t.maths("pace"))
     t.picture("friday")
     t.maths("pace", "3", "3", "3", "3", "0", "0", "0")
@@ -512,7 +528,7 @@ def reminder(t):
     """Everything up to macOS itself, which a stand-in plays: the real one would ask the user."""
     t.plan()
     t.maths("show")
-    t.choose("Remind Me at 08:30")
+    t.choose("Remind Me at 08:30 on Study Days")
     t.expect("the setting is on", "08:30" in t.maths("setting", "remind"))
     t.until("the app handed it over", lambda: (t.home / "reminder").exists() and "Points" in (t.home / "reminder").read_text())
     t.maths("quit")
@@ -555,6 +571,8 @@ def menu_bar(t):
     time.sleep(1.5)
     t.expect("with it, closing the page leaves the app running", t.running() == pid)
     t.expect("and the square stays", t.state()["kept"] and not t.state()["open"])
+    t.maths("quit")
+    t.expect("opened by the command, it says where to look", "square in the menu bar" in t.maths("app"))
     t.maths("setting", "menu-bar", "off")
     t.until("switched off, the square goes at once", lambda: not t.state()["kept"])
 
@@ -563,11 +581,11 @@ def menu_bar(t):
 def open_at_login(t):
     t.plan()
     t.maths("show")
-    t.press("Settings")
-    tree = t.drive("get_window_state")["tree_markdown"]
-    t.note(tree)
-    t.expect("the menu offers it", 'AXMenuItem "Open at Login"' in tree)
-    t.key("escape")
+    t.expect("the menu offers it", "Open at Login" in t.maths("menu"))
+    before = t.maths("login")
+    t.expect("the command says whether it does", before.startswith("Maths "))
+    t.expect("an app that is tried out changes nothing",
+             "Only the finished app" in t.maths("login", "on", ok=False) and t.maths("login") == before)
 
 
 @feature("copies")
@@ -665,11 +683,11 @@ def light_dark_and_tall(t):
     t.wheel(400)
     time.sleep(0.5)
     wheel = t.picture("tall-scrolled")
-    t.expect("the wheel scrolls it", wheel["screenshot_png_b64"] != top["screenshot_png_b64"])
+    t.expect("the wheel scrolls it", wheel["picture"] != top["picture"])
     for _ in range(12):
         t.key("down")
     time.sleep(0.3)
-    t.expect("the keys go on from there, in sight", t.picture("tall-keys")["screenshot_png_b64"] != wheel["screenshot_png_b64"])
+    t.expect("the keys go on from there, in sight", t.picture("tall-keys")["picture"] != wheel["picture"])
 
 
 @feature("live-update")
@@ -681,7 +699,7 @@ def live_update(t):
     t.maths("log", "geo", "45", "--finish")
     t.shows("Adding")
     after = t.picture("after")
-    t.expect("the open window was redrawn", before["screenshot_png_b64"] != after["screenshot_png_b64"])
+    t.expect("the open window was redrawn", before["picture"] != after["picture"])
 
 
 @feature("agents")

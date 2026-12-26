@@ -12,7 +12,7 @@ Four threads share this folder and one record:
 
 ## The record
 
-Everything is in one file, `~/Library/Application Support/Maths/maths.record`. Read and write it only with the `maths` command. The app is the same program on the same file, so a change shows there at once. It ends when its page closes, unless `maths setting menu-bar on` keeps it in the menu bar.
+Everything is in one file, `~/Library/Application Support/Maths/maths.record`. Read and write it only with the `maths` command. The app is the same program on the same file, so a change shows there at once. It ends when its page closes, unless `maths setting menu-bar on` keeps it in the menu bar. `maths login on` opens it there when the user logs in.
 
 The courses are a list, not a timetable. The first turn in the list waits until it is taken, however many days pass. Studying another course first takes that course's nearest turn out of the list, once the session is recorded, and leaves the rest in order. A course with no turn left in this round is extra study, and the list stays as it is. So nothing is ever missed, moved, pushed or caught up.
 
@@ -55,8 +55,8 @@ Every command takes `--json`. Record things as they happen: mark each exercise w
 One program with two names. Opened as `Maths` it is the app, called as `maths` it is the command. `src/` is the shared part (the record, the order, what each page says), `src/bin/maths/` the command, the window and the drawing. `docs/DECISIONS.md` says why it is built this way.
 
 - `app/build.sh` builds `dist/Maths.app`. `cargo test` runs the tests, and `MATHS_OLD=<copy of the old maths.db> cargo test real -- --ignored` checks the import on real data.
-- `MATHS_HOME=<folder>` and `MATHS_TODAY=YYYY-MM-DD` point the program at another record and another day. `MATHS_OPEN=off` writes what it would open to `opened` in that folder, and tells macOS of no reminder. Set all three when trying a change, so that it never touches the real record or the user's windows. Keep the folder's path short: the app's socket lives in it.
-- See a change without touching the pointer: `maths show la`, `maths state`, `maths press "<control>"`, `maths screenshot page.png --dark`, `maths quit`.
+- `MATHS_HOME=<folder>` and `MATHS_TODAY=YYYY-MM-DD` point the program at another record and another day. `MATHS_OPEN=off` keeps its page, menu and square off the screen, writes what it would open to `opened` in that folder, and tells macOS of no reminder. Set all three when trying a change, so that it never touches the real record or the user's windows. Keep the folder's path short: the app's socket lives in it.
+- See a change without touching the pointer: `maths show la`, `maths state`, `maths press "<control>"`, `maths menu "<choice>"`, `maths screenshot page.png --dark`, `maths quit`.
 - `.claude/skills/verify-maths` drives every feature of the built app and keeps pictures. `.claude/skills/verify-maths-record` checks with TLA+ that nothing recorded is lost or doubled. Use the first after a change to what a user sees, the second after a change to the record.
 - A page is described once, in `src/page.rs`, as text, squares and controls with names. Drawing, clicks, the keyboard, VoiceOver and `maths state` all read that description, so a new control works in all of them.
 - Every control needs a name that says what it does. Keep words on the page short and say each thing once.

@@ -24,6 +24,7 @@ It is proven when `log.txt` has a ✓ before each of these:
 - the setting is kept
 - with it, closing the page leaves the app running
 - and the square stays
+- opened by the command, it says where to look
 - switched off, the square goes at once
 
 ## Gotchas

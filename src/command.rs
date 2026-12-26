@@ -48,9 +48,11 @@ maths restore [day]                list the daily copies, or put one back
 
 maths app                          open the app in the menu bar
 maths show [today|<subject>[/<section>]|courses] / hide / quit
+maths login [on|off]               whether it opens by itself when you log in
 maths state                        what the app's window shows, as JSON
 maths press <control>              press a control by its name
-maths screenshot <file.png> [--light|--dark]
+maths menu [choice]                what the menu offers, or take one of its choices: Study Days/Friday
+maths screenshot <file.png> [--light|--dark|--window]
 maths drive <tool> [json]          run a cua-driver tool on the app
 
 Add --json to any command to read the answer as JSON.

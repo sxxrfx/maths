@@ -39,7 +39,7 @@ Not proven here, because it needs the user's own screen, pointer or settings:
 
 - a click on the square in the menu bar
 - the banner of a reminder, and macOS asking whether Maths may send them. A stand-in for macOS got the right reminders
-- opening at login. The menu offers it
+- opening at login. The menu and `maths login` offer it, and an app that is tried out refuses to change it
 - the tutor and the book side by side
 - Show Study Data in Finder
 - that the keyboard is on the page when a person opens it, and the highlight under the pointer

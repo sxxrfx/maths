@@ -17,6 +17,7 @@ use objc2_app_kit::{
     NSEventModifierFlags, NSPanel, NSScrollView, NSTrackingArea, NSTrackingAreaOptions, NSView,
     NSWindowStyleMask,
 };
+use objc2_core_graphics::CGImage;
 use objc2_foundation::{NSArray, NSCopying, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 use objc2_quartz_core::CALayer;
 
@@ -439,6 +440,14 @@ impl Panel {
             layer.setMasksToBounds(true);
         }
         self.setContentView(Some(content));
+    }
+
+    /// The panel as it stands, with how far it is scrolled and what the keyboard is on.
+    pub fn picture(&self) -> Option<Retained<CGImage>> {
+        // SAFETY: the view around the content counts from the bottom, as an image does.
+        let frame = unsafe { self.contentView()?.superview()? };
+        let layer = frame.layer()?;
+        Some(draw::picture(&layer, frame.bounds().size, 2.0, false))
     }
 
     /// Lets a page that is taller than its place scroll, which most never are.

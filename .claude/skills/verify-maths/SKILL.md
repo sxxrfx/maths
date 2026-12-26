@@ -25,7 +25,7 @@ These keep the user's things out of it, and `verify.py` sets all of them:
 |---|---|
 | `MATHS_HOME` | the data folder; keep the path short, the socket is in it |
 | `MATHS_TODAY` | the day, 2026-12-25 unless a check moves it |
-| `MATHS_OPEN=off` | tutors, books and videos are written to `opened` in the data folder and not opened, and macOS is not told of reminders |
+| `MATHS_OPEN=off` | nothing of the app is on the screen: its page stands outside of it, and its menu and its square are not shown. Tutors, books and videos are written to `opened` in the data folder and not opened, and macOS is not told of reminders |
 
 ## Doctor
 
@@ -57,7 +57,7 @@ Without `jq`, `get_window_state` prints a whole picture as text.
 
 ## Evidence
 
-In `target/verify/<time>/<feature>/`: `log.txt` with every command, what it said and every check, and the pictures that macOS shows of the window. `results.json` beside them has the commit and the result of each feature.
+In `target/verify/<time>/<feature>/`: `log.txt` with every command, what it said and every check, and pictures of the window, which the app draws itself, since macOS draws none that is outside every screen. `results.json` beside them has the commit and the result of each feature.
 
 A feature is proven when its checks passed on the release build and you have looked at its pictures. A passed test or a clean build proves nothing here.
 

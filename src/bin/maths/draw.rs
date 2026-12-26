@@ -998,25 +998,37 @@ impl Sheet {
 
     /// The page as an image, drawn from the same layers.
     pub fn picture(&self) -> Retained<CGImage> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "a page is far smaller than the limit"
-        )]
-        let (wide, tall) = (
-            (WIDTH * self.scale) as isize,
-            (self.height * self.scale) as isize,
-        );
         // On the screen the view turns the page over, since it counts from the top.
         quietly(|| self.root.setGeometryFlipped(true));
-        // SAFETY: the context has memory of its own, and lives until the image is made.
-        unsafe {
-            let context = canvas(null_mut(), wide, tall, 0);
-            // An image counts from the bottom, and a page from the top.
-            apple::CGContextScaleCTM(&context, self.scale, -self.scale);
-            apple::CGContextTranslateCTM(&context, 0.0, -self.height);
-            self.root.renderInContext(&context);
-            owned(apple::CGBitmapContextCreateImage(&context))
+        // An image counts from the bottom, and a page from the top.
+        picture(
+            &self.root,
+            NSSize::new(WIDTH, self.height),
+            self.scale,
+            true,
+        )
+    }
+}
+
+/// Draws a layer and all in it as an image.
+pub fn picture(layer: &CALayer, size: NSSize, scale: f64, turned: bool) -> Retained<CGImage> {
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a page is far smaller than the limit"
+    )]
+    let (wide, tall) = (
+        (size.width * scale) as isize,
+        (size.height * scale) as isize,
+    );
+    // SAFETY: the context has memory of its own, and lives until the image is made.
+    unsafe {
+        let context = canvas(null_mut(), wide, tall, 0);
+        apple::CGContextScaleCTM(&context, scale, if turned { -scale } else { scale });
+        if turned {
+            apple::CGContextTranslateCTM(&context, 0.0, -size.height);
         }
+        layer.renderInContext(&context);
+        owned(apple::CGBitmapContextCreateImage(&context))
     }
 }
 

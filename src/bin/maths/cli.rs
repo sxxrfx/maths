@@ -17,8 +17,17 @@ use serde_json::{Value, json};
 
 use crate::{APP, system};
 
-/// Commands the open app answers, since they are about its window.
-const WINDOW: [&str; 6] = ["show", "hide", "quit", "state", "press", "screenshot"];
+/// Commands the open app answers, since they are about its window or itself.
+const WINDOW: [&str; 8] = [
+    "show",
+    "hide",
+    "quit",
+    "state",
+    "press",
+    "screenshot",
+    "login",
+    "menu",
+];
 
 pub fn main(mut words: Vec<String>) -> ExitCode {
     let as_json = args::take_out(&mut words, &["--json"]);
@@ -159,8 +168,11 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
             opening = command.spawn()?;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
-        if let Some(state) = socket::ask(home, &["state".into()])? {
-            return said(if state["kept"] == true {
+        if socket::ask(home, &["state".into()])?.is_some() {
+            // The app answers a moment before the square is there.
+            let store = store::Store::open(home);
+            let kept = store.is_ok_and(|store| store.record.setting("menu-bar").is_some());
+            return said(if kept {
                 "Open. Look for the small square in the menu bar."
             } else {
                 "Open, with its panel closed. It ends by itself after ten minutes without a question."

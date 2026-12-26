@@ -33,8 +33,9 @@ use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSBezierPath,
     NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSControlStateValueOff,
     NSControlStateValueOn, NSEvent, NSEventMask, NSEventType, NSImage, NSMenu, NSMenuItem,
-    NSScreen, NSStatusBar, NSStatusItem, NSWorkspace,
+    NSScreen, NSStatusBar, NSStatusBarButton, NSStatusItem, NSWorkspace,
 };
+use objc2_core_graphics::CGImage;
 use objc2_foundation::{
     NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject, NSObjectProtocol,
     NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL, NSUserDefaults,
@@ -50,6 +51,9 @@ use crate::{
 
 /// How long the app waits for an agent's next question before it ends.
 const PATIENCE: Duration = Duration::from_secs(600);
+
+/// Far to the left of every screen. There macOS draws a panel for `maths drive`, and nobody sees it.
+const NOWHERE: f64 = -30_000.0;
 
 thread_local! {
     static APP: OnceCell<Retained<App>> = const { OnceCell::new() };
@@ -105,9 +109,19 @@ struct Window {
 #[derive(Clone)]
 enum Choice {
     Run(Vec<String>),
-    Login,
+    Login(bool),
     Folder,
     Quit,
+}
+
+/// The square in the menu bar. An app that is tried out only thinks it has one: the user's menu bar
+/// is not for that.
+struct Square(Option<Retained<NSStatusItem>>);
+
+impl Square {
+    fn button(&self, mtm: MainThreadMarker) -> Option<Retained<NSStatusBarButton>> {
+        self.0.as_ref()?.button(mtm)
+    }
 }
 
 pub struct State {
@@ -121,7 +135,7 @@ pub struct State {
     /// The first page, until it can be shown.
     first: RefCell<Option<Drawn>>,
     /// The square in the menu bar, for those who keep it there.
-    status: RefCell<Option<Retained<NSStatusItem>>>,
+    status: RefCell<Option<Square>>,
     choices: RefCell<Vec<Choice>>,
     menu_open: Cell<bool>,
     hidden_at: Cell<Option<Instant>>,
@@ -341,6 +355,10 @@ impl App {
 
     /// Puts the square in the menu bar.
     fn put_square(&self) {
+        if launch::trying_out() {
+            self.ivars().status.replace(Some(Square(None)));
+            return;
+        }
         let status = NSStatusBar::systemStatusBar()
             .statusItemWithLength(objc2_app_kit::NSSquareStatusItemLength);
         if let Some(button) = status.button(self.mtm()) {
@@ -360,7 +378,7 @@ impl App {
                 );
             }
         }
-        self.ivars().status.replace(Some(status));
+        self.ivars().status.replace(Some(Square(Some(status))));
     }
 
     // ---- When it ends --------------------------------------------------------
@@ -483,7 +501,7 @@ impl App {
             if kept(&store.record) != has {
                 if has {
                     let status = state.status.take();
-                    if let Some(status) = status {
+                    if let Some(Square(Some(status))) = status {
                         NSStatusBar::systemStatusBar().removeStatusItem(&status);
                     }
                     self.rest();
@@ -657,7 +675,10 @@ impl App {
             .unwrap_or(most)
             .min(most);
         let right = screen.origin.x + screen.size.width - WIDTH - 8.0;
-        let x = (middle - WIDTH / 2.0).min(right).max(screen.origin.x + 8.0);
+        let mut x = (middle - WIDTH / 2.0).min(right).max(screen.origin.x + 8.0);
+        if launch::trying_out() {
+            x = NOWHERE;
+        }
         let y = screen.origin.y + screen.size.height - 6.0 - tall;
         let at = NSRect::new(NSPoint::new(x, y), NSSize::new(WIDTH, tall));
         if panel.frame() != at {
@@ -747,7 +768,8 @@ impl App {
     fn choose(&self, choice: Choice) {
         let done = match choice {
             Choice::Run(words) => self.run(&words).map(drop),
-            Choice::Login => system::toggle_login(),
+            Choice::Login(on) => system::open_at_login(on),
+            Choice::Folder if launch::trying_out() => Ok(()),
             Choice::Folder => {
                 let folder = NSURL::fileURLWithPath(&NSString::from_str(
                     &self.ivars().home.to_string_lossy(),
@@ -768,7 +790,8 @@ impl App {
 
     // ---- The menu ------------------------------------------------------------
 
-    fn menu(&self) {
+    /// The menu with everything it offers, which nobody sees yet.
+    fn build_menu(&self) -> Retained<NSMenu> {
         let mut choices = Vec::new();
         let menu = NSMenu::new(self.mtm());
         // Without data there is nothing to set.
@@ -780,7 +803,7 @@ impl App {
                 &menu,
                 "Open at Login",
                 Some(on),
-                Choice::Login,
+                Choice::Login(!on),
                 &mut choices,
             );
         }
@@ -794,7 +817,15 @@ impl App {
         menu.addItem(&NSMenuItem::separatorItem(self.mtm()));
         self.line(&menu, "Quit Maths", None, Choice::Quit, &mut choices);
         self.ivars().choices.replace(choices);
+        menu
+    }
 
+    fn menu(&self) {
+        // An open menu is drawn above everything, also above what the user is doing.
+        if launch::trying_out() {
+            return;
+        }
+        let menu = self.build_menu();
         self.ivars().menu_open.set(true);
         let window = self
             .ivars()
@@ -953,6 +984,53 @@ impl App {
 
     // ---- Agents --------------------------------------------------------------
 
+    /// What the menu offers, or one of its choices taken, without showing it.
+    fn choose_unseen(&self, wanted: &str) -> Result<Value> {
+        let menu = self.build_menu();
+        let mut lines = Vec::new();
+        for item in menu.itemArray() {
+            match item.submenu() {
+                Some(inner) => {
+                    let title = item.title();
+                    let inside = inner.itemArray().into_iter();
+                    lines.extend(inside.map(|item| (format!("{title}/{}", item.title()), item)));
+                }
+                None if item.isSeparatorItem() => {}
+                None => lines.push((item.title().to_string(), item)),
+            }
+        }
+        if wanted.is_empty() {
+            let on = |item: &NSMenuItem| item.state() == NSControlStateValueOn;
+            let said = lines
+                .iter()
+                .map(|(title, item)| format!("{} {title}\n", if on(item) { "✓" } else { " " }));
+            let said: String = said.collect();
+            let listed = lines.iter();
+            let listed: Vec<Value> = listed
+                .map(|(title, item)| json!({ "name": title, "on": on(item) }))
+                .collect();
+            return Ok(json!({ "ok": true, "message": said.trim_end(), "choices": listed }));
+        }
+        let Some((title, item)) = lines.iter().find(|(title, _)| title == wanted) else {
+            return refuse(format!(
+                "The menu does not offer {wanted}. `maths menu` lists it."
+            ));
+        };
+        if title == "Quit Maths" {
+            return refuse("`maths quit` does that.");
+        }
+        if let Some(action) = item.action() {
+            // As macOS does when a person picks it.
+            let shared = NSApplication::sharedApplication(self.mtm());
+            // SAFETY: `line` gave it a target that answers this action.
+            unsafe { shared.sendAction_to_from(action, item.target().as_deref(), Some(item)) };
+        }
+        match &*self.ivars().notice.borrow() {
+            Some(wrong) => refuse(wrong.clone()),
+            None => Ok(json!({ "ok": true, "message": format!("Chose {title}.") })),
+        }
+    }
+
     fn answer(&self, words: &[String]) -> Result<Value> {
         let said = |text: &str| Ok(json!({ "ok": true, "message": text }));
         let mut args = Args::parse(words.get(1..).unwrap_or_default())?;
@@ -1005,13 +1083,34 @@ impl App {
                 });
                 Ok(json!({ "ok": true, "message": "Closed.", socket::CLOSING: true }))
             }
+            "login" => {
+                let on = match args.take().as_deref() {
+                    None => None,
+                    Some("on") => Some(true),
+                    Some("off") => Some(false),
+                    Some(_) => return refuse("Say on or off."),
+                };
+                args.finish()?;
+                if let Some(on) = on {
+                    system::open_at_login(on)?;
+                }
+                said(match system::login() {
+                    Some(true) => "Maths opens at login.",
+                    _ => "Maths does not open at login.",
+                })
+            }
+            "menu" => {
+                let wanted = args.rest().join(" ");
+                args.finish()?;
+                self.choose_unseen(&wanted)
+            }
             "press" => {
                 let name = args.rest().join(" ");
                 args.finish()?;
                 let act = find(&self.page(&read(&self.ivars().home)).0, &name)?;
                 if act == Act::Menu {
                     return refuse(
-                        "The menu needs a person. Its choices are `maths pace`, `maths ease` and `maths setting`.",
+                        "`maths menu` lists the menu's choices, and `maths menu \"<choice>\"` takes one.",
                     );
                 }
                 let text = self.act(&act)?;
@@ -1020,6 +1119,16 @@ impl App {
             }
             "screenshot" => {
                 let file = args.need("where to save the picture")?;
+                if args.flag("window") {
+                    args.finish()?;
+                    let window = self.ivars().window.borrow();
+                    let Some(image) = window.as_ref().and_then(|window| window.panel.picture())
+                    else {
+                        return refuse("The page is closed. Open it with `maths show`.");
+                    };
+                    save(&image, Path::new(&file))?;
+                    return said(&format!("Saved {file}"));
+                }
                 let dark = if args.flag("light") {
                     false
                 } else {
@@ -1027,7 +1136,10 @@ impl App {
                 };
                 args.finish()?;
                 let page = self.page(&read(&self.ivars().home));
-                picture(&Drawn::new(page, dark, 2.0, false), Path::new(&file))?;
+                save(
+                    &Drawn::new(page, dark, 2.0, false).sheet.picture(),
+                    Path::new(&file),
+                )?;
                 said(&format!("Saved {file}"))
             }
             _ => Ok(self.state()),
@@ -1064,8 +1176,8 @@ impl App {
     }
 }
 
-/// A page that is tried out behind the other windows never has the keyboard or the pointer. Keys
-/// and the wheel that a program sends to the app reach it this way.
+/// A page that is tried out outside of the screen never has the keyboard or the pointer. Keys,
+/// clicks and the wheel that a program sends to the app reach it this way.
 fn take_input() {
     let take = RcBlock::new(|sent: NonNull<NSEvent>| {
         let page = |app: &App| Some(app.ivars().window.borrow().as_ref()?.view.clone());
@@ -1076,11 +1188,32 @@ fn take_input() {
         let event = unsafe { sent.as_ref() };
         match event.r#type() {
             NSEventType::KeyDown => page.keyDown(event),
-            _ => page.scrollWheel(event),
+            NSEventType::ScrollWheel => page.scrollWheel(event),
+            kind => {
+                let Some(window) = page.window() else {
+                    return sent.as_ptr();
+                };
+                // Sent to the app and not to a window, it says where on the screen it is.
+                let at = match event.windowNumber() {
+                    0 => window.convertPointFromScreen(event.locationInWindow()),
+                    _ => event.locationInWindow(),
+                };
+                let there = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+                    kind, at, event.modifierFlags(), event.timestamp(), window.windowNumber(), None, 0, 1, 1.0,
+                );
+                match there {
+                    Some(down) if kind == NSEventType::LeftMouseDown => page.mouseDown(&down),
+                    Some(up) => page.mouseUp(&up),
+                    None => {}
+                }
+            }
         }
         std::ptr::null_mut()
     });
-    let kinds = NSEventMask::KeyDown | NSEventMask::ScrollWheel;
+    let kinds = NSEventMask::KeyDown
+        | NSEventMask::ScrollWheel
+        | NSEventMask::LeftMouseDown
+        | NSEventMask::LeftMouseUp;
     // SAFETY: the block returns the event that it got, or nothing.
     let monitor = unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(kinds, &take) };
     // For as long as the app runs.
@@ -1232,10 +1365,9 @@ fn icon(share: f64) -> Retained<NSImage> {
     image
 }
 
-/// Saves a page as a PNG, whether or not the panel is open.
-fn picture(page: &Drawn, file: &Path) -> Result<()> {
-    let image = page.sheet.picture();
-    let bitmap = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &image);
+/// Saves a picture as a PNG.
+fn save(image: &CGImage, file: &Path) -> Result<()> {
+    let bitmap = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), image);
     // SAFETY: a PNG needs no properties.
     let png = unsafe {
         bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())

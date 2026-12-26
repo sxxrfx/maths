@@ -103,8 +103,8 @@ pub fn open(targets: &[Target], profile: Option<&str>) -> Option<String> {
     (!failed.is_empty()).then(|| failed.join(" "))
 }
 
-/// With `MATHS_OPEN=off` nothing comes to the front: the panel stays behind the other windows, and
-/// what would be opened is written to the file `opened` beside the data. Tests run this way.
+/// With `MATHS_OPEN=off` nothing appears on the screen: the panel stands outside of it, the menu and
+/// the square in the menu bar are not shown, and what would be opened is written to the file `opened` beside the data. Tests run this way.
 pub fn trying_out() -> bool {
     env::var_os("MATHS_OPEN").is_some_and(|open| open == "off")
 }
