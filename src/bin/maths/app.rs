@@ -213,7 +213,11 @@ define_class!(
         #[unsafe(method(dayChanged:))]
         fn day_changed(&self, _note: Option<&NSNotification>) {
             // Arrives on another thread.
-            DispatchQueue::main().exec_async(refresh);
+            DispatchQueue::main().exec_async(|| {
+                // Whoever allowed reminders after the question had waited too long gets them now.
+                _ = with(|app| app.ivars().reminder.take());
+                refresh();
+            });
         }
     }
 );

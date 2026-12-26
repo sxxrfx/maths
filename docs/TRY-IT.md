@@ -1,8 +1,10 @@
 # Using it, and the way back
 
-Maths is installed in `~/Applications/Maths.app` since 26 December 2026. It opens when you log in, as the old app did, and waits as a small square in the menu bar. The `maths` command belongs to it, and the tutors read their instructions from `~/maths` as before.
+Maths is installed in `~/Applications/Maths.app` since 27 December 2026. It opens when you log in, as the old app did, and waits as a small square in the menu bar. The `maths` command belongs to it, and the tutors read their instructions from `~/maths` as before.
 
 Click the square to see today's page and press Start. Your tutor and the book open side by side, placed by the cua-driver already on this Mac. If macOS has not allowed cua-driver to move windows, they open where they last were. Press Finish when you are done.
+
+On study days a reminder at 08:30 names the next section. macOS asks once whether Maths may send it. If you allow it later, it is set at the next start or at midnight.
 
 ```sh
 maths            # what is next

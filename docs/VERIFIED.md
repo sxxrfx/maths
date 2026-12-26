@@ -1,37 +1,39 @@
 # What was checked
 
-Commit d18825f, the release build, on 26 December 2026. Every feature that a user can reach has a page in `.claude/skills/verify-maths/features/` that says how it is driven and what proves it.
+Commit 7a9b6ac, the release build, on 27 December 2026. Every feature that a user can reach has a page in `.claude/skills/verify-maths/features/` that says how it is driven and what proves it.
 
 ## Every feature, in the real app
 
-`verify.py run` opened `dist/Maths.app` hidden, on an invented plan in a folder of its own, pressed its controls through macOS's accessibility, sent it keys and the wheel, and ran its commands. The logs and pictures of the run are in `target/verify/20261226-152245/`, which git ignores.
+`verify.py run` opened `dist/Maths.app` outside of the screen, on an invented plan in a folder of its own, pressed its controls through macOS's accessibility, sent it keys, clicks and the wheel, and ran its commands. The logs and pictures of the run are in `target/verify/20261227-004212/`, which git ignores.
+
+An earlier run showed the app's menu above the user's browser, because macOS draws an open menu over everything. So an app that is tried out builds its menu and never shows it. While this run went on, the list of windows was read 1,017 times, about eight times a second: Maths was on a screen 0 times.
 
 | Feature | | What was kept |
 |---|---|---|
-| [open-and-close](../.claude/skills/verify-maths/features/open-and-close.md) | proven | 7 checks, 1 picture |
-| [first-open](../.claude/skills/verify-maths/features/first-open.md) | proven | 5 checks, 2 pictures |
-| [next-section](../.claude/skills/verify-maths/features/next-section.md) | proven | 6 checks, 1 picture |
-| [start-and-finish](../.claude/skills/verify-maths/features/start-and-finish.md) | proven | 24 checks, 3 pictures |
-| [do-another-first](../.claude/skills/verify-maths/features/do-another-first.md) | proven | 5 checks, 1 picture |
+| [open-and-close](../.claude/skills/verify-maths/features/open-and-close.md) | proven | 7 checks |
+| [first-open](../.claude/skills/verify-maths/features/first-open.md) | proven | 7 checks, 2 pictures |
+| [next-section](../.claude/skills/verify-maths/features/next-section.md) | proven | 7 checks, 1 picture |
+| [start-and-finish](../.claude/skills/verify-maths/features/start-and-finish.md) | proven | 25 checks, 3 pictures |
+| [do-another-first](../.claude/skills/verify-maths/features/do-another-first.md) | proven | 6 checks, 1 picture |
 | [record-and-undo](../.claude/skills/verify-maths/features/record-and-undo.md) | proven | 4 checks |
-| [course-page](../.claude/skills/verify-maths/features/course-page.md) | proven | 10 checks, 2 pictures |
-| [section-page](../.claude/skills/verify-maths/features/section-page.md) | proven | 4 checks, 2 pictures |
-| [exercises](../.claude/skills/verify-maths/features/exercises.md) | proven | 1 check, 2 pictures |
-| [charts](../.claude/skills/verify-maths/features/charts.md) | proven | 7 checks, 3 pictures |
-| [skills](../.claude/skills/verify-maths/features/skills.md) | proven | 2 checks, 1 picture |
-| [checks](../.claude/skills/verify-maths/features/checks.md) | proven | 9 checks, 2 pictures |
-| [videos](../.claude/skills/verify-maths/features/videos.md) | proven | 4 checks, 1 picture |
-| [all-courses](../.claude/skills/verify-maths/features/all-courses.md) | proven | 7 checks, 1 picture |
-| [study-days](../.claude/skills/verify-maths/features/study-days.md) | proven | 10 checks, 1 picture |
-| [reminder](../.claude/skills/verify-maths/features/reminder.md) | proven | 11 checks |
+| [course-page](../.claude/skills/verify-maths/features/course-page.md) | proven | 12 checks, 2 pictures |
+| [section-page](../.claude/skills/verify-maths/features/section-page.md) | proven | 6 checks, 2 pictures |
+| [exercises](../.claude/skills/verify-maths/features/exercises.md) | proven | 3 checks, 2 pictures |
+| [charts](../.claude/skills/verify-maths/features/charts.md) | proven | 10 checks, 3 pictures |
+| [skills](../.claude/skills/verify-maths/features/skills.md) | proven | 3 checks, 1 picture |
+| [checks](../.claude/skills/verify-maths/features/checks.md) | proven | 11 checks, 2 pictures |
+| [videos](../.claude/skills/verify-maths/features/videos.md) | proven | 5 checks, 1 picture |
+| [all-courses](../.claude/skills/verify-maths/features/all-courses.md) | proven | 8 checks, 1 picture |
+| [study-days](../.claude/skills/verify-maths/features/study-days.md) | proven | 8 checks, 1 picture |
+| [reminder](../.claude/skills/verify-maths/features/reminder.md) | proven | 10 checks |
 | [menu-bar](../.claude/skills/verify-maths/features/menu-bar.md) | proven | 9 checks |
-| [open-at-login](../.claude/skills/verify-maths/features/open-at-login.md) | proven | 2 checks |
-| [copies](../.claude/skills/verify-maths/features/copies.md) | proven | 5 checks, 2 pictures |
+| [open-at-login](../.claude/skills/verify-maths/features/open-at-login.md) | proven | 3 checks |
+| [copies](../.claude/skills/verify-maths/features/copies.md) | proven | 7 checks, 2 pictures |
 | [import](../.claude/skills/verify-maths/features/import.md) | proven | 2 checks |
-| [change-anything](../.claude/skills/verify-maths/features/change-anything.md) | proven | 6 checks, 1 picture |
-| [keys-and-voiceover](../.claude/skills/verify-maths/features/keys-and-voiceover.md) | proven | 3 checks, 3 pictures |
-| [light-dark-and-tall](../.claude/skills/verify-maths/features/light-dark-and-tall.md) | proven | 6 checks, 5 pictures |
-| [live-update](../.claude/skills/verify-maths/features/live-update.md) | proven | 3 checks, 2 pictures |
+| [change-anything](../.claude/skills/verify-maths/features/change-anything.md) | proven | 7 checks, 1 picture |
+| [keys-and-voiceover](../.claude/skills/verify-maths/features/keys-and-voiceover.md) | proven | 6 checks, 3 pictures |
+| [light-dark-and-tall](../.claude/skills/verify-maths/features/light-dark-and-tall.md) | proven | 9 checks, 5 pictures |
+| [live-update](../.claude/skills/verify-maths/features/live-update.md) | proven | 5 checks, 2 pictures |
 | [agents](../.claude/skills/verify-maths/features/agents.md) | proven | 9 checks, 1 picture |
 | [answers-for-programs](../.claude/skills/verify-maths/features/answers-for-programs.md) | proven | 12 checks |
 
@@ -39,7 +41,7 @@ Not proven here, because it needs the user's own screen, pointer or settings:
 
 - a click on the square in the menu bar
 - the banner of a reminder, and macOS asking whether Maths may send them. A stand-in for macOS got the right reminders
-- opening at login. The menu and `maths login` offer it, and an app that is tried out refuses to change it
+- a real login. macOS has the installed app on its list, and a start with the word that macOS sends at login put the square there and no page
 - the tutor and the book side by side
 - Show Study Data in Finder
 - that the keyboard is on the page when a person opens it, and the highlight under the pointer
