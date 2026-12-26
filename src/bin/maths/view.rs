@@ -3,7 +3,10 @@
 
 use std::cell::{Cell, RefCell};
 
-use maths::page::{Act, Item, Shape, WIDTH, whole};
+use maths::{
+    launch,
+    page::{Act, Item, Shape, WIDTH, whole},
+};
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
     rc::{Retained, Weak},
@@ -390,7 +393,8 @@ define_class!(
     impl Panel {
         #[unsafe(method(canBecomeKeyWindow))]
         fn can_be_key(&self) -> bool {
-            true
+            // Not when it is tried out: the user may be typing.
+            !launch::trying_out()
         }
 
         #[unsafe(method(resignKeyWindow))]
