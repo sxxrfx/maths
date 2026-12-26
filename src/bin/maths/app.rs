@@ -5,6 +5,7 @@ use std::{
     cell::{Cell, OnceCell, RefCell},
     os::unix::net::UnixListener,
     path::{Path, PathBuf},
+    ptr::NonNull,
     sync::Mutex,
     thread,
     time::{Duration, Instant},
@@ -31,8 +32,8 @@ use objc2::{
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSBezierPath,
     NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSControlStateValueOff,
-    NSControlStateValueOn, NSEventMask, NSEventType, NSImage, NSMenu, NSMenuItem, NSScreen,
-    NSStatusBar, NSStatusItem, NSWorkspace,
+    NSControlStateValueOn, NSEvent, NSEventMask, NSEventType, NSImage, NSMenu, NSMenuItem,
+    NSScreen, NSStatusBar, NSStatusItem, NSWorkspace,
 };
 use objc2_foundation::{
     NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject, NSObjectProtocol,
@@ -291,6 +292,9 @@ impl App {
         // the square want nothing but the square then.
         if !first.kept {
             app.show_first();
+        }
+        if launch::trying_out() {
+            take_input();
         }
         shared.run();
     }
@@ -558,7 +562,7 @@ impl App {
     fn open_panel(&self, page: Drawn) {
         let view = PageView::new(self.mtm());
         let panel = Panel::new(&view, self.mtm());
-        let every = RcBlock::new(|_: std::ptr::NonNull<NSTimer>| refresh());
+        let every = RcBlock::new(|_: NonNull<NSTimer>| refresh());
         // SAFETY: the timer runs on the main run loop, where the block belongs.
         let tick =
             unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(20.0, true, &every) };
@@ -1058,6 +1062,29 @@ impl App {
             "controls": named(true),
         })
     }
+}
+
+/// A page that is tried out behind the other windows never has the keyboard or the pointer. Keys
+/// and the wheel that a program sends to the app reach it this way.
+fn take_input() {
+    let take = RcBlock::new(|sent: NonNull<NSEvent>| {
+        let page = |app: &App| Some(app.ivars().window.borrow().as_ref()?.view.clone());
+        let Some(page) = with(page).flatten() else {
+            return sent.as_ptr();
+        };
+        // SAFETY: the event lives until this returns.
+        let event = unsafe { sent.as_ref() };
+        match event.r#type() {
+            NSEventType::KeyDown => page.keyDown(event),
+            _ => page.scrollWheel(event),
+        }
+        std::ptr::null_mut()
+    });
+    let kinds = NSEventMask::KeyDown | NSEventMask::ScrollWheel;
+    // SAFETY: the block returns the event that it got, or nothing.
+    let monitor = unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(kinds, &take) };
+    // For as long as the app runs.
+    std::mem::forget(monitor);
 }
 
 /// The control with this name, or the only one whose name has it.

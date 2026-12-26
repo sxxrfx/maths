@@ -6,7 +6,7 @@ verify.py run [feature ...]    drive all features, or the named ones
 verify.py list                 the features
 verify.py cleanup              end what a stopped run left open, keep the evidence
 """
-import base64, hashlib, json, os, pathlib, plistlib, re, shutil, sqlite3, subprocess, sys, tempfile, time
+import base64, ctypes, hashlib, json, os, pathlib, plistlib, re, shutil, sqlite3, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -16,6 +16,10 @@ PLAN = ROOT / "tests/common/old.sql"
 SCRATCH = pathlib.Path(tempfile.gettempdir()) / "mv"  # the app's socket needs a short path
 OUT = ROOT / "target/verify" / time.strftime("%Y%m%d-%H%M%S")
 FEATURES = {}
+KEYS = {"return": 36, "tab": 48, "escape": 53, "left": 123, "right": 124, "down": 125, "up": 126}
+SHIFT = 1 << 17
+MAC = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+MAC.CGEventCreateKeyboardEvent.restype = MAC.CGEventCreateScrollWheelEvent2.restype = ctypes.c_void_p
 
 
 def feature(name):
@@ -101,8 +105,12 @@ class Trial:
 
     def press(self, name, role="AXButton"):
         """Presses a control by its accessibility name, as VoiceOver does."""
-        seen = self.drive("get_window_state")
-        found = re.search(rf'\[(\d+)\] {role} [("]{re.escape(name)}', seen.get("tree_markdown", ""))
+        end = time.time() + 5
+        while True:  # a menu takes a moment to open
+            seen = self.drive("get_window_state")
+            found = re.search(rf'\[(\d+)\] {role} [("]{re.escape(name)}', seen.get("tree_markdown", ""))
+            if found or time.time() > end:
+                break
         if not found:
             self.note(seen.get("tree_markdown") or json.dumps(seen)[:800])
         self.expect(f"there is {name!r} to press", found)
@@ -121,9 +129,24 @@ class Trial:
         self.drive("click", x=x * 2, y=y * 2)
         self.note(f"clicked at {x}, {y}")
 
-    def key(self, key, **more):
-        self.drive("press_key", key=key, **more)
-        self.note(f"pressed the key {key}")
+    # Keys and the wheel go to the trial app alone, whichever window the user is in. macOS gives
+    # cua-driver no way to do that unless the user has allowed it.
+
+    def send(self, event, app=None):
+        MAC.CGEventPostToPid(int(app or self.state()["pid"]), event)
+        MAC.CFRelease(event)
+
+    def key(self, key, shift=False, app=None):
+        for down in (True, False):
+            event = ctypes.c_void_p(MAC.CGEventCreateKeyboardEvent(None, ctypes.c_uint16(KEYS[key]), ctypes.c_bool(down)))
+            MAC.CGEventSetFlags(event, ctypes.c_uint64(SHIFT if shift else 0))
+            self.send(event, app)
+        time.sleep(0.1)
+        self.note(f"pressed the key {'Shift+' if shift else ''}{key}")
+
+    def wheel(self, points):
+        self.send(ctypes.c_void_p(MAC.CGEventCreateScrollWheelEvent2(None, 0, 1, ctypes.c_int32(-points), 0, 0)))
+        self.note(f"turned the wheel down by {points} points")
 
     def state(self):
         return json.loads(subprocess.run([MATHS, "state", "--json"], capture_output=True, text=True, env=self.env(), timeout=60).stdout)
@@ -184,7 +207,7 @@ def open_and_close(t):
     seen = json.loads(subprocess.run(["cua-driver", "call", "get_window_state", json.dumps({"pid": int(pid[0]), "window_id": panel[0]["window_id"], "session": "maths"})], capture_output=True, text=True).stdout)
     (t.out / "1-just-opened.png").write_bytes(base64.b64decode(seen["screenshot_png_b64"]))
     t.expect("the page names the next section", "Points" in seen["tree_markdown"])
-    subprocess.run(["cua-driver", "call", "press_key", json.dumps({"pid": int(pid[0]), "key": "escape", "session": "maths"})], capture_output=True)
+    t.key("escape", app=pid[0])
     t.until("Escape closes it, and then nothing of it is running", lambda: not t.running())
     t.launch()
     t.expect("it opens again", t.running() != pid)
@@ -383,7 +406,7 @@ def charts(t):
     time.sleep(1.5)
     t.picture("course")
     highest = "2 h 50 min, 21 to 27 Dec"
-    t.key("tab", modifiers=["shift"])
+    t.key("tab", shift=True)
     t.expect("the chart is one stop for Tab, on its highest column", t.focus() == highest)
     t.key("left")
     t.expect("Left goes to the week before", t.focus() == "40 min, 14 to 20 Dec")
@@ -528,7 +551,7 @@ def menu_bar(t):
     t.launch()
     time.sleep(0.5)
     pid = t.running()
-    subprocess.run(["cua-driver", "call", "press_key", json.dumps({"pid": int(pid[0]), "key": "escape", "session": "maths"})], capture_output=True)
+    t.key("escape", app=pid[0])
     time.sleep(1.5)
     t.expect("with it, closing the page leaves the app running", t.running() == pid)
     t.expect("and the square stays", t.state()["kept"] and not t.state()["open"])
@@ -618,7 +641,7 @@ def keys_and_voiceover(t):
     t.picture("tab-shows-where-you-are")
     t.key("return")
     t.shows("Finish")
-    t.key("tab", modifiers=["shift"])
+    t.key("tab", shift=True)
     t.picture("shift-tab")
     t.key("escape")
     t.until("Escape closes", lambda: not t.state()["open"])
@@ -639,7 +662,7 @@ def light_dark_and_tall(t):
     state = t.state()
     top = t.picture("tall-top")
     t.expect(f"the page of {state['height']} points is taller than any screen here", state["height"] > 1100)
-    t.drive("scroll", x=300, y=600, direction="down", amount=20)
+    t.wheel(400)
     time.sleep(0.5)
     wheel = t.picture("tall-scrolled")
     t.expect("the wheel scrolls it", wheel["screenshot_png_b64"] != top["screenshot_png_b64"])

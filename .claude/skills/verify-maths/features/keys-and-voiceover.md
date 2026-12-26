@@ -24,4 +24,4 @@ It is proven when `log.txt` has a ✓ before each of these:
 
 ## Gotchas
 
-- Keys go to the window without bringing it to the front. That the window has the keyboard when a person opens it is not proven here.
+- `verify.py` sends keys and the wheel to the trial app alone, and only an app opened with `MATHS_OPEN=off` takes them that way. That the window has the keyboard when a person opens it is not proven here.
