@@ -11,7 +11,7 @@ use std::{
 
 use maths::{
     args, command, launch, socket,
-    store::{self, Result, refuse},
+    store::{self, Error, Result, refuse},
 };
 use serde_json::{Value, json};
 
@@ -43,7 +43,7 @@ pub fn main(mut words: Vec<String>) -> ExitCode {
             json!({ "ok": false, "message": error.to_string() }).to_string(),
         ),
         Err(error) => {
-            eprintln!("{error}");
+            complain(&error);
             return ExitCode::FAILURE;
         }
     };
@@ -53,6 +53,11 @@ pub fn main(mut words: Vec<String>) -> ExitCode {
         .write_all(text.trim_end().as_bytes())
         .and_then(|()| out.write_all(b"\n"));
     code
+}
+
+/// Says what went wrong. Nobody may be listening any more, and that is no reason to crash.
+pub fn complain(error: &Error) {
+    let _ = writeln!(io::stderr(), "{error}");
 }
 
 fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {

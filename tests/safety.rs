@@ -381,6 +381,22 @@ fn macos_is_told_of_every_change_to_the_reminder_with_the_app_closed() {
 }
 
 #[test]
+fn a_reader_that_went_away_is_no_crash() {
+    let folder = Folder::new();
+    for (words, code) in [(&["courses"][..], 0), (&["no-such-thing"], 1)] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let ended = maths(&folder)
+            .args(words)
+            .stdout(writer.try_clone().unwrap())
+            .stderr(writer)
+            .status()
+            .unwrap();
+        assert_eq!(ended.code(), Some(code), "{words:?}: {ended}");
+    }
+}
+
+#[test]
 fn staying_in_the_menu_bar_is_a_choice_that_is_kept() {
     let folder = Folder::new();
     assert_eq!(folder.store().record.setting("menu-bar"), None);

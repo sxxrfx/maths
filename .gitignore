@@ -15,5 +15,8 @@
 
 .DS_Store
 
+# What the old app left behind
+/tools/
+
 # Python
 __pycache__/

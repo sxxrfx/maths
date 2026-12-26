@@ -44,7 +44,7 @@ use serde_json::{Value, json};
 
 use crate::{
     apple::{self, name},
-    draw, system,
+    cli, draw, system,
     view::{Drawn, PageView, Panel},
 };
 
@@ -280,7 +280,7 @@ impl App {
         match first.listener {
             Ok(listener) => listen(listener),
             Err(error) => {
-                eprintln!("{error}");
+                cli::complain(&error);
                 std::process::exit(1);
             }
         }
