@@ -1,10 +1,10 @@
 # What was checked
 
-Commit 9e6b6d2, the release build, on 26 December 2026. Every feature that a user can reach has a page in `.claude/skills/verify-maths/features/` that says how it is driven and what proves it.
+Commit d18825f, the release build, on 26 December 2026. Every feature that a user can reach has a page in `.claude/skills/verify-maths/features/` that says how it is driven and what proves it.
 
 ## Every feature, in the real app
 
-`verify.py run` opened `dist/Maths.app` hidden, on an invented plan in a folder of its own, pressed its controls through macOS's accessibility, sent it keys and the wheel, and ran its commands. The logs and pictures of the run are in `target/verify/20261226-150246/`, which git ignores.
+`verify.py run` opened `dist/Maths.app` hidden, on an invented plan in a folder of its own, pressed its controls through macOS's accessibility, sent it keys and the wheel, and ran its commands. The logs and pictures of the run are in `target/verify/20261226-152245/`, which git ignores.
 
 | Feature | | What was kept |
 |---|---|---|
