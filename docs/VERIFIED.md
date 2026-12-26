@@ -1,10 +1,10 @@
 # What was checked
 
-Commit 9242416, the release build, on 25 December 2026. The program itself has not changed since 66e55e0. Every feature that a user can reach has a page in `.claude/skills/verify-maths/features/` that says how it is driven and what proves it.
+Commit 9e6b6d2, the release build, on 26 December 2026. Every feature that a user can reach has a page in `.claude/skills/verify-maths/features/` that says how it is driven and what proves it.
 
 ## Every feature, in the real app
 
-`verify.py run` opened `dist/Maths.app` hidden, on an invented plan in a folder of its own, pressed its controls through macOS's accessibility and ran its commands. The logs and pictures of the run are in `target/verify/20261225-235057/`, which git ignores.
+`verify.py run` opened `dist/Maths.app` hidden, on an invented plan in a folder of its own, pressed its controls through macOS's accessibility, sent it keys and the wheel, and ran its commands. The logs and pictures of the run are in `target/verify/20261226-150246/`, which git ignores.
 
 | Feature | | What was kept |
 |---|---|---|
@@ -17,6 +17,7 @@ Commit 9242416, the release build, on 25 December 2026. The program itself has n
 | [course-page](../.claude/skills/verify-maths/features/course-page.md) | proven | 10 checks, 2 pictures |
 | [section-page](../.claude/skills/verify-maths/features/section-page.md) | proven | 4 checks, 2 pictures |
 | [exercises](../.claude/skills/verify-maths/features/exercises.md) | proven | 1 check, 2 pictures |
+| [charts](../.claude/skills/verify-maths/features/charts.md) | proven | 7 checks, 3 pictures |
 | [skills](../.claude/skills/verify-maths/features/skills.md) | proven | 2 checks, 1 picture |
 | [checks](../.claude/skills/verify-maths/features/checks.md) | proven | 9 checks, 2 pictures |
 | [videos](../.claude/skills/verify-maths/features/videos.md) | proven | 4 checks, 1 picture |
