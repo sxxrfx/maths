@@ -31,7 +31,7 @@
 
 ## Harvard course map
 
-The curriculum in the store (`maths course list`, 42 courses in five phases) follows Harvard's three course lists:
+The curriculum in the app (`maths courses`, 42 courses in five phases) follows Harvard's three course lists:
 
 - Introductory: https://www.math.harvard.edu/undergraduate/?courseid=63
 - Upper level: https://www.math.harvard.edu/undergraduate/?courseid=64
@@ -50,7 +50,7 @@ The curriculum in the store (`maths course list`, 42 courses in five phases) fol
 | 2 | Number Theory | Math 124 |
 | 2 | Combinatorics | Math 155R |
 
-Phases 3 to 5 are in `maths course list`. Seven courses have no Harvard match in those lists (PDEs and Fourier Analysis, Graduate Algebra, Probability with Measure Theory, PDE Theory, Harmonic Analysis, Stochastic Analysis, Homological Algebra); they are kept because the graduate core needs them.
+Phases 3 to 5 are in `maths courses`. Seven courses have no Harvard match in those lists (PDEs and Fourier Analysis, Graduate Algebra, Probability with Measure Theory, PDE Theory, Harmonic Analysis, Stochastic Analysis, Homological Algebra); they are kept because the graduate core needs them.
 
 ## Syllabus links
 

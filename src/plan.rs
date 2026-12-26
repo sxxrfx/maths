@@ -1,0 +1,462 @@
+//! What to do next. The agreed order of courses is a queue: its first turn waits until it is
+//! taken, however many days pass, and taking a later one first leaves the rest in order.
+
+use std::collections::HashMap;
+
+use crate::{
+    day::Day,
+    record::{Exam, Record, Turn, Video},
+    store::{Result, refuse},
+};
+
+/// Days between a chapter's last section and its check, so the check measures what stuck.
+const CHECK_GAP: i64 = 3;
+/// A section is secure once this share of its exercises was solved unaided.
+const SECURE_PERCENT: i64 = 70;
+/// The longest one sitting counts for, in case a session was left running.
+pub const LONGEST: i64 = 180;
+
+#[derive(Debug, Clone, Default)]
+pub struct Subject {
+    pub id: String,
+    pub name: String,
+    pub book: String,
+    pub file: Option<String>,
+    pub thread: Option<String>,
+    pub status: String,
+    pub sections: Vec<Section>,
+    pub exams: Vec<Exam>,
+    pub video: Option<Video>,
+    /// Name and level from 0 to 5, the weakest first.
+    pub skills: Vec<(String, i64)>,
+    pub minutes: i64,
+    pub sessions: usize,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Section {
+    pub id: i64,
+    pub label: String,
+    pub title: String,
+    pub chapter: String,
+    pub page: Option<i64>,
+    pub done: bool,
+    pub done_on: Option<Day>,
+    /// Exercises set, marked, solved unaided, and solved with a hint.
+    pub set: i64,
+    pub marked: i64,
+    pub unaided: i64,
+    pub hints: i64,
+    /// Labels of the sections it builds on, as they are stored.
+    pub needs: String,
+}
+
+/// A section, by the index of its subject and its own index there.
+pub type Place = (usize, usize);
+
+/// The section with this label.
+pub fn place(subjects: &[Subject], id: &str, label: &str) -> Option<Place> {
+    let at = subjects.iter().position(|subject| subject.id == id)?;
+    let mut sections = subjects[at].sections.iter();
+    Some((at, sections.position(|section| section.label == label)?))
+}
+
+/// `la/1B` for each place.
+pub fn keys(subjects: &[Subject], places: &[Place]) -> Vec<String> {
+    let key = |&(subject, section): &Place| {
+        let subject = &subjects[subject];
+        format!("{}/{}", subject.id, subject.sections[section].label)
+    };
+    places.iter().map(key).collect()
+}
+
+/// The sections this one builds on.
+pub fn needs(subjects: &[Subject], (subject, section): Place) -> Vec<Place> {
+    let own = &subjects[subject];
+    let words = own.sections[section].needs.split_whitespace();
+    words
+        .filter_map(|word| {
+            let (id, label) = word.split_once('/').unwrap_or((&own.id, word));
+            place(subjects, id, label)
+        })
+        .collect()
+}
+
+/// The sections that build on this one, its own subject's first.
+pub fn opens(subjects: &[Subject], place: Place) -> Vec<Place> {
+    let mut opens: Vec<Place> = subjects
+        .iter()
+        .enumerate()
+        .flat_map(|(at, subject)| (0..subject.sections.len()).map(move |index| (at, index)))
+        .filter(|&other| needs(subjects, other).contains(&place))
+        .collect();
+    opens.sort_by_key(|&(at, _)| at != place.0);
+    opens
+}
+
+impl Section {
+    pub fn secure(&self) -> bool {
+        self.set > 0 && self.unaided * 100 >= self.set * SECURE_PERCENT
+    }
+
+    /// `6 of 9 unaided`, or that a finished section has nothing behind it.
+    pub fn exercises(&self) -> String {
+        match (self.set, self.done) {
+            (0, true) => "no exercises".into(),
+            (0, false) => String::new(),
+            (set, _) => format!("{} of {set} unaided", self.unaided),
+        }
+    }
+}
+
+/// What one turn asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Step {
+    /// Index into the subject's sections.
+    Section(usize),
+    /// The check on a finished chapter.
+    Check(String),
+    /// Every section and check is done; the tutor's last assessment is left.
+    Final,
+}
+
+impl Subject {
+    pub fn done(&self) -> usize {
+        self.sections.iter().filter(|section| section.done).count()
+    }
+
+    /// Where the subject stands: its first section still open.
+    pub fn now(&self) -> Option<usize> {
+        self.sections.iter().position(|section| !section.done)
+    }
+
+    /// Chapters in book order, each with its sections.
+    pub fn chapters(&self) -> Vec<(&str, Vec<&Section>)> {
+        let mut chapters: Vec<(&str, Vec<&Section>)> = Vec::new();
+        for section in &self.sections {
+            match chapters
+                .iter_mut()
+                .find(|(title, _)| *title == section.chapter)
+            {
+                Some((_, sections)) => sections.push(section),
+                None => chapters.push((&section.chapter, vec![section])),
+            }
+        }
+        chapters
+    }
+
+    /// The results of a chapter's check so far.
+    fn taken(&self, chapter: &str) -> impl Iterator<Item = &Exam> {
+        let own =
+            move |exam: &&Exam| exam.kind == "chapter" && exam.chapter.as_deref() == Some(chapter);
+        self.exams.iter().filter(own)
+    }
+
+    /// The day a finished chapter's check opens; `None` while a section is open or it was passed.
+    pub fn check_opens(&self, chapter: &str) -> Option<Day> {
+        let sections: Vec<_> = self
+            .sections
+            .iter()
+            .filter(|section| section.chapter == chapter)
+            .collect();
+        if chapter.is_empty() || sections.is_empty() || sections.iter().any(|section| !section.done)
+        {
+            return None;
+        }
+        let mut last = sections
+            .iter()
+            .filter_map(|section| section.done_on)
+            .max()
+            .unwrap_or(Day(0));
+        for exam in self.taken(chapter) {
+            if exam.status == "passed" {
+                return None;
+            }
+            last = last.max(exam.taken_on.unwrap_or(last));
+        }
+        Some(Day(last.0 + CHECK_GAP))
+    }
+
+    /// What this subject asks for on `today`, `ahead` turns from now if each turn finishes its section.
+    pub fn step(&self, today: Day, ahead: usize) -> Step {
+        let chapters = self.chapters().into_iter().map(|(chapter, _)| chapter);
+        let left = chapters.filter(|chapter| {
+            !chapter.is_empty() && self.taken(chapter).all(|exam| exam.status != "passed")
+        });
+        let ready = |chapter: &&str| self.check_opens(chapter).is_some_and(|day| day <= today);
+        // With nothing left to read, a check still waiting for its day is better taken early than
+        // skipped.
+        let (ready, waiting): (Vec<_>, Vec<_>) = left.partition(ready);
+        let check = |chapter: &str| Step::Check(chapter.to_owned());
+        let sections = (0..self.sections.len()).filter(|&index| !self.sections[index].done);
+        let steps = ready.into_iter().map(check);
+        let steps = steps.chain(sections.map(Step::Section));
+        let mut steps = steps.chain(waiting.into_iter().map(check));
+        steps.nth(ahead).unwrap_or(Step::Final)
+    }
+
+    /// The last page of a section: the one before the next section starts.
+    pub fn last_page(&self, index: usize) -> Option<i64> {
+        let first = self.sections.get(index)?.page?;
+        let next = self.sections.get(index + 1)?.page?;
+        (next > first + 1).then_some(next - 1)
+    }
+
+    /// `Axler, pages 16 to 25`
+    pub fn pages(&self, index: usize) -> String {
+        let author = self.author();
+        let start = if author.is_empty() {
+            "Page".into()
+        } else {
+            format!("{author}, page")
+        };
+        match (self.sections[index].page, self.last_page(index)) {
+            (Some(first), Some(last)) => format!("{start}s {first} to {last}"),
+            (Some(first), None) => format!("{start} {first}"),
+            (None, _) => author.into(),
+        }
+    }
+
+    /// `Axler`, from `Axler, Linear Algebra Done Right (4th ed.)`.
+    pub fn author(&self) -> &str {
+        self.book.split(',').next().unwrap_or(&self.book)
+    }
+}
+
+/// The subjects of the plan in their order, each with its sections and checks.
+pub fn subjects(record: &Record) -> Vec<Subject> {
+    let mut tallies: HashMap<i64, [i64; 4]> = HashMap::new();
+    for exercise in &record.exercises {
+        let [set, marked, unaided, hints] = tallies.entry(exercise.section).or_default();
+        *set += 1;
+        *marked += i64::from(exercise.result != "assigned");
+        *unaided += i64::from(exercise.result == "unaided");
+        *hints += i64::from(exercise.result == "hint");
+    }
+    record
+        .subjects
+        .iter()
+        .map(|subject| {
+            let id = &subject.id;
+            let sections = record.sections.iter().filter(|row| row.subject == *id);
+            let videos = &mut record.videos.iter();
+            let exams = record.exams.iter();
+            let sessions = record.sessions.iter();
+            let sessions = sessions.filter(|row| row.subject.as_ref() == Some(id));
+            Subject {
+                id: id.clone(),
+                name: subject.name.clone(),
+                book: subject.book.clone(),
+                file: subject.file.clone(),
+                thread: subject.thread.clone(),
+                status: subject.status.clone(),
+                sections: sections
+                    .map(|row| {
+                        let [set, marked, unaided, hints] =
+                            tallies.get(&row.id).copied().unwrap_or_default();
+                        Section {
+                            id: row.id,
+                            label: row.label.clone(),
+                            title: row.title.clone(),
+                            chapter: row.chapter.clone(),
+                            page: row.page,
+                            done: row.status == "done",
+                            done_on: row.done_on,
+                            set,
+                            marked,
+                            unaided,
+                            hints,
+                            needs: row.needs.clone(),
+                        }
+                    })
+                    .collect(),
+                exams: exams
+                    .filter(|row| row.subject.as_ref() == Some(id))
+                    .cloned()
+                    .collect(),
+                video: videos
+                    .find(|row| row.subject == *id && row.status == "todo")
+                    .cloned(),
+                skills: (record.skills.iter())
+                    .filter(|row| row.subject == *id)
+                    .map(|row| (row.name.clone(), row.level))
+                    .collect(),
+                minutes: sessions.clone().map(|row| row.minutes).sum(),
+                sessions: sessions.count(),
+            }
+        })
+        .collect()
+}
+
+// ---- The queue ---------------------------------------------------------------
+
+/// The turns of the subjects that are being studied.
+fn active(record: &Record, turns: &[Turn]) -> Vec<Turn> {
+    let studied = |turn: &&Turn| {
+        let mut subjects = record.subjects.iter();
+        subjects.any(|subject| subject.id == turn.subject && subject.status == "active")
+    };
+    turns.iter().filter(studied).cloned().collect()
+}
+
+/// The agreed order, one round of it.
+pub fn rotation(record: &Record) -> Vec<Turn> {
+    active(record, &record.order)
+}
+
+/// The next `count` turns: the one a `running` session will use up, what is left of this round,
+/// then the following rounds.
+pub fn upcoming(record: &Record, count: usize, running: Option<&str>) -> Vec<Turn> {
+    let round = rotation(record);
+    let mut next = match running {
+        Some(subject) => {
+            let (mut left, turn) = without(record, subject);
+            left.insert(0, turn.map_or_else(|| extra(subject), |(_, turn)| turn));
+            left
+        }
+        None => active(record, &record.queue),
+    };
+    while next.len() < count && !round.is_empty() {
+        next.extend_from_slice(&round);
+    }
+    next.truncate(count);
+    next
+}
+
+/// This round's turns, or the whole next round once it is used up.
+fn round(record: &Record) -> Vec<Turn> {
+    let left = active(record, &record.queue);
+    if left.is_empty() {
+        rotation(record)
+    } else {
+        left
+    }
+}
+
+/// This round's turns without the subject's nearest one, and that one with its place.
+fn without(record: &Record, subject: &str) -> (Vec<Turn>, Option<(usize, Turn)>) {
+    let mut left = round(record);
+    let at = left.iter().position(|turn| turn.subject == subject);
+    let turn = at.map(|at| (at, left.remove(at)));
+    (left, turn)
+}
+
+/// A turn that is not in the order.
+fn extra(subject: &str) -> Turn {
+    Turn {
+        subject: subject.into(),
+        kind: "study".into(),
+    }
+}
+
+/// Uses up the subject's nearest turn. A subject with none left this round studies extra,
+/// and the order stays as it was.
+pub fn take(record: &mut Record, subject: &str) -> Option<(usize, Turn)> {
+    let (left, turn) = without(record, subject);
+    if turn.is_some() {
+        record.queue = left;
+    }
+    turn
+}
+
+/// Puts a turn back where `take` found it, for undo.
+pub fn give_back(record: &mut Record, at: usize, turn: Turn) {
+    let mut left = active(record, &record.queue);
+    left.insert(at.min(left.len()), turn);
+    record.queue = left;
+}
+
+/// Moves the subject's nearest turn to the front, or adds one there when this round has none left.
+pub fn first(record: &mut Record, subject: &str) {
+    let (mut left, turn) = without(record, subject);
+    let (at, turn) = turn.unwrap_or_else(|| (left.len(), extra(subject)));
+    let mut passed = at as i64;
+    left.insert(0, turn);
+    record.queue = left;
+    // The turns that undo puts back go to the same neighbours as before.
+    for session in record.sessions.iter_mut().rev() {
+        if let Some(at) = session.took_at.as_mut().filter(|at| **at <= passed) {
+            *at += 1;
+            passed += 1;
+        }
+    }
+}
+
+/// Agrees a new order and starts its first round.
+pub fn agree(record: &mut Record, order: Vec<Turn>) -> Result<()> {
+    if order.is_empty() {
+        return refuse("The order needs at least one subject.");
+    }
+    record.queue.clone_from(&order);
+    record.order = order;
+    // Undo must not bring turns of the last order into this one.
+    for session in &mut record.sessions {
+        (session.took, session.took_at) = (None, None);
+    }
+    Ok(())
+}
+
+// ---- The day -----------------------------------------------------------------
+
+/// Blocks planned on each weekday, Monday first.
+pub fn pace(record: &Record) -> [i64; 7] {
+    let text = record.setting("pace").unwrap_or("3333000");
+    let mut pace = [0; 7];
+    for (slot, digit) in pace.iter_mut().zip(text.chars()) {
+        *slot = i64::from(digit.to_digit(10).unwrap_or(0));
+    }
+    pace
+}
+
+/// Blocks to do on a day. While easing in, the first week has at most one, the next two, and so on.
+pub fn target(record: &Record, day: Day) -> i64 {
+    let planned = pace(record)[day.weekday()];
+    match record.setting("ease").and_then(Day::parse) {
+        Some(start) if day >= start => planned.min((day.0 - start.0) / 7 + 1),
+        Some(_) => planned.min(1),
+        None => planned,
+    }
+}
+
+/// A session under way, and the step it was started for.
+#[derive(Debug, Clone)]
+pub struct Clock {
+    pub subject: String,
+    pub since: i64,
+    pub step: Step,
+}
+
+/// The session under way, stored as `<since> <subject> <step>`.
+pub fn clock(record: &Record, subjects: &[Subject]) -> Option<Clock> {
+    let mut parts = record.setting("clock")?.splitn(3, ' ');
+    let (since, id, step) = (parts.next()?, parts.next()?, parts.next()?);
+    let subject = subjects.iter().find(|subject| subject.id == id)?;
+    let step = match step.split_at_checked(1) {
+        Some(("s", section)) => {
+            let mut sections = subject.sections.iter();
+            Step::Section(sections.position(|row| row.id.to_string() == section)?)
+        }
+        Some(("c", chapter)) => Step::Check(chapter.to_owned()),
+        _ => Step::Final,
+    };
+    Some(Clock {
+        subject: id.to_owned(),
+        since: since.parse().ok()?,
+        step,
+    })
+}
+
+pub fn start_clock(record: &mut Record, now: i64, subject: &Subject, step: &Step) {
+    let step = match step {
+        Step::Section(index) => format!("s{}", subject.sections[*index].id),
+        Step::Check(chapter) => format!("c{chapter}"),
+        Step::Final => "f".into(),
+    };
+    record.set("clock", Some(&format!("{now} {} {step}", subject.id)));
+}
+
+impl Clock {
+    pub fn minutes(&self, now: i64) -> i64 {
+        ((now - self.since) / 60).max(0)
+    }
+}

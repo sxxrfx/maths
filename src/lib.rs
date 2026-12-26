@@ -1,0 +1,16 @@
+//! What to study next, and the record of what was done. The command line and the menu bar
+//! app both work through [`command::run`].
+
+pub mod args;
+pub mod books;
+pub mod command;
+pub mod day;
+pub mod edit;
+pub mod import;
+pub mod launch;
+pub mod page;
+pub mod plan;
+pub mod record;
+pub mod socket;
+pub mod store;
+pub mod today;

@@ -1,0 +1,27 @@
+{
+ "commit": "7d5d7e9",
+ "functions": {
+  "src/store.rs open": "503392c902d0",
+  "src/store.rs lock": "66e997523012",
+  "src/store.rs change": "75eb01fab390",
+  "src/store.rs back_up": "cdcdd9a44a26",
+  "src/store.rs replace": "6679482eddd2",
+  "src/store.rs unused": "782d15457bd2",
+  "src/store.rs save": "ce07f760b412",
+  "src/store.rs put": "84ac59f4104b",
+  "src/store.rs in_order": "663c56115198",
+  "src/command.rs start": "37181b59130b",
+  "src/command.rs stop": "19b63aa343eb",
+  "src/command.rs log": "3dc67635b1e0",
+  "src/command.rs undo": "ae3ae63644af",
+  "src/command.rs enter": "36f0b0cc7080",
+  "src/command.rs reach": "e421f8a66930",
+  "src/command.rs \"discard\"": "d40c2913034c",
+  "src/command.rs \"first\"": "05cd8b998e55",
+  "src/plan.rs round": "cc370d6cc444",
+  "src/plan.rs without": "23013a891767",
+  "src/plan.rs take": "475058bf88b2",
+  "src/plan.rs give_back": "e4246084b16a",
+  "src/plan.rs first": "ef2593dce86c"
+ }
+}
