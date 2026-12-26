@@ -4,16 +4,16 @@ Open it, see the next section, study it, close it.
 
 Maths keeps your place in four years of pure mathematics. Open it and it names one section, the pages to read, what that section needs and what it opens. Start puts your tutor and the book side by side. Finish records the time and moves on.
 
-![Today's page, and the map of one course](docs/maths.jpg)
+![Today's page, one course, and all courses](docs/maths.jpg)
 
 Your courses are a list, not a calendar. Miss a day, or a month, and the next section is still the next section. There is nothing to catch up on and nothing to repair.
 
 ## What is in it
 
 - The next section, with one button to start it and one to finish it.
-- A page for each course: its chapters, how the sections lean on each other, exercises and how each one went, your tutor's view of each skill, and every session.
+- A page for each course: its chapters, how the sections lean on each other, your time week by week, how the exercises went, and your tutor's view of each skill.
 - A check a few days after each chapter, taken with your tutor.
-- The whole path: 42 courses from first proofs to the graduate core, with 490 books and lecture series that ten mathematics departments assign for them.
+- The whole path, with the last half year day by day: 42 courses from first proofs to the graduate core, with 490 books and lecture series that ten mathematics departments assign for them.
 - One reminder in the morning, if you ask for it.
 - A small square in the menu bar, if you ask for it. Without it nothing runs while the page is closed.
 

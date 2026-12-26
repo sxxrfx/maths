@@ -22,19 +22,16 @@ func draw(_ pixels: Int) -> Data {
     zoom.concat()
     // The body's size and place in the 1024-point square are the ones macOS icons share.
     let body = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 186, yRadius: 186)
-    colour(0xffffff).setFill()
+    colour(0xbdf5d6).setFill()
     body.fill()
-    colour(0xdfe1e5).setStroke()
-    body.lineWidth = 6
-    body.stroke()
-    let square = NSRect(x: 322, y: 322, width: 380, height: 380)
-    colour(0x1c43b8).setFill()
-    NSRect(x: square.minX, y: square.minY, width: square.width, height: square.height / 2).fill()
-    colour(0x17191e).setStroke()
-    let outline = NSBezierPath(rect: square)
-    outline.lineWidth = 44
-    outline.lineJoinStyle = .miter
-    outline.stroke()
+    let square = NSBezierPath(roundedRect: NSRect(x: 322, y: 322, width: 380, height: 380), xRadius: 92, yRadius: 92)
+    colour(0x06281d).set()
+    NSGraphicsContext.saveGraphicsState()
+    square.addClip()
+    NSRect(x: 322, y: 322, width: 380, height: 190).fill()
+    NSGraphicsContext.restoreGraphicsState()
+    square.lineWidth = 52
+    square.stroke()
     return bitmap.representation(using: .png, properties: [:])!
 }
 

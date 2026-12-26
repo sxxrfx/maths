@@ -197,13 +197,16 @@ impl PageView {
         self.ivars().page.borrow().as_ref().map(work)
     }
 
+    /// What the keyboard is on.
+    pub fn focused(&self) -> Option<String> {
+        let index = self.ivars().focus.get()?;
+        self.with(|page| page.items.get(index).map(|item| item.name.clone()))?
+    }
+
     /// Shows a page. The keyboard stays where it was if the same thing is still there.
     pub fn show(&self, page: Drawn) {
         let shown = self.ivars();
-        let focused = shown.focus.get().and_then(|index| {
-            self.with(|page| page.items.get(index).map(|item| item.name.clone()))?
-        });
-        shown.focus.set(focused.and_then(|name| {
+        shown.focus.set(self.focused().and_then(|name| {
             let here = |item: &Item| item.stops() && item.name == name;
             page.items.iter().position(here)
         }));

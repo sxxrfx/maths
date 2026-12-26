@@ -13,6 +13,7 @@ One file for each feature. The name is the one that `verify.py run` takes.
 | [course-page](course-page.md) | A course's page lists its chapters and sections, its skills and its book. |
 | [section-page](section-page.md) | A section's page says what it needs, what it opens, its page in the book and its exercises. |
 | [exercises](exercises.md) | Exercises are set for a section and marked after checking. |
+| [charts](charts.md) | A course shows its time by the week and how its exercises went, all courses the last half year by day. |
 | [skills](skills.md) | A course's page shows the tutor's levels, 0 to 5. |
 | [checks](checks.md) | A chapter's check opens three days after its last section, and the placement test has a result. |
 | [videos](videos.md) | A video for the next section is offered on today's page until it was watched. |

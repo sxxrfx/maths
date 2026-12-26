@@ -103,6 +103,8 @@ class Trial:
         """Presses a control by its accessibility name, as VoiceOver does."""
         seen = self.drive("get_window_state")
         found = re.search(rf'\[(\d+)\] {role} [("]{re.escape(name)}', seen.get("tree_markdown", ""))
+        if not found:
+            self.note(seen.get("tree_markdown") or json.dumps(seen)[:800])
         self.expect(f"there is {name!r} to press", found)
         self.drive("click", element_token=f"{seen['snapshot_id']}:{found[1]}")
         self.note(f"pressed {name!r}")
@@ -125,6 +127,12 @@ class Trial:
 
     def state(self):
         return json.loads(subprocess.run([MATHS, "state", "--json"], capture_output=True, text=True, env=self.env(), timeout=60).stdout)
+
+    def focus(self):
+        """The name of what the keyboard is on."""
+        name = self.state()["focus"]
+        self.note(f"the keyboard is on {name!r}")
+        return name
 
     def shows(self, *texts):
         """Waits until the page says all of these."""
@@ -240,7 +248,8 @@ def start_and_finish(t):
     t.maths("start", "geo", ok=False)
     sessions = len(t.json("subject", "num")["log"])
     t.maths("stop", "--finish", "--minutes", "50", "--note", "went well")
-    t.shows("Halves, ½")
+    t.shows("50 min", "Numbers: 1.2 Adding is done.", "Halves, ½")
+    time.sleep(1.2)
     t.picture("finished")
     after = t.json("subject", "num")["log"]
     t.expect("one session more, of 50 minutes", len(after) == sessions + 1 and any(s["minutes"] == 50 and s["note"] == "went well" for s in after))
@@ -270,9 +279,9 @@ def start_and_finish(t):
     beside = lambda: t.maths("setting", "side-by-side")
     t.expect("the windows go side by side from the start", beside() == "on")
     t.choose("Book and Tutor Side by Side")
-    t.expect("the menu switches it off", beside() == "off")
+    t.until("the menu switches it off", lambda: beside() == "off")
     t.choose("Book and Tutor Side by Side")
-    t.expect("and on again", beside() == "on")
+    t.until("and on again", lambda: beside() == "on")
 
 
 @feature("do-another-first")
@@ -360,6 +369,31 @@ def exercises(t):
     t.picture("marked")
     t.maths("exercise", "mark", "num", "1.2", "99", "unaided", ok=False)
     t.maths("exercise", "add", "num", "1.2", "8", "--difficulty", "silly", ok=False)
+
+
+@feature("charts")
+def charts(t):
+    t.plan()
+    t.maths("show", "num")
+    t.shows("50 min", "in 1 session", "1 of 2")
+    for day, minutes in (("12-15", 40), ("12-23", 95), ("12-24", 75)):
+        t.maths("log", "num", str(minutes), "--day", f"2026-{day}")
+    t.shows("4 h", "and 20 min in 4 sessions", "2 h 50 min, 21 to 27 Dec", "50 min, 7 to 13 Dec", "40 min, 14 to 20 Dec")
+    t.shows("1 of 2", "solved unaided", "1 unaided", "1 with a hint")
+    time.sleep(1.5)
+    t.picture("course")
+    highest = "2 h 50 min, 21 to 27 Dec"
+    t.key("tab", modifiers=["shift"])
+    t.expect("the chart is one stop for Tab, on its highest column", t.focus() == highest)
+    t.key("left")
+    t.expect("Left goes to the week before", t.focus() == "40 min, 14 to 20 Dec")
+    t.picture("a-week-before")
+    t.key("tab")
+    t.expect("Tab goes on past the chart", t.focus() == "Back to Today")
+    t.maths("show", "courses")
+    t.shows("1 of 5", "4 h", "and 40 min on 4 days", "1 h 35 min, Wednesday 23 Dec")
+    time.sleep(1.5)
+    t.picture("half-a-year")
 
 
 @feature("skills")

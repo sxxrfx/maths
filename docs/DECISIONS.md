@@ -32,6 +32,20 @@ Only letters have pixels of their own, packed into one small picture. Squares, l
 
 `MallocSpaceEfficient=1` in the bundle asks macOS to keep less memory in reserve.
 
+## The look
+
+Mint is the colour of Maths: what is done, what can be pressed, and the page's one large tile. Cream with orange is time, lilac is practice, and nothing else has a colour. The tiles are the same by day and by night.
+
+Reading and answering stay quiet: today's page, a section, its exercises and lists are plain text on the page's own ground. Tiles come where something is summed up, which is the head of a course, its time and practice, all courses, the end of a session, a finished day and the first open. Each has one large thing in it, which gets smaller and then takes a second line before it would be cut off.
+
+Two charts, because there are two questions. How much lately: a column for each of the last weeks. How regularly: a square for each day of half a year. The one with the most is lit and has its value under it. Pointing at another, or Left and Right, lights that one instead. A course left alone for a year still shows its own last weeks.
+
+A mark is never told by colour alone. Unaided is a full square, with a hint half full, unsolved an outline, to do a pale one, and the word stands beside each.
+
+Charts, maps and large numbers move once, the first time their page is opened, and the end of a session as it happens. What is opened many times a day is simply there, and so is everything when macOS is set to reduce motion. macOS moves the shapes on its own, with the real values set from the first moment. Numbers that count up were left out: letters would have to be drawn again for each step.
+
+The letters are the Mac's own. The serif for section titles went, and with it a font to load.
+
 ## Nothing runs while the page is closed
 
 Two things used to need a program that stays: the square in the menu bar, and the morning reminder. The reminder is handed to macOS, which shows it on its own. For someone who opens the page once a day, a square is not worth 13 MB from morning to night, so the app ends when its page closes and opens in 65 ms from the Dock, Spotlight or a reminder. "Keep in the Menu Bar" in the menu brings the square back, and then the app stays.

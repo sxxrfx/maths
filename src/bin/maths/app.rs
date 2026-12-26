@@ -1053,6 +1053,7 @@ impl App {
                 Page::Section(id, label) => format!("{id}/{label}"),
             },
             "height": height,
+            "focus": window.as_ref().and_then(|window| window.view.focused()),
             "text": named(false),
             "controls": named(true),
         })

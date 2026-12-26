@@ -4,7 +4,7 @@ Everything on a page can be reached and pressed without a mouse, and has a name.
 
 ## Sub-features
 
-- Tab, Shift-Tab, Up and Down move; Return and Space press; Escape closes.
+- Tab, Shift-Tab, Up and Down move; Left and Right go through a map or chart; Return and Space press; Escape closes.
 - Every text and control has a name in the accessibility tree.
 
 ## How to get to it (user POV)
