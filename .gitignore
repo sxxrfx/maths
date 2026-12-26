@@ -10,13 +10,13 @@
 !/resources/catalogue.json
 
 # Build output
-.build/
-/tools/bar/build/
-/tools/cli/target/
-.swiftpm/
-
-# Design scratch for the app (the icon source is kept)
-/tools/bar/design/*
-!/tools/bar/design/icon/
+/target/
+/dist/
 
 .DS_Store
+
+# What the old app left behind
+/tools/
+
+# Python
+__pycache__/

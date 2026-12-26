@@ -1,0 +1,7 @@
+# This Mac's global setting shares one build folder between projects; the app is built here.
+[build]
+target-dir = "target"
+
+# The program names no symbol of AppKit's, so none of its frameworks are loaded for a command.
+[target.'cfg(target_os = "macos")']
+rustflags = ["-Clink-arg=-Wl,-dead_strip_dylibs"]
