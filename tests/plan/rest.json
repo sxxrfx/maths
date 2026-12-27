@@ -1,0 +1,122 @@
+{
+ "books": {
+  "later": [
+   {
+    "id": 8,
+    "kind": "notes",
+    "author": "Two",
+    "title": "Notes",
+    "edition": "",
+    "level": null,
+    "role": "reference",
+    "why": "",
+    "url": null,
+    "file": null,
+    "chosen": false,
+    "plan": false,
+    "cited_by": [
+     {
+      "university": "Uni A",
+      "course": "Math 9",
+      "url": "https://example.org/a"
+     },
+     {
+      "university": "Uni B",
+      "course": "",
+      "url": ""
+     }
+    ]
+   }
+  ],
+  "num": [
+   {
+    "id": 7,
+    "kind": "book",
+    "author": "One",
+    "title": "A Book of Numbers",
+    "edition": "2nd",
+    "level": "gentle",
+    "role": "main",
+    "why": "Clear",
+    "url": "https://example.org/b",
+    "file": null,
+    "chosen": true,
+    "plan": true,
+    "cited_by": [
+     {
+      "university": "Uni A",
+      "course": "Math 1",
+      "url": "https://example.org/a"
+     }
+    ]
+   }
+  ]
+ },
+ "retired": {
+  "schedule": [
+   {
+    "weekday": 1,
+    "block": 1,
+    "subject_id": "num",
+    "kind": "study"
+   },
+   {
+    "weekday": 1,
+    "block": 2,
+    "subject_id": "geo",
+    "kind": "study"
+   },
+   {
+    "weekday": 1,
+    "block": 3,
+    "subject_id": null,
+    "kind": "review"
+   },
+   {
+    "weekday": 3,
+    "block": 1,
+    "subject_id": "num",
+    "kind": "tutor"
+   }
+  ],
+  "day_changes": [
+   {
+    "day": "2026-12-14",
+    "kind": "skip",
+    "other_day": null,
+    "note": "away"
+   }
+  ],
+  "day_blocks": [
+   {
+    "day": "2026-12-14",
+    "block": 1,
+    "subject_id": "num",
+    "kind": "study"
+   }
+  ],
+  "block_shifts": [
+   {
+    "day": "2026-12-16",
+    "block": 1,
+    "shift": -1
+   }
+  ],
+  "settings": [
+   {
+    "key": "schedule.ramp",
+    "value": "2026-12-21"
+   },
+   {
+    "key": "other",
+    "value": "kept"
+   }
+  ],
+  "sessions": [
+   {
+    "id": 1,
+    "block": 1
+   }
+  ]
+ }
+}

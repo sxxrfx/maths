@@ -13,9 +13,12 @@ use std::{
     sync::OnceLock,
 };
 
-use maths::page::{
-    CAPTION, Chart, Font, Grade, Ground, Ink, Item, Kind, MAP_ROW, Map, Mark, Rect, SIZES, Shape,
-    WIDTH, whole,
+use maths::{
+    colours::{Colours, HEAT, colours},
+    page::{
+        CAPTION, Chart, Font, Grade, Ground, Ink, Item, Kind, MAP_ROW, Map, Mark, Rect, SIZES,
+        Shape, WIDTH, whole,
+    },
 };
 use objc2::{AnyThread, class, msg_send, rc::Retained, runtime::AnyObject};
 use objc2_core_graphics::{CGColor, CGContext, CGImage, CGMutablePath, CGPath};
@@ -27,97 +30,6 @@ use objc2_quartz_core::{
 };
 
 use crate::apple::{self, name, owned};
-
-/// What a ground and everything on it look like.
-pub struct Colours {
-    pub back: u32,
-    ink: u32,
-    soft: u32,
-    line: u32,
-    /// Words that do something.
-    link: u32,
-    main: u32,
-    on_main: u32,
-    /// Shapes that count: what is done, the best week. Too light for small letters.
-    accent: u32,
-    /// Shapes that do not yet.
-    rest: u32,
-    hover: u32,
-}
-
-const DAY: Colours = Colours {
-    back: 0xffffff,
-    ink: 0x0b0d12,
-    soft: 0x5a6070,
-    line: 0xe3e1da,
-    link: 0x0a7a52,
-    main: 0x0a7a52,
-    on_main: 0xffffff,
-    accent: 0x0a7a52,
-    rest: 0xc4c1b6,
-    hover: 0xf4f2ec,
-};
-const NIGHT: Colours = Colours {
-    back: 0x13161f,
-    ink: 0xf5f6f8,
-    soft: 0xa2a8b6,
-    line: 0x2a3040,
-    link: 0xbdf5d6,
-    main: 0xbdf5d6,
-    on_main: 0x06281d,
-    accent: 0xbdf5d6,
-    rest: 0x4a5268,
-    hover: 0x1e2330,
-};
-// Tiles are the same by day and by night.
-const MINT: Colours = Colours {
-    back: 0xbdf5d6,
-    ink: 0x06281d,
-    soft: 0x2e5a49,
-    line: 0x7fcba6,
-    link: 0x086343,
-    main: 0x06281d,
-    on_main: 0xbdf5d6,
-    accent: 0x0a7a52,
-    rest: 0x7fcba6,
-    hover: 0xa9e6c4,
-};
-const CREAM: Colours = Colours {
-    back: 0xfff3e2,
-    ink: 0x191412,
-    soft: 0x6b5c4e,
-    line: 0xf4e3cc,
-    link: 0x191412,
-    main: 0x191412,
-    on_main: 0xfff3e2,
-    accent: 0xdc4a0b,
-    rest: 0xf3c39a,
-    hover: 0xf4e3cc,
-};
-const LILAC: Colours = Colours {
-    back: 0xd5c4ff,
-    ink: 0x1c1036,
-    soft: 0x4a3b78,
-    line: 0xb199ee,
-    link: 0x3b1a9e,
-    main: 0x3b1a9e,
-    on_main: 0xd5c4ff,
-    accent: 0x3b1a9e,
-    rest: 0xb199ee,
-    hover: 0xc6b1fb,
-};
-/// Days with nothing, and with more and more, on cream.
-const HEAT: [u32; 5] = [0xf4e3cc, 0xffc98a, 0xfb923c, 0xdc4a0b, 0x7c2408];
-
-pub fn colours(on: Ground, dark: bool) -> &'static Colours {
-    match on {
-        Ground::Paper if dark => &NIGHT,
-        Ground::Paper => &DAY,
-        Ground::Mint => &MINT,
-        Ground::Cream => &CREAM,
-        Ground::Lilac => &LILAC,
-    }
-}
 
 pub fn colour(hex: u32) -> Retained<CGColor> {
     let part = |shift: u32| f64::from(hex >> shift & 0xff) / 255.0;
@@ -1029,58 +941,5 @@ pub fn picture(layer: &CALayer, size: NSSize, scale: f64, turned: bool) -> Retai
         }
         layer.renderInContext(&context);
         owned(apple::CGBitmapContextCreateImage(&context))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const GROUNDS: [Ground; 4] = [Ground::Paper, Ground::Mint, Ground::Cream, Ground::Lilac];
-
-    #[test]
-    fn a_title_drawn_in_one_line_gets_the_room_of_one() {
-        apple::load(apple::APP_KIT);
-        let title = Font::Big(28);
-        let tall = measure("Check: 1 Whole numbers", title, 372.0).1;
-        assert!((tall - title.line()).abs() < 0.1, "{tall}");
-    }
-
-    /// How much light a colour gives, as the web's rules for contrast count it.
-    fn light(hex: u32) -> f64 {
-        let part = |shift: u32| {
-            let part = f64::from(hex >> shift & 0xff) / 255.0;
-            if part <= 0.04045 {
-                part / 12.92
-            } else {
-                ((part + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * part(16) + 0.7152 * part(8) + 0.0722 * part(0)
-    }
-
-    #[test]
-    fn letters_can_be_read_on_every_ground() {
-        let contrast = |one: u32, other: u32| {
-            let (one, other) = (light(one), light(other));
-            (one.max(other) + 0.05) / (one.min(other) + 0.05)
-        };
-        for (on, dark) in GROUNDS.iter().flat_map(|on| [(on, false), (on, true)]) {
-            let of = colours(*on, dark);
-            for (text, back) in [
-                (of.ink, of.back),
-                (of.soft, of.back),
-                (of.link, of.back),
-                (of.on_main, of.main),
-                (of.ink, of.hover),
-                (of.soft, of.hover),
-                (of.link, of.hover),
-            ] {
-                let is = contrast(text, back);
-                assert!(is >= 4.5, "{text:06x} on {back:06x}, {on:?}: {is:.2}");
-            }
-            // Shapes need less.
-            assert!(contrast(of.accent, of.back) >= 3.0, "{on:?}");
-        }
     }
 }

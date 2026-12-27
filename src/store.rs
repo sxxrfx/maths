@@ -1,6 +1,7 @@
 //! The study data: one file, read whole and replaced whole, backed up and restored here.
 
 use std::{
+    any::Any,
     env,
     ffi::{c_char, c_int, c_long},
     fmt, fs,
@@ -77,116 +78,221 @@ pub fn home() -> PathBuf {
     )
 }
 
+/// What the study data asks of a disk and a clock. The app's own folder is one; tests hand in one
+/// in memory, which can stop between any two steps.
+pub trait Disk {
+    /// The folder everything is in.
+    fn home(&self) -> &Path;
+    fn has(&self, path: &Path) -> bool;
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+    /// What is in a folder; nothing if there is none.
+    fn list(&self, folder: &Path) -> io::Result<Vec<PathBuf>>;
+    /// Makes a folder that only this user can open, or closes the one there to others.
+    fn private_folder(&self, path: &Path) -> io::Result<()>;
+    /// Fills a file that only this user can read, new or not.
+    fn write(&self, path: &Path, bytes: &[u8]) -> io::Result<()>;
+    /// Has the disk take what was written to a file, or the names in a folder, before anything
+    /// that is written later.
+    fn in_order(&self, path: &Path) -> io::Result<()>;
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+    fn remove(&self, path: &Path) -> io::Result<()>;
+    /// The right to write, if nobody has it now. It goes when what is returned is dropped, or
+    /// with the process, however that ends.
+    fn hold(&self) -> io::Result<Option<Box<dyn Any>>>;
+    /// Lets others go on for a moment.
+    fn pause(&self);
+    /// Seconds since 1970.
+    fn now(&self) -> i64;
+    fn today(&self) -> Result<Day>;
+}
+
+impl Disk for PathBuf {
+    fn home(&self) -> &Path {
+        self
+    }
+
+    fn has(&self, path: &Path) -> bool {
+        path.exists()
+    }
+
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        fs::read(path)
+    }
+
+    fn list(&self, folder: &Path) -> io::Result<Vec<PathBuf>> {
+        match fs::read_dir(folder) {
+            Ok(folder) => Ok(folder
+                .filter_map(|entry| Some(entry.ok()?.path()))
+                .collect()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn private_folder(&self, path: &Path) -> io::Result<()> {
+        private_folder(path)
+    }
+
+    fn write(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(path)?;
+        // One left behind by another program may be open to others.
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
+        file.write_all(bytes)
+    }
+
+    /// Waiting until the disk has emptied its whole cache takes several times as long, and saves
+    /// only the last moment before a power cut.
+    fn in_order(&self, path: &Path) -> io::Result<()> {
+        let file = fs::File::open(path)?;
+        // SAFETY: the descriptor is open, and this command takes no further argument.
+        if unsafe { fcntl(file.as_raw_fd(), F_BARRIERFSYNC) } == -1 {
+            file.sync_all()?;
+        }
+        Ok(())
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        fs::rename(from, to)
+    }
+
+    fn remove(&self, path: &Path) -> io::Result<()> {
+        fs::remove_file(path)
+    }
+
+    fn hold(&self) -> io::Result<Option<Box<dyn Any>>> {
+        let folder = fs::File::open(self)?;
+        match folder.try_lock() {
+            Ok(()) => Ok(Some(Box::new(folder))),
+            Err(fs::TryLockError::WouldBlock) => Ok(None),
+            Err(fs::TryLockError::Error(error)) => Err(error),
+        }
+    }
+
+    fn pause(&self) {
+        thread::sleep(Duration::from_millis(5));
+    }
+
+    fn now(&self) -> i64 {
+        now()
+    }
+
+    fn today(&self) -> Result<Day> {
+        today(now())
+    }
+}
+
+/// The study data as it was read.
 pub struct Store {
     pub record: Record,
     pub today: Day,
     /// Seconds since 1970.
     pub now: i64,
-    home: PathBuf,
 }
 
 impl Store {
-    pub fn open(home: &Path) -> Result<Self> {
-        if !file(home).exists() {
-            upgrade(home)?;
+    pub fn open(disk: &dyn Disk) -> Result<Self> {
+        if !disk.has(&file(disk)) {
+            upgrade(disk)?;
         }
-        let now = now();
         Ok(Self {
-            record: Record::read(&fs::read(file(home))?)?,
-            today: today(now)?,
-            now,
-            home: home.to_owned(),
+            record: Record::read(&disk.read(&file(disk))?)?,
+            today: disk.today()?,
+            now: disk.now(),
         })
     }
 
     /// Runs `work` so that all of it is saved or none of it is. The first change of a day
     /// keeps a copy of the data as it was before.
-    pub fn change<T>(mut self, work: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
-        let _held = lock(&self.home)?;
+    pub fn change<T>(disk: &dyn Disk, work: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        // Damage is told apart from having to wait, and old data comes over first.
+        let mut store = Self::open(disk)?;
+        let _held = lock(disk)?;
         // Another command may have saved since this one looked.
-        let path = file(&self.home);
-        let before = fs::read(&path)?;
-        self.record = Record::read(&before)?;
-        let value = work(&mut self)?;
-        self.record.sort();
-        self.record.check()?;
-        let after = self.record.write();
+        let path = file(disk);
+        let before = disk.read(&path)?;
+        store.record = Record::read(&before)?;
+        let value = work(&mut store)?;
+        store.record.sort();
+        store.record.check()?;
+        let after = store.record.write();
         if after != before {
-            self.back_up(&before)?;
-            save(&path, &after)?;
+            back_up(disk, store.today, &before)?;
+            save(disk, &path, &after)?;
         }
         Ok(value)
     }
-
-    fn back_up(&self, before: &[u8]) -> Result<()> {
-        let today = self.today.to_string();
-        if list_backups(&self.home)?
-            .iter()
-            .any(|copy| name(copy) == today)
-        {
-            return Ok(());
-        }
-        let folder = backups(&self.home);
-        private_folder(&folder)?;
-        put(&folder.join(format!("{today}.record")), before)?;
-        for old in list_backups(&self.home)?.iter().skip(BACKUPS_KEPT) {
-            fs::remove_file(old)?;
-        }
-        Ok(())
-    }
 }
 
-pub fn file(home: &Path) -> PathBuf {
-    home.join("maths.record")
+fn back_up(disk: &dyn Disk, today: Day, before: &[u8]) -> Result<()> {
+    let today = today.to_string();
+    if list_backups(disk)?.iter().any(|copy| name(copy) == today) {
+        return Ok(());
+    }
+    let folder = backups(disk);
+    disk.private_folder(&folder)?;
+    put(disk, &folder.join(format!("{today}.record")), before)?;
+    for old in list_backups(disk)?.iter().skip(BACKUPS_KEPT) {
+        disk.remove(old)?;
+    }
+    Ok(())
+}
+
+pub fn file(disk: &dyn Disk) -> PathBuf {
+    disk.home().join("maths.record")
 }
 
 /// What the first builds of this app kept, an SQLite file.
-fn first_file(home: &Path) -> PathBuf {
-    home.join("maths.db")
+fn first_file(disk: &dyn Disk) -> PathBuf {
+    disk.home().join("maths.db")
 }
 
-pub fn exists(home: &Path) -> bool {
-    file(home).exists() || first_file(home).exists()
+pub fn exists(disk: &dyn Disk) -> bool {
+    disk.has(&file(disk)) || disk.has(&first_file(disk))
 }
 
 /// Brings over the file of the first builds, and keeps it beside the saved copies.
-fn upgrade(home: &Path) -> Result<()> {
-    let first = first_file(home);
-    if !first.exists() {
-        return Err(Error::Missing(file(home)));
+fn upgrade(disk: &dyn Disk) -> Result<()> {
+    let first = first_file(disk);
+    if !disk.has(&first) {
+        return Err(Error::Missing(file(disk)));
     }
-    let _held = lock(home)?;
+    let _held = lock(disk)?;
     // Another command may have done it while this one waited.
-    if !file(home).exists() {
-        save(&file(home), &import::first_build(&first)?.write())?;
-        private_folder(&backups(home))?;
-        fs::rename(first, unused(home, "db.old"))?;
+    if !disk.has(&file(disk)) {
+        save(disk, &file(disk), &import::first_build(&first)?.write())?;
+        disk.private_folder(&backups(disk))?;
+        disk.rename(&first, &unused(disk, "db.old"))?;
     }
     Ok(())
 }
 
 /// Puts `record` in place of what is there and says where that is kept.
-pub fn replace(home: &Path, record: &mut Record) -> Result<Option<PathBuf>> {
+pub fn replace(disk: &dyn Disk, record: &mut Record) -> Result<Option<PathBuf>> {
     record.sort();
     record.check()?;
-    private_folder(home)?;
-    let _held = lock(home)?;
-    let current = file(home);
-    let kept = if current.exists() {
-        private_folder(&backups(home))?;
-        let kept = unused(home, "record.old");
-        put(&kept, &fs::read(&current)?)?;
+    disk.private_folder(disk.home())?;
+    let _held = lock(disk)?;
+    let current = file(disk);
+    let kept = if disk.has(&current) {
+        disk.private_folder(&backups(disk))?;
+        let kept = unused(disk, "record.old");
+        put(disk, &kept, &disk.read(&current)?)?;
         Some(kept)
     } else {
         None
     };
-    save(&current, &record.write())?;
+    save(disk, &current, &record.write())?;
     Ok(kept)
 }
 
 /// Puts a saved copy back, after reading all of it, and keeps the file it replaces.
-pub fn restore(home: &Path, day: &str) -> Result<Option<PathBuf>> {
-    let copies = list_backups(home)?;
+pub fn restore(disk: &dyn Disk, day: &str) -> Result<Option<PathBuf>> {
+    let copies = list_backups(disk)?;
     let Some(copy) = copies.iter().find(|copy| name(copy) == day) else {
         return refuse(format!(
             "There is no saved copy called {day}. `maths restore` lists them."
@@ -195,41 +301,34 @@ pub fn restore(home: &Path, day: &str) -> Result<Option<PathBuf>> {
     let mut record = if copy.extension().is_some_and(|end| end == "db") {
         import::first_build(copy)?
     } else {
-        Record::read(&fs::read(copy)?)?
+        Record::read(&disk.read(copy)?)?
     };
-    replace(home, &mut record)
+    replace(disk, &mut record)
 }
 
 /// A name for a file that was replaced: the second it is now, or the next one not used yet.
-fn unused(home: &Path, end: &str) -> PathBuf {
-    let mut second = now();
+fn unused(disk: &dyn Disk, end: &str) -> PathBuf {
+    let mut second = disk.now();
     loop {
-        let kept = backups(home).join(format!("replaced-{second}.{end}"));
-        if !kept.exists() {
+        let kept = backups(disk).join(format!("replaced-{second}.{end}"));
+        if !disk.has(&kept) {
             return kept;
         }
         second += 1;
     }
 }
 
-fn backups(home: &Path) -> PathBuf {
-    home.join("backups")
+fn backups(disk: &dyn Disk) -> PathBuf {
+    disk.home().join("backups")
 }
 
 /// Saved copies, newest first.
-pub fn list_backups(home: &Path) -> Result<Vec<PathBuf>> {
-    let folder = match fs::read_dir(backups(home)) {
-        Ok(folder) => folder,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(error.into()),
-    };
-    let mut copies: Vec<PathBuf> = folder
-        .filter_map(|entry| Some(entry.ok()?.path()))
-        .filter(|path| {
-            path.extension()
-                .is_some_and(|end| end == "record" || end == "db")
-        })
-        .collect();
+pub fn list_backups(disk: &dyn Disk) -> Result<Vec<PathBuf>> {
+    let mut copies = disk.list(&backups(disk))?;
+    copies.retain(|path| {
+        path.extension()
+            .is_some_and(|end| end == "record" || end == "db")
+    });
     copies.sort();
     copies.reverse();
     Ok(copies)
@@ -241,66 +340,41 @@ pub fn name(copy: &Path) -> String {
     stem.to_string_lossy().into_owned()
 }
 
-/// Waits for its turn to write. The lock goes when the file that is returned is dropped, or with
-/// the process, however that ends.
-fn lock(home: &Path) -> Result<fs::File> {
-    let folder = fs::File::open(home)?;
+/// Waits for its turn to write.
+fn lock(disk: &dyn Disk) -> Result<Box<dyn Any>> {
     for _ in 0..1000 {
-        match folder.try_lock() {
-            Ok(()) => return Ok(folder),
-            Err(fs::TryLockError::WouldBlock) => thread::sleep(Duration::from_millis(5)),
-            Err(fs::TryLockError::Error(error)) => return Err(error.into()),
+        if let Some(held) = disk.hold()? {
+            return Ok(held);
         }
+        disk.pause();
     }
     refuse("Another command has been saving for five seconds. Try again.")
 }
 
 /// Replaces a file and hands the new name to the disk.
-fn save(path: &Path, bytes: &[u8]) -> Result<()> {
-    put(path, bytes)?;
-    in_order(&fs::File::open(path.parent().unwrap_or(path))?)
-}
-
-/// Has the disk take what was written before anything that is written later. Waiting until it has
-/// emptied its whole cache takes several times as long, and saves only the last moment before a
-/// power cut.
-fn in_order(file: &fs::File) -> Result<()> {
-    // SAFETY: the descriptor is open, and this command takes no further argument.
-    if unsafe { fcntl(file.as_raw_fd(), F_BARRIERFSYNC) } == -1 {
-        file.sync_all()?;
-    }
-    Ok(())
+fn save(disk: &dyn Disk, path: &Path, bytes: &[u8]) -> Result<()> {
+    put(disk, path, bytes)?;
+    Ok(disk.in_order(disk.home())?)
 }
 
 /// Replaces a file through a second one, so that whenever this is stopped, or the power goes, the
 /// old one or the new one is there whole.
-fn put(path: &Path, bytes: &[u8]) -> Result<()> {
+fn put(disk: &dyn Disk, path: &Path, bytes: &[u8]) -> Result<()> {
     let fresh = path.with_extension("new");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&fresh)?;
-    // One left behind by another program may be open to others.
-    file.set_permissions(fs::Permissions::from_mode(0o600))?;
-    file.write_all(bytes)?;
+    disk.write(&fresh, bytes)?;
     // The bytes reach the disk before the new name does.
-    in_order(&file)?;
-    Ok(fs::rename(&fresh, path)?)
+    disk.in_order(&fresh)?;
+    Ok(disk.rename(&fresh, path)?)
 }
 
-pub fn private_folder(path: &Path) -> Result<()> {
+pub fn private_folder(path: &Path) -> io::Result<()> {
     if !path.exists() {
         fs::DirBuilder::new()
             .recursive(true)
             .mode(0o700)
             .create(path)?;
     }
-    Ok(fs::set_permissions(
-        path,
-        fs::Permissions::from_mode(0o700),
-    )?)
+    fs::set_permissions(path, fs::Permissions::from_mode(0o700))
 }
 
 fn now() -> i64 {
