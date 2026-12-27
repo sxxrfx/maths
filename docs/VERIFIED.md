@@ -6,7 +6,7 @@
 |---|---|---|
 | The rules | The order, the dates, the sums, what each page says and what a kill or a power cut leaves behind, on a disk in memory | half a second |
 | The app | The 26 features in the real app, with keys, clicks, the wheel and its commands. One app is opened where nobody sees it, and a few more for how it starts and ends. Then many writers at once, ten kills while saving, the files of the first builds and of the old app on a real disk | one to two seconds |
-| The model | Every order of the steps in which the record is changed, see below. Only when the model has changed | 57 seconds |
+| The model | Every order of the steps in which the record is changed, see below. Only when the model has changed | about a minute |
 
 The quick build that is tested has Apple's frameworks taken out by `app/build.sh`, as the finished one has them, so a missing one shows here too.
 
@@ -18,7 +18,7 @@ On one Mac, each measured once, build and all features included:
 |---|---|---|---|
 | Nothing changed | 206 s | 0.04 s | Reading the files and comparing them with what was proven, five times |
 | One line of the core changed | 252 s | 5.8 s | The rules and the app take about two seconds, and the rest is the Rust compiler and linker |
-| From nothing | 234 s | 95 s | 57 s are the model, which tries 1.7 million states, and most of the rest is the compiler |
+| From nothing | 234 s | 95 s | 77 s are the model, which tries 1.7 million states, and most of the rest is the compiler |
 
 ## Twenty planted faults
 
