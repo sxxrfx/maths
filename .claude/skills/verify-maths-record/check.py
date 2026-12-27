@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Checks the model of how maths.record is changed, and that it still fails where it should.
 
-check.py            has the code changed, do the promises hold, does every broken copy break
-check.py code       only the promises, for the model as it is
-check.py broken     only the broken copies
+check.py            all of the three below
+check.py same       are the functions that the model describes as they were when it was compared
+check.py code       do the promises hold, for the model as it is
+check.py broken     does every broken copy break
+check.py model      `code` and `broken`, which read nothing but the model
 check.py <copy>     one broken copy, with the steps that break it
 check.py confirm    the model describes the code as it is now: only after comparing them
 """
-import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time
+import concurrent.futures, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -17,6 +19,7 @@ COVERED = {
     "src/store.rs": {
         "open": "Ask", "lock": "TakeLock, GiveUp", "change": "ReadAndWork, Answer", "back_up": "BackUp",
         "replace": "BackUp", "unused": "BackUp", "save": "Rename", "put": "OpenNew, Write, Rename", "in_order": "PowerCut",
+        "hold": "TakeLock", "write": "OpenNew, Write",
     },
     "src/command.rs": {
         "start": "Start", "stop": "Stop", "log": "Log", "undo": "Undo", "enter": "Enter", "reach": "Stop, Discard, Undo",
@@ -53,8 +56,8 @@ def functions():
     for file, names in COVERED.items():
         text = (ROOT / file).read_text()
         for name in names:
-            # A command in quotes is its arm in write().
-            head = rf"{name} => {{" if name[0] == '"' else rf"(?:pub )?fn {name}\b"
+            # A command in quotes is its arm in write(). What a trait only names has no body.
+            head = rf"{name} => {{" if name[0] == '"' else rf"(?:pub )?fn {name}\b[^;{{]*\{{"
             found = re.search(rf"^( *){head}.*?^\1}}$", text, re.M | re.S)
             sums[f"{file} {name}"] = hashlib.sha256(found[0].encode()).hexdigest()[:12] if found else "gone"
     return sums
@@ -66,18 +69,17 @@ def changed():
     others = [key for key in now if now[key] != then["functions"].get(key)]
     for key in others:
         file, name = key.split()
-        print(f"✗ {name} in {file} changed since {then['commit']}. Compare it with {COVERED[file][name]}, then run `check.py confirm`.")
+        print(f"✗ {name} in {file} changed since {then['compared']}. Compare it with {COVERED[file][name]}, then run `check.py confirm`.")
     if not others:
-        print(f"✓ the {len(now)} functions it describes are as they were at {then['commit']}")
+        print(f"✓ the {len(now)} functions it describes are as they were on {then['compared']}")
     return not others
 
 
 def confirm():
-    commit = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-    CONFIRMED.write_text(json.dumps({"commit": commit, "functions": functions()}, indent=1) + "\n")
+    CONFIRMED.write_text(json.dumps({"compared": time.strftime("%Y-%m-%d"), "functions": functions()}, indent=1) + "\n")
 
 
-def tlc(scope, without=(), promises=PROMISES):
+def tlc(scope, without=(), promises=PROMISES, beside=1):
     writers, asks, kills, cuts, order, commands = SCOPES[scope]
     names = [f"w{n}" for n in range(1, writers + 1)]
     config = [f"CONSTANT {name} = {name}" for name in names]
@@ -93,7 +95,7 @@ def tlc(scope, without=(), promises=PROMISES):
         (folder / "Check.tla").write_text(f"---- MODULE Check ----\nEXTENDS MathsRecord\nCONSTANTS {', '.join(names)}\nTheOrder == <<{turns}>>\n====\n")
         (folder / "Check.cfg").write_text("\n".join(config) + "\n")
         began = time.time()
-        said = subprocess.run(["nice", "-n", "10", "java", "-Xmx2g", "-XX:+UseParallelGC", "-cp", JAR, "tlc2.TLC", "-workers", os.environ.get("TLA_WORKERS", "3"), "-metadir", folder / "states", "Check"], cwd=folder, capture_output=True, text=True).stdout
+        said = subprocess.run(["nice", "-n", "10", "java", f"-Xmx{900 // beside}m", "-XX:+UseParallelGC", "-XX:ParallelGCThreads=3", "-cp", JAR, "tlc2.TLC", "-workers", os.environ.get("TLA_WORKERS", str(5 // beside)), "-metadir", folder / "states", "Check"], cwd=folder, capture_output=True, text=True).stdout
     broke = re.search(r"Invariant (\w+) is violated", said)
     states = re.findall(r"([\d,]+) distinct states found", said)
     whole = "Model checking completed. No error has been found." in said
@@ -131,28 +133,31 @@ def story(said):
 
 
 def main(asked):
-    good = changed() if asked == "" else True
-    if asked in ("", "code"):
+    good = changed() if asked in ("", "same") else True
+    if asked in ("", "model", "code"):
         for scope in SCOPES:
             broke, states, took, said = tlc(scope)
             good &= not broke
             print(f"{'✗ ' + broke + ' breaks' if broke else '✓ every promise holds'}: {scope} ({states} states, {took:.0f} s)", flush=True)
             if broke:
                 print(story(said))
-    if asked in ("", "broken") or asked in BROKEN:
-        for part in [asked] if asked in BROKEN else BROKEN:
-            promise, at = BROKEN[part]
-            broke, states, took, said = tlc(list(SCOPES)[at], [part], [promise])
-            good &= broke == promise
-            print(f"{'✓' if broke == promise else '✗'} without {part}, {promise} {'breaks' if broke else 'does not break'} ({states} states, {took:.0f} s)", flush=True)
-            if asked == part:
-                print(story(said) if broke else said[-1500:])
+    if asked in ("", "model", "broken") or asked in BROKEN:
+        parts = [asked] if asked in BROKEN else list(BROKEN)
+        # These are over soon, and most of that is one processor starting Java.
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            tried = pool.map(lambda part: tlc(list(SCOPES)[BROKEN[part][1]], [part], [BROKEN[part][0]], 3), parts)
+            for part, (broke, states, took, said) in zip(parts, tried):
+                promise = BROKEN[part][0]
+                good &= broke == promise
+                print(f"{'✓' if broke == promise else '✗'} without {part}, {promise} {'breaks' if broke else 'does not break'} ({states} states, {took:.0f} s)", flush=True)
+                if asked == part:
+                    print(story(said) if broke else said[-1500:])
     return good
 
 
 if __name__ == "__main__":
     asked = (sys.argv[1:] or [""])[0]
-    if asked not in ("", "code", "broken", "confirm", *BROKEN):
+    if asked not in ("", "same", "model", "code", "broken", "confirm", *BROKEN):
         sys.exit(__doc__)
     if asked == "confirm":
         sys.exit(confirm())

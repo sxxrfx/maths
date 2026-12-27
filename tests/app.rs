@@ -36,6 +36,9 @@ const ESCAPE: &str = "key 53";
 const LEFT: &str = "key 123";
 const DOWN: &str = "key 125";
 
+/// For what another program does. It is there long before, unless something is broken.
+const PATIENCE: Duration = Duration::from_secs(20);
+
 type Work = fn(&Trial);
 
 /// Each has its page in `.claude/skills/verify-maths/features`.
@@ -244,6 +247,15 @@ impl App {
     fn ended(&mut self) -> bool {
         self.0.try_wait().unwrap().is_some()
     }
+
+    #[track_caller]
+    fn ends(&mut self) {
+        let began = Instant::now();
+        while !self.ended() {
+            assert!(began.elapsed() < PATIENCE, "it is still running");
+            thread::sleep(Duration::from_millis(3));
+        }
+    }
 }
 
 impl Drop for App {
@@ -265,7 +277,7 @@ fn quiet(command: &mut Command) -> &mut Command {
 fn until(what: &str, true_now: impl Fn() -> bool) {
     let began = Instant::now();
     while !true_now() {
-        assert!(began.elapsed() < Duration::from_secs(20), "never: {what}");
+        assert!(began.elapsed() < PATIENCE, "never: {what}");
         thread::sleep(Duration::from_millis(3));
     }
 }
@@ -738,24 +750,25 @@ fn menu_bar(t: &Trial) {
 // ---- Starting and ending -----------------------------------------------------
 
 fn open_and_close(t: &Trial) {
+    // Opened by hand it shows its page, and when that closes nothing of it is left. It is not
+    // asked anything, because a question would keep it.
     let mut app = t.launch(&[]);
-    let state = t.state();
-    assert_eq!(
-        (&state["open"], &state["page"]),
-        (&json!(true), &json!("today")),
-        "opened by hand, it shows its page"
-    );
+    until("the page is there", || {
+        t.ask(&format!("input {ESCAPE}"))["ok"] == true
+    });
+    app.ends();
+
+    let mut app = t.launch(&[]);
+    until("the page is there", || t.state()["open"] == true);
+    t.on("today");
     t.shows(&["Points"]);
     // A second app on the same data leaves the first alone.
-    let mut second = App(quiet(Command::new(program()).env("MATHS_HOME", &t.home))
-        .spawn()
-        .unwrap());
-    assert!(!second.0.wait().unwrap().success());
+    let mut second = Command::new(program());
+    second.env("MATHS_HOME", &t.home);
+    assert!(!quiet(&mut second).status().unwrap().success());
     assert!(t.typed("quit").0);
-    assert!(
-        app.0.try_wait().unwrap().is_some() || !t.open(),
-        "quit has ended it when it returns"
-    );
+    assert!(!t.open(), "quit has ended it when it returns");
+    app.ends();
     assert!(!t.typed("quit").0, "there is nothing to quit");
 
     // An app that was killed leaves its socket behind, which is in nobody's way.
@@ -794,8 +807,7 @@ fn first_open(t: &Trial) {
         PLAN.lines().count()
     );
     t.app("quit");
-    until("the app has ended", || !t.open());
-    let _ = app.ended();
+    app.ends();
 }
 
 fn reminder(t: &Trial) {
@@ -914,20 +926,28 @@ fn killed_while_saving(t: &Trial) {
         record.sessions.len()
     };
     let save = || {
-        t.command(&["log", "geo", "10", "--again"])
-            .stdout(Stdio::null())
-            .spawn()
-            .unwrap()
+        let mut log = t.command(&["log", "geo", "10", "--again"]);
+        log.stdout(Stdio::null()).spawn().unwrap()
     };
-    let began = Instant::now();
-    assert!(save().wait().unwrap().success());
-    let whole = began.elapsed();
     let (mut saved, mut killed) = (sessions(), 0);
-    for part in 1..=12 {
+    let mut whole = Duration::MAX;
+    for round in 0.. {
+        assert!(round < 200, "only {killed} runs were killed");
+        if killed == 10 {
+            break;
+        }
+        let began = Instant::now();
         let mut child = save();
-        thread::sleep(whole * part / 12);
-        let _ = child.kill();
+        // Another moment each time, more of them near the end, where it writes. How long a whole
+        // one takes changes with what else this Mac does.
+        if whole < Duration::MAX && round % 8 != 0 {
+            thread::sleep(whole * (8 + round % 8) / 16);
+            let _ = child.kill();
+        }
         let done = child.wait().unwrap().success();
+        if done {
+            whole = whole.min(began.elapsed());
+        }
         killed += usize::from(!done);
         let now = sessions();
         assert!(
@@ -936,7 +956,6 @@ fn killed_while_saving(t: &Trial) {
         );
         saved = now;
     }
-    assert!(killed > 0, "no run was killed");
 }
 
 fn first_builds(t: &Trial) {
@@ -1129,6 +1148,12 @@ fn main() -> ExitCode {
         env::remove_var("MATHS_QUIET");
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for page in fs::read_dir(root.join(".claude/skills/verify-maths/features")).unwrap() {
+        let page = page.unwrap().path();
+        let name = page.file_stem().unwrap().to_str().unwrap();
+        let tried = FEATURES.iter().any(|(feature, _)| *feature == name);
+        assert!(tried || name == "README", "nothing here tries {name}");
+    }
     let _ = fs::create_dir_all(folder());
     let mut bundle = Command::new(root.join("app/build.sh"));
     bundle
@@ -1156,7 +1181,7 @@ fn main() -> ExitCode {
         let shared = trial("one");
         let began = Instant::now();
         for (name, work) in one.iter().filter(wanted) {
-            let mut fresh = || {
+            let fresh = || {
                 if !shared.open() {
                     // As an agent does: macOS opens the app, without its page.
                     let opened = shared.typed("state --json");
@@ -1176,7 +1201,7 @@ fn main() -> ExitCode {
                     shared.app(&format!("screenshot \"{}/{name}.png\"", keep.display()));
                 }
             };
-            prove(name, &mut fresh, &failed);
+            prove(name, fresh, &failed);
         }
         let _ = socket::ask(&shared.home, &["quit".into()]);
     });

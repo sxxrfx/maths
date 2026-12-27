@@ -5,7 +5,7 @@ use std::{
     cell::{Cell, OnceCell, RefCell},
     os::unix::net::UnixListener,
     path::{Path, PathBuf},
-    ptr::NonNull,
+    ptr::{self, NonNull},
     sync::Mutex,
     thread,
     time::{Duration, Instant},
@@ -36,7 +36,7 @@ use objc2_app_kit::{
     NSControlStateValueOn, NSEvent, NSEventMask, NSEventModifierFlags, NSEventType, NSImage,
     NSMenu, NSMenuItem, NSScreen, NSStatusBar, NSStatusBarButton, NSStatusItem, NSWorkspace,
 };
-use objc2_core_graphics::{CGEvent, CGImage, CGScrollEventUnit};
+use objc2_core_graphics::CGImage;
 use objc2_foundation::{
     NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSObject, NSObjectProtocol,
     NSPoint, NSRect, NSSize, NSString, NSTimer, NSURL, NSUserDefaults,
@@ -1215,9 +1215,19 @@ fn take_input(panel: &Panel, view: &PageView, args: &mut Args) -> Result<Value> 
         ("wheel", Some(points), _) => {
             #[expect(clippy::cast_possible_truncation, reason = "a wheel turns a little")]
             let turn = -points as i32;
-            let event =
-                CGEvent::new_scroll_wheel_event2(None, CGScrollEventUnit::Pixel, 1, turn, 0, 0);
-            let event = event.and_then(|event| NSEvent::eventWithCGEvent(&event));
+            const POINTS: u32 = 0;
+            // SAFETY: made from nothing, for one wheel, and the event is ours.
+            let event = unsafe {
+                apple::owned(apple::CGEventCreateScrollWheelEvent2(
+                    ptr::null(),
+                    POINTS,
+                    1,
+                    turn,
+                    0,
+                    0,
+                ))
+            };
+            let event = NSEvent::eventWithCGEvent(&event);
             event.inspect(|event| view.scrollWheel(event)).is_some()
         }
         ("key", Some(_), _) => {

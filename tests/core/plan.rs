@@ -75,8 +75,9 @@ fn play(lines: &[&str]) -> Result<(), String> {
                 }
                 if let Some((_, place, right)) = asked {
                     let is = answer.pointer(&place).unwrap_or(&Value::Null);
-                    if is.as_str() != Some(right) && is.to_string() != right {
-                        return wrong(format!("is {is}"));
+                    let text = is.to_string();
+                    if is.as_str() != Some(right) && text != right {
+                        return wrong(format!("is {text}"));
                     }
                 }
             }
