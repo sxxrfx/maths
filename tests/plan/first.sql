@@ -75,7 +75,7 @@ CREATE TABLE session (
 );
 INSERT INTO session VALUES(1,'num',NULL,'2026-12-09',50,'study','first',0,NULL,NULL);
 INSERT INTO session VALUES(2,NULL,NULL,'2026-12-09',20,'review','',0,NULL,NULL);
-INSERT INTO session VALUES(3,'num',11,'2026-12-25',50,'study',unistr('a\u0009b'),1,'study',0);
+INSERT INTO session VALUES(3,'num',11,'2026-12-25',50,'study','a'||char(9)||'b',1,'study',0);
 CREATE TABLE skill (
     subject    TEXT NOT NULL REFERENCES subject ON DELETE CASCADE,
     name       TEXT NOT NULL CHECK (name <> ''),
