@@ -7,6 +7,8 @@ use std::{
     os::unix::process::CommandExt,
     path::{self, PathBuf},
     process::{Command, ExitCode, Stdio},
+    thread,
+    time::{Duration, Instant},
 };
 
 use maths::{
@@ -162,12 +164,14 @@ fn open_app(home: &PathBuf) -> Result<(String, Value)> {
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let mut opening = command.spawn()?;
-    for _ in 0..500 {
+    // macOS looks through an app that is new to it before it starts, which can take many seconds.
+    let began = Instant::now();
+    while began.elapsed() < Duration::from_secs(30) {
         // Right after the last one ended, macOS may refuse for a moment.
         if opening.try_wait()?.is_some_and(|end| !end.success()) {
             opening = command.spawn()?;
         }
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        thread::sleep(Duration::from_millis(10));
         if socket::ask(home, &["state".into()])?.is_some() {
             // The app answers a moment before the square is there.
             let store = store::Store::open(home);

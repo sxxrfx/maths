@@ -46,6 +46,7 @@ pub fn ask(home: &Path, words: &[String]) -> Result<Option<Value>> {
                 io::ErrorKind::NotFound
                     | io::ErrorKind::ConnectionRefused
                     | io::ErrorKind::ConnectionReset
+                    | io::ErrorKind::NotConnected
                     | io::ErrorKind::BrokenPipe
             ) =>
         {

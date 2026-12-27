@@ -1048,13 +1048,14 @@ fn half_an_app(t: &Trial) {
     let listener = socket::listen(&t.home).unwrap();
     let times = 200;
     let state = ["state".to_owned()];
-    thread::scope(|scope| {
+    let answers: Vec<_> = thread::scope(|scope| {
         scope.spawn(|| listener.incoming().take(times).for_each(drop));
         // It hangs up at another moment each time.
-        for _ in 0..times {
-            assert_eq!(socket::ask(&t.home, &state).unwrap(), None);
-        }
+        (0..times).map(|_| socket::ask(&t.home, &state)).collect()
     });
+    for answer in answers {
+        assert_eq!(answer.unwrap(), None);
+    }
     // One that says it is ending has ended only when it hangs up.
     let ended = AtomicBool::new(false);
     thread::scope(|scope| {
