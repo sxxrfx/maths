@@ -13,15 +13,97 @@ serde_json = { version = "1", default-features = false, features = ["std", "pres
 block2 = "0.6.2"
 dispatch2 = "0.3"
 objc2 = "0.6"
-objc2-app-kit = "0.3.2"
-objc2-core-graphics = "0.3.2"
-objc2-foundation = "0.3.2"
-objc2-quartz-core = "0.3.2"
-objc2-user-notifications = "0.3.2"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "NSAccessibility",
+    "NSAccessibilityConstants",
+    "NSAccessibilityCustomAction",
+    "NSAccessibilityCustomRotor",
+    "NSAccessibilityElement",
+    "NSAccessibilityProtocols",
+    "NSActionCell",
+    "NSAppearance",
+    "NSApplication",
+    "NSBezierPath",
+    "NSBitmapImageRep",
+    "NSButton",
+    "NSButtonCell",
+    "NSCell",
+    "NSClipView",
+    "NSColor",
+    "NSControl",
+    "NSEvent",
+    "NSGraphics",
+    "NSGraphicsContext",
+    "NSImage",
+    "NSImageRep",
+    "NSMenu",
+    "NSMenuItem",
+    "NSPanel",
+    "NSPasteboard",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSScreen",
+    "NSScrollView",
+    "NSStatusBar",
+    "NSStatusBarButton",
+    "NSStatusItem",
+    "NSTrackingArea",
+    "NSView",
+    "NSWindow",
+    "NSWorkspace",
+    "block2",
+    "objc2-core-foundation",
+    "objc2-core-graphics",
+    "objc2-quartz-core",
+] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = [
+    "CGAffineTransform",
+    "CGBitmapContext",
+    "CGColor",
+    "CGColorSpace",
+    "CGContext",
+    "CGDataProvider",
+    "CGError",
+    "CGEvent",
+    "CGEventSource",
+    "CGEventTypes",
+    "CGGeometry",
+    "CGImage",
+    "CGPath",
+    "libc",
+    "objc2",
+] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "NSAttributedString",
+    "NSEnumerator",
+    "NSTimer",
+    "NSUserDefaults",
+    "block2",
+    "libc",
+    "objc2-core-foundation",
+] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
+    "CAAnimation",
+    "CAShapeLayer",
+    "CATransaction",
+    "bitflags",
+    "objc2-core-foundation",
+    "objc2-core-graphics",
+] }
+objc2-user-notifications = { version = "0.3.2", default-features = false, features = [
+    "UNNotificationContent",
+    "UNNotificationRequest",
+    "UNNotificationResponse",
+    "UNNotificationSound",
+    "UNNotificationTrigger",
+    "UNUserNotificationCenter",
+    "bitflags",
+    "block2",
+] }
 
-[dev-dependencies]
-# Makes the SQLite files that are brought in, and reads them back to compare.
-rusqlite = { version = "0.37", default-features = false }
+[[test]]
+name = "app"
+harness = false
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
@@ -32,3 +114,7 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# For the tests and for trying things out: quick to build.
+[profile.dev]
+debug = false

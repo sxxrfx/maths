@@ -3,6 +3,7 @@
 
 pub mod args;
 pub mod books;
+pub mod colours;
 pub mod command;
 pub mod day;
 pub mod edit;
@@ -14,3 +15,7 @@ pub mod record;
 pub mod socket;
 pub mod store;
 pub mod today;
+
+#[cfg(test)]
+#[path = "../tests/core/mod.rs"]
+mod tests;

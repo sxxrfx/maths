@@ -10,16 +10,14 @@ A command changes the open page at once.
 
 Keep the page open and run a command, as a tutor does.
 
-## Driving it with verify.py
+## How it is checked
+
+`live_update` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run live-update
+cargo test --test app -- live-update
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the open window was redrawn
 
 ## Gotchas
 
-- The check compares pictures of the window, not what `state` says.
+- The check compares pictures of the page, not what `state` says.

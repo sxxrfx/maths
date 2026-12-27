@@ -12,18 +12,13 @@ A session the app did not run is recorded by a command, and the last one can be 
 
 By command; Undo is on today's page once something is recorded today.
 
-## Driving it with verify.py
+## How it is checked
+
+`record_and_undo` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run record-and-undo
+cargo test --test app -- record-and-undo
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the plan moved on
-- undo puts everything back
-- two undos take back two sessions
-- a note can be any word
 
 ## Gotchas
 

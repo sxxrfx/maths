@@ -4,7 +4,7 @@
 use std::ffi::{CStr, c_char, c_int, c_void};
 
 use objc2::{Message, rc::Retained, runtime::AnyObject};
-use objc2_core_graphics::{CGColor, CGContext, CGImage, CGMutablePath};
+use objc2_core_graphics::{CGColor, CGContext, CGEvent, CGImage, CGMutablePath};
 use objc2_foundation::{NSAttributedString, NSRange, NSRect, NSString};
 
 unsafe extern "C" {
@@ -125,6 +125,7 @@ functions! {
     fn CGContextTranslateCTM(context: &CGContext, x: f64, y: f64);
     fn CGContextSetTextPosition(context: &CGContext, x: f64, y: f64);
     fn CACurrentMediaTime() -> f64;
+    fn CGEventCreateScrollWheelEvent2(source: *const c_void, unit: u32, wheels: u32, first: i32, second: i32, third: i32) -> *mut CGEvent;
     fn CGPathCreateMutable() -> *mut CGMutablePath;
     fn CGPathAddRoundedRect(path: &CGMutablePath, turn: Turn, at: NSRect, wide: f64, tall: f64);
     fn CGPathMoveToPoint(path: &CGMutablePath, turn: Turn, x: f64, y: f64);

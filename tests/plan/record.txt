@@ -1,0 +1,24 @@
+subject	num	Numbers	Author One, A Book of Numbers (2nd ed.)		t3code://threads/env/num	active	main	https://example.org/c.jpg	1
+subject	geo	Géométrie	Author Two, Shapes			active	main		2
+section	11	num	1.1	Counting	1 Whole numbers	5	done	2026-12-09	2026-12-10	1	
+section	21	geo	A	Points			todo			1	
+section	12	num	1.2	Adding	1 Whole numbers	9	doing			2	
+section	22	geo	B	Lines			todo			2	
+section	13	num	2.1	Halves, ½	2 Fractions	20	todo			3	
+exercise	11	1	routine	unaided	2026-12-10	2026-12-12
+exercise	11	2	hard	hint	2026-12-11	
+video	3	num	12	Adding up	https://example.org/v	12		done	2026-12-11	1
+session	1	num		2026-12-09	50	study	first	0	study	0		
+session	2			2026-12-09	20	review		0				
+skill	num	Counting on	3	2026-12-09
+exam	1			Placement	diagnostic		upcoming			0
+exam	2	num	1 Whole numbers	First check	chapter	2026-12-15	upcoming			1
+course	num	Numbers	1	algebra	Math 1	One	note	num	later	1
+course	later	Something later	2	geometry					next	2
+order	num	study
+order	geo	study
+order	num	tutor
+queue	geo	study
+queue	num	tutor
+setting	pace	3010000
+setting	ease	2026-12-21

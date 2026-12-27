@@ -22,7 +22,7 @@ The app and three tutor threads all change one file through `Store::change`. Tes
 | `Start`, `Stop`, `Discard`, `Log`, `Undo`, `Enter` | `start`, `stop`, `write`, `log`, `undo`, `enter` and `reach` in `src/command.rs` |
 | `Round`, `Take`, `First`, `Followed`, `Insert` | `round`, `without`, `take`, `first` and `give_back` in `src/plan.rs` |
 
-`confirmed.json` has the commit at which the model was last compared with the code, and a sum of each function's text. `check.py` names every function that is no longer the same and the part of the model to compare it with. Read both, change the model if they differ, and run the check. When they agree:
+`confirmed.json` has the day on which the model was last compared with the code, and a sum of each function's text. `check.py same` names every function that is no longer the same and the part of the model to compare it with. Read both, change the model if they differ, and run the check. When they agree:
 
 ```
 .claude/skills/verify-maths-record/check.py confirm
@@ -36,7 +36,7 @@ Never confirm only to make the line go away: it is what notices that a change re
 .claude/skills/verify-maths-record/check.py
 ```
 
-About a minute, with Java 11 or later and `tla2tools` 1.7.4, which it expects at `~/.cache/tla/tla2tools-1.7.4.jar` or in `TLA_JAR`. `check.py code` runs only the second part below, `check.py broken` the third.
+About a minute, with Java 11 or later and `tla2tools` 1.7.4, which it expects at `~/.cache/tla/tla2tools-1.7.4.jar` or in `TLA_JAR`. `check.py same` runs only the first part below, `check.py model` the other two. `./check` runs each when something it reads has changed: the code for the first, the model for the others.
 
 1. The functions in the table are the ones that the model describes.
 2. Every promise holds, in seven scopes.
@@ -62,7 +62,7 @@ A copy that no longer breaks is a failure too: the check has gone blind.
 
 Then do the same steps with the real program, one command for each writer, in a folder of its own (`MATHS_HOME`, `MATHS_TODAY`, `MATHS_OPEN=off`). If it happens, it is a bug: write it as a test, see it fail, and fix the code. If it does not, the model is wrong: correct the action in the table above. Never weaken a promise to make it pass.
 
-`tests/safety.rs` covers the real files: many writers at once, a kill while saving, damaged files. `tests/plan.rs` has the steps that this model found.
+`tests/core/disk.rs` stops the code itself at every step of saving, on a disk in memory, and `tests/app.rs` has many writers at once and kills on the real one. `tests/scenarios.txt` has the steps that this model found.
 
 ## What it covers
 
@@ -77,5 +77,5 @@ Then do the same steps with the real program, one command for each writer, in a 
 - `--again`, `log review` and another `--day` are a wish for one more session. Look before repeating them after a kill.
 - One sitting logged by two agents on both sides of midnight.
 - `maths order`, which starts a new round, and pausing or removing a course.
-- Minutes, sections, exercises and the result of a check. `tests/plan.rs` covers those.
+- Minutes, sections, exercises and the result of a check. `tests/scenarios.txt` covers those.
 - Whether macOS keeps its own promises about locks, renames and `F_BARRIERFSYNC`.

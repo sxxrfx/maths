@@ -1,0 +1,50 @@
+#!/bin/sh
+# Proves what changed since it was last proven, the quickest first. `./check --fresh` proves all of
+# it. `mission`, a tool of the Mac this is written on, remembers what passed and keeps programs that
+# are tried out off the screen. Without it everything is run.
+#
+# Each part names all it reads. A file that is missing there would be a change nobody looks at.
+set -eu
+cd "$(dirname "$0")"
+
+fresh=
+[ "${1-}" = --fresh ] && fresh=--fresh
+
+# The tools: an update of Rust or macOS is a change too.
+rust="Cargo.toml Cargo.lock .cargo"
+[ -d ~/.rustup/update-hashes ] && rust="$rust $HOME/.rustup/update-hashes $HOME/.rustup/settings.toml"
+macos=/System/Library/CoreServices/SystemVersion.plist
+skills=.claude/skills
+model=$skills/verify-maths-record
+
+prove() { # <what> <--quick or --heavy> <what it reads> -- <command>
+    echo "$1"
+    lane=$2 reads=
+    shift 2
+    while [ "$1" != -- ]; do reads="$reads --on $1" && shift; done
+    shift
+    if [ -n "$mission" ]; then
+        # shellcheck disable=SC2086 # the names have no spaces
+        mission once $fresh "$lane" --env RUSTFLAGS $reads --on check -- "$@"
+    else
+        "$@"
+    fi
+}
+
+mission=$(command -v mission || true)
+hidden=
+[ -n "$(command -v in-front || true)" ] && hidden="in-front --"
+
+# shellcheck disable=SC2086 # lists of words
+{
+    prove "written as agreed" --quick src tests $rust -- \
+        sh -c 'cargo fmt --check && cargo clippy -q --all-targets -- -D warnings'
+    prove "the rules" --quick src/*.* tests/core tests/plan tests/scenarios.txt $rust -- \
+        cargo test -q --lib
+    prove "the app" --quick src tests/app.rs tests/app tests/plan app $skills/verify-maths/features $rust $macos -- \
+        $hidden cargo test -q --test app
+    prove "the model is of this code" --quick src/store.rs src/command.rs src/plan.rs $model -- \
+        $model/check.py same
+    prove "the model" --heavy $model/MathsRecord.tla $model/check.py -- \
+        $model/check.py model
+}

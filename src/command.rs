@@ -11,7 +11,7 @@ use crate::{
     edit, import, launch,
     plan::{self, Place, Step, Subject},
     record::{Exam, Exercise, Record, Session, Skill, Turn, fresh, next},
-    store::{self, Result, Store, refuse},
+    store::{self, Disk, Result, Store, refuse},
     today::{Today, exam_json, subject_json},
 };
 
@@ -96,14 +96,14 @@ impl Output {
     }
 }
 
-/// Runs one command on the study data in `home`. The answer has JSON if `as_json` asks for it.
-pub fn run(home: &Path, words: &[String], as_json: bool) -> Result<Output> {
+/// Runs one command on the study data. The answer has JSON if `as_json` asks for it.
+pub fn run(disk: &dyn Disk, words: &[String], as_json: bool) -> Result<Output> {
     let verb = words.first().map_or("today", String::as_str);
     let mut args = Args::parse(words.get(1..).unwrap_or_default())?;
     // These work on the file itself, and must also work when it is damaged or missing.
     match verb {
-        "import" => return bring_in(home, args),
-        "restore" => return restore(home, args),
+        "import" => return bring_in(disk, args),
+        "restore" => return restore(disk, args),
         "help" => {
             let topic = args.take();
             return Ok(Output::said(if topic.as_deref() == Some("edit") {
@@ -114,14 +114,13 @@ pub fn run(home: &Path, words: &[String], as_json: bool) -> Result<Output> {
         }
         _ => {}
     }
-    let store = Store::open(home)?;
     let reading = matches!(verb, "today" | "subject" | "courses" | "course" | "open")
         || (matches!(verb, "order" | "pace" | "setting")
             && words.len() < if verb == "setting" { 3 } else { 2 });
     if reading {
-        return read(&store, verb, args, as_json);
+        return read(&Store::open(disk)?, verb, args, as_json);
     }
-    let mut output = store.change(|store| {
+    let mut output = Store::change(disk, |store| {
         let studying = running(&store.record);
         let output = write(store, verb, args)?;
         if studying && store.record.setting("clock").is_some() && !running(&store.record) {
@@ -1268,23 +1267,23 @@ fn take_back(record: &mut Record, id: i64, before: &Record) {
 
 // ---- The file itself ---------------------------------------------------------
 
-fn bring_in(home: &Path, mut args: Args) -> Result<Output> {
+fn bring_in(disk: &dyn Disk, mut args: Args) -> Result<Output> {
     let old = args.need("where the old maths.db is")?;
     let replace = args.flag("replace");
     args.finish()?;
-    if store::exists(home) && !replace {
+    if store::exists(disk) && !replace {
         return refuse(
             "There is study data here already. Add --replace to put the old data in its place; a copy is kept.",
         );
     }
     let (mut record, report) = import::import(Path::new(&old))?;
     // The old app has none of these, so what was chosen here stays.
-    if let Ok(current) = Store::open(home) {
+    if let Ok(current) = Store::open(disk) {
         for key in SETTINGS {
             record.set(key, current.record.setting(key));
         }
     }
-    let kept = store::replace(home, &mut record)?;
+    let kept = store::replace(disk, &mut record)?;
     let mut text = String::from("Brought in:\n");
     for (name, count) in &report {
         _ = writeln!(text, "  {count:>4} {name}");
@@ -1302,10 +1301,10 @@ fn bring_in(home: &Path, mut args: Args) -> Result<Output> {
     Ok(output)
 }
 
-fn restore(home: &Path, mut args: Args) -> Result<Output> {
+fn restore(disk: &dyn Disk, mut args: Args) -> Result<Output> {
     let Some(day) = args.take() else {
         args.finish()?;
-        let copies = store::list_backups(home)?;
+        let copies = store::list_backups(disk)?;
         let copies: Vec<String> = copies.iter().map(|copy| store::name(copy)).collect();
         let text = if copies.is_empty() {
             "No copies yet. One is kept each day before the first change.\n".into()
@@ -1318,7 +1317,7 @@ fn restore(home: &Path, mut args: Args) -> Result<Output> {
         return Ok(Output::new(text, Some(json!({ "copies": copies }))));
     };
     args.finish()?;
-    let kept = store::restore(home, &day)?;
+    let kept = store::restore(disk, &day)?;
     let kept = kept.map_or_else(String::new, |kept| {
         format!(" What it replaced is at {}", kept.display())
     });

@@ -63,7 +63,7 @@ They can also drive the app itself, without the pointer or the keyboard, whether
 
 | | |
 |---|---|
-| `src/`, `tests/`, `app/` | The program, its tests, and how the app is put together |
+| `src/`, `tests/`, `app/` | The program, its tests, and how the app is put together. `./check` proves all of it |
 | `plan.md`, `syllabus.md`, `books.md`, `videos.md`, `roadmap.html` | The plan of study |
 | `resources/catalogue.json` | What ten departments assign, with a link to each page that says so |
 | `docs/` | Why it is built this way, and what it weighs |

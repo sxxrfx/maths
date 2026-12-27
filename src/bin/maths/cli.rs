@@ -5,8 +5,10 @@ use std::{
     ffi::OsString,
     io::{self, Write},
     os::unix::process::CommandExt,
-    path::{self, Path, PathBuf},
+    path::{self, PathBuf},
     process::{Command, ExitCode, Stdio},
+    thread,
+    time::Duration,
 };
 
 use maths::{
@@ -122,7 +124,7 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
 }
 
 /// Opens the app without its panel, and waits until it answers.
-fn open_app(home: &Path) -> Result<(String, Value)> {
+fn open_app(home: &PathBuf) -> Result<(String, Value)> {
     let said = |text: &str| Ok((text.to_owned(), json!({ "ok": true, "message": text })));
     if socket::ask(home, &["state".into()])?.is_some() {
         return said("Already open.");
@@ -141,7 +143,8 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
     {
         Some(bundle) => {
             let mut open = Command::new("/usr/bin/open");
-            open.arg("-g");
+            // A new one, or macOS would do with an app that is open on another folder.
+            open.args(["-g", "-n"]);
             for (name, value) in &given {
                 let mut both = OsString::from(name);
                 both.push("=");
@@ -167,7 +170,7 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
         if opening.try_wait()?.is_some_and(|end| !end.success()) {
             opening = command.spawn()?;
         }
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        thread::sleep(Duration::from_millis(10));
         if socket::ask(home, &["state".into()])?.is_some() {
             // The app answers a moment before the square is there.
             let store = store::Store::open(home);
@@ -183,7 +186,7 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
 }
 
 /// Runs one cua-driver tool on the app, which it finds by its process.
-fn drive(home: &Path, words: &[String]) -> Result<(String, Value)> {
+fn drive(home: &PathBuf, words: &[String]) -> Result<(String, Value)> {
     open_app(home)?;
     let Some(state) = socket::ask(home, &["state".into()])? else {
         return refuse("The app is not open.");

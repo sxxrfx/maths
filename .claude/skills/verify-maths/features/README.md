@@ -1,6 +1,6 @@
 # What a user can reach
 
-One file for each feature. The name is the one that `verify.py run` takes.
+One file for each feature. The name is the one that `cargo test --test app --` takes. It fails when a page here has no check.
 
 | Feature | What it is |
 |---|---|

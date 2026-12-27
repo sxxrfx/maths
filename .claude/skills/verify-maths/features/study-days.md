@@ -11,19 +11,14 @@ Which days are study days, how many blocks each has, and easing in.
 
 The Settings button on every page.
 
-## Driving it with verify.py
+## How it is checked
+
+`study_days` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run study-days
+cargo test --test app -- study-days
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- Friday is a study day now
-- two blocks on each
-- not easing in any more
-- easing in again
 
 ## Gotchas
 
-- The driver opens submenus itself. Give `choose` the path; only its last word is pressed.
+- `maths menu` takes the path to the choice: `"Study Days/Friday"`.

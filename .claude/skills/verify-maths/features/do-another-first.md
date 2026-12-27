@@ -12,17 +12,13 @@ Another course can come next, and the rest keep their order.
 
 Under `Then` on today's page, or by command.
 
-## Driving it with verify.py
+## How it is checked
+
+`do_another_first` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run do-another-first
+cargo test --test app -- do-another-first
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the others keep their order
-- a new round is agreed
-- a course that is not studied is refused
 
 ## Gotchas
 

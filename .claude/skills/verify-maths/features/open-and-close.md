@@ -12,22 +12,14 @@ Maths shows today's page when it is opened, and is gone from memory when the pag
 
 Double-click Maths in Finder, or `maths app`. Press Escape to close.
 
-## Driving it with verify.py
+## How it is checked
+
+`open_and_close` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run open-and-close
+cargo test --test app -- open-and-close
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- opening it shows today's page, unasked
-- the page names the next section
-- Escape closes it, and then nothing of it is running
-- it opens again
-- quit has ended it when it returns
 
 ## Gotchas
 
-- `running()` asks `lsof` who holds the socket. Do not ask with `maths state`: any question by command keeps the app open for ten minutes.
-- `launch()` opens through macOS, as Finder does. macOS refuses with -600 for a moment after a quit, so it tries again.
-- The page is found among the windows by its layer (0) and height; the menu bar square is a window too.
+- Do not ask `maths state` whether it is still there: any question by command keeps the app open for ten minutes. The check waits for the program to end.

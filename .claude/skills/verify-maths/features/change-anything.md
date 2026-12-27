@@ -14,18 +14,13 @@ Everything in the plan can be added, changed and removed by command.
 
 By command.
 
-## Driving it with verify.py
+## How it is checked
+
+`change_anything` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run change-anything
+cargo test --test app -- change-anything
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- removed
-- the new book is listed
-- what is being studied stays
-- a program is not a book
 
 ## Gotchas
 

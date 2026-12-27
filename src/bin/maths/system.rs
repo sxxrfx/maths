@@ -139,7 +139,7 @@ pub fn ask_again(home: &Path, words: &str) -> Option<Child> {
 }
 
 /// After a command changed the data while the app was closed.
-pub fn data_changed(home: &Path) {
+pub fn data_changed(home: &PathBuf) {
     let Ok(store) = Store::open(home) else { return };
     if store.record.setting("remind").is_some() || told(home).exists() {
         let reminder = Reminder::plan(&store.record, &Today::load(&store));
@@ -151,7 +151,7 @@ pub fn data_changed(home: &Path) {
 }
 
 /// Hands the reminder over to macOS and waits until it has it.
-pub fn hand_over(home: &Path) -> Result<()> {
+pub fn hand_over(home: &PathBuf) -> Result<()> {
     let mut file = File::options()
         .read(true)
         .write(true)

@@ -11,19 +11,14 @@ With no study data yet, the page offers to copy the record of the old app.
 
 Open the app with no `maths.record`, and the old app's file in `~/maths/data/maths.db`.
 
-## Driving it with verify.py
+## How it is checked
+
+`first_open` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run first-open
+cargo test --test app -- first-open
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the app is running
-- it offers to copy the old record
-- the old file is as it was
 
 ## Gotchas
 
-- The check gives the app another `HOME`, with the invented plan where the old app kept its own. Without that it would find the user's real one.
-- The program is started directly here, because `open --env HOME=` is not passed on.
+- The check gives the app another `HOME`, with an old file of the invented plan where the old app kept its own. Without that it would find the user's real one.
