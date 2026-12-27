@@ -95,7 +95,9 @@ def tlc(scope, without=(), promises=PROMISES, beside=1):
         (folder / "Check.tla").write_text(f"---- MODULE Check ----\nEXTENDS MathsRecord\nCONSTANTS {', '.join(names)}\nTheOrder == <<{turns}>>\n====\n")
         (folder / "Check.cfg").write_text("\n".join(config) + "\n")
         began = time.time()
-        said = subprocess.run(["nice", "-n", "10", "java", f"-Xmx{900 // beside}m", "-XX:+UseParallelGC", "-XX:ParallelGCThreads=3", "-cp", JAR, "tlc2.TLC", "-workers", os.environ.get("TLA_WORKERS", str(5 // beside)), "-metadir", folder / "states", "Check"], cwd=folder, capture_output=True, text=True).stdout
+        # TLC unpacks its own modules there, under the same names in every run.
+        own = f"-Djava.io.tmpdir={folder}"
+        said = subprocess.run(["nice", "-n", "10", "java", own, f"-Xmx{900 // beside}m", "-XX:+UseParallelGC", "-XX:ParallelGCThreads=3", "-cp", JAR, "tlc2.TLC", "-workers", os.environ.get("TLA_WORKERS", str(5 // beside)), "-metadir", folder / "states", "Check"], cwd=folder, capture_output=True, text=True).stdout
     broke = re.search(r"Invariant (\w+) is violated", said)
     states = re.findall(r"([\d,]+) distinct states found", said)
     whole = "Model checking completed. No error has been found." in said
