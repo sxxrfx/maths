@@ -12,23 +12,13 @@ A program can look at the app, press its controls and take pictures of it.
 
 By command.
 
-## Driving it with verify.py
+## How it is checked
+
+`agents` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run agents
+cargo test --test app -- agents
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- nothing is running
-- state opens the app without its panel
-- press works with the panel closed
-- show opens the panel
-- a picture is saved where the command was given
-- hide closes it
-- the driver finds it
-- it listens on no network port
-- only this user can open its socket
 
 ## Gotchas
 

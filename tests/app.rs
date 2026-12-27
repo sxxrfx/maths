@@ -778,15 +778,17 @@ fn open_and_close(t: &Trial) {
     assert!(t.home.join("app.sock").exists());
     t.ok("setting menu-bar on");
     let mut kept = t.launch(&[]);
-    until("the page is there", || t.state()["open"] == true);
-    t.input(ESCAPE);
+    until("the page is there", || {
+        t.ask(&format!("input {ESCAPE}"))["ok"] == true
+    });
+    // Again nothing but this, which finds no page. A question would keep it without the square.
+    until("the page is closed", || t.ask("input")["ok"] == false);
+    assert!(!kept.ended(), "with the square it goes on without its page");
     let state = t.state();
     assert_eq!(
         (&state["open"], &state["kept"]),
         (&json!(false), &json!(true))
     );
-    thread::sleep(Duration::from_millis(50));
-    assert!(!kept.ended(), "with the square it goes on without its page");
     assert!(t.typed("app").1.contains("Already open"));
     t.app("quit");
 }

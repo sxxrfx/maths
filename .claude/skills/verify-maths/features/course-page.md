@@ -12,15 +12,13 @@ A course's page lists its chapters and sections, its skills and its book.
 
 Press a course under `Subjects` on today's page, or `maths show num`.
 
-## Driving it with verify.py
+## How it is checked
+
+`course_page` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run course-page
+cargo test --test app -- course-page
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- tutor and book were opened
 
 ## Gotchas
 

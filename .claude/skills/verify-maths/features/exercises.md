@@ -12,15 +12,13 @@ Exercises are set for a section and marked after checking.
 
 By command, from a tutor's thread. The section's page shows them.
 
-## Driving it with verify.py
+## How it is checked
+
+`exercises` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run exercises
+cargo test --test app -- exercises
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- each has its mark
 
 ## Gotchas
 

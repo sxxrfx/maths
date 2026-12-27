@@ -54,9 +54,10 @@ Every command takes `--json`. Record things as they happen: mark each exercise w
 
 One program with two names. Opened as `Maths` it is the app, called as `maths` it is the command. `src/` is the shared part (the record, the order, what each page says), `src/bin/maths/` the command, the window and the drawing. `docs/DECISIONS.md` says why it is built this way.
 
-- `app/build.sh` builds `dist/Maths.app`. `cargo test` runs the tests, and `MATHS_OLD=<copy of the old maths.db> cargo test real -- --ignored` checks the import on real data.
+- `./check` proves everything a change could have broken, in seconds, and nothing twice. Run it before saying that something works. `app/build.sh` builds `dist/Maths.app`.
+- A rule about the plan, a date or a sum gets a scenario in `tests/scenarios.txt` or a test in `tests/core`, both in memory. What only the app, macOS or a real disk can show goes to `tests/app.rs`.
 - `MATHS_HOME=<folder>` and `MATHS_TODAY=YYYY-MM-DD` point the program at another record and another day. `MATHS_OPEN=off` keeps its page, menu and square off the screen, writes what it would open to `opened` in that folder, and tells macOS of no reminder. Set all three when trying a change, so that it never touches the real record or the user's windows. Keep the folder's path short: the app's socket lives in it.
 - See a change without touching the pointer: `maths show la`, `maths state`, `maths press "<control>"`, `maths menu "<choice>"`, `maths screenshot page.png --dark`, `maths quit`.
-- `.claude/skills/verify-maths` drives every feature of the built app and keeps pictures. `.claude/skills/verify-maths-record` checks with TLA+ that nothing recorded is lost or doubled. Use the first after a change to what a user sees, the second after a change to the record.
+- `.claude/skills/verify-maths` says how each feature is driven and how to look at it. `.claude/skills/verify-maths-record` checks with TLA+ that nothing recorded is lost or doubled. Read the first before a change to what a user sees, the second before a change to the record.
 - A page is described once, in `src/page.rs`, as text, squares and controls with names. Drawing, clicks, the keyboard, VoiceOver and `maths state` all read that description, so a new control works in all of them.
 - Every control needs a name that says what it does. Keep words on the page short and say each thing once.

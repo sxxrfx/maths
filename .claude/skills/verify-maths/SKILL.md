@@ -1,90 +1,56 @@
 ---
 name: verify-maths
-description: Drives the real Maths app and its command line on an invented plan, hidden and without the user's data, and keeps a picture or an output for every feature. Use after a change to anything a user can see or type, before saying that it works.
+description: Drives the real Maths app and its command line on an invented plan, hidden and without the user's data, feature by feature, and keeps a picture of each. Use after a change to anything a user can see or type, before saying that it works.
 ---
 
 # Verify Maths
 
-`verify.py` opens `dist/Maths.app`, uses it as a person does, through the accessibility tree with `cua-driver` and through `maths`, and checks what it sees. The invented plan is `tests/common/old.sql`: Géométrie comes next, then Numbers.
+`tests/app.rs` opens the app where nobody sees it, uses it as a person does, with keys, clicks and the wheel, and through `maths`, and checks what it says and draws. The invented plan is in `tests/plan`: Géométrie comes next, then Numbers.
 
 The features are in [features/README.md](features/README.md), one file each. Read the file of a feature before you drive or change it.
 
-## Launch
+## Run
 
 ```
-mission heavy -- nice -n 10 app/build.sh
+./check                                                    # all that a change could have broken
+cargo test --test app                                      # every feature, in one app
+cargo test --test app -- reminder videos                   # some
+cargo test --test app -- charts --keep target/tmp/pictures # and a picture of the page as each left it
 ```
 
-Always the release build. It loads Apple's frameworks when they are needed, and the debug build used in tests has them from the start, so a missing one shows only here.
+Look at the picture when the look of a page changed. A passed test says nothing about looks.
 
-Each feature gets a new data folder in `$TMPDIR/mv`, the invented plan and an app of its own. The app is ready when its socket answers, which `verify.py` waits for.
-
-These keep the user's things out of it, and `verify.py` sets all of them:
+The screen can be locked, and nothing of the user's is touched. The test sets these, and so does whoever tries something by hand:
 
 | Variable | What it does |
 |---|---|
 | `MATHS_HOME` | the data folder; keep the path short, the socket is in it |
-| `MATHS_TODAY` | the day, 2026-12-25 unless a check moves it |
+| `MATHS_TODAY` | the day, 2026-12-25 in the tests |
 | `MATHS_OPEN=off` | nothing of the app is on the screen: its page stands outside of it, and its menu and its square are not shown. Tutors, books and videos are written to `opened` in the data folder and not opened, and macOS is not told of reminders |
 
-## Doctor
-
-```
-.claude/skills/verify-maths/verify.py doctor
-```
-
-Read only. It checks that the build is there and newer than the source, that `cua-driver` answers, that no app of an earlier run is open, and that the screen is unlocked. Behind a locked screen macOS hides what is in every window, so nothing can be driven.
-
-## Drive
-
-```
-.claude/skills/verify-maths/verify.py run                  # everything, about three minutes
-.claude/skills/verify-maths/verify.py run reminder videos  # some
-```
-
-Run one at a time: macOS opens an app only once, and two runs would share the scratch folder.
-
-By hand, with the three variables set:
+By hand, with the three set:
 
 ```
 maths show num              # open the page
 maths state                 # its text and controls, as JSON
 maths press "Start"         # press a control by its name
-maths drive get_window_state '{}' | jq -r .tree_markdown
+maths screenshot page.png   # what it looks like
 ```
 
-Without `jq`, `get_window_state` prints a whole picture as text.
+## Not proven by this
 
-## Evidence
-
-In `target/verify/<time>/<feature>/`: `log.txt` with every command, what it said and every check, and pictures of the window, which the app draws itself, since macOS draws none that is outside every screen. `results.json` beside them has the commit and the result of each feature.
-
-A feature is proven when its checks passed on the release build and you have looked at its pictures. A passed test or a clean build proves nothing here.
-
-Not proven by this, because it needs the user's own screen, pointer or settings:
+It needs the user's own screen, pointer or settings:
 
 - a click on the square in the menu bar
 - the banner of a reminder, and macOS asking whether Maths may send them
-- opening at login
+- a real login
 - the tutor's thread and the book side by side
 - Show Study Data in Finder
+- VoiceOver reading a page aloud; that every control and text has a name is checked
 - that the window has the keyboard when a person opens it, and the highlight under the pointer
 
-## Cleanup
-
-`run` quits every app it opened and deletes the scratch folder, also after a failure. After a run that was stopped:
-
-```
-.claude/skills/verify-maths/verify.py cleanup
-```
-
-The evidence stays. `cargo clean` deletes it.
-
-## Helpers
-
-- `verify.py list` names the features.
-- `reminder_stand_in.m` answers in place of macOS's notifications. The `reminder` check builds it with `clang` and loads it into the helper. If it cannot take over every call it ends the program, so that no question reaches the user.
+The clock on an open page moves every 20 seconds. Nothing waits for that.
 
 ## A new feature
 
-Add a function with `@feature("name")` to `verify.py`, a file with the same name to `features/` and a line to its README. Make it fail once on a copy without the feature.
+Add a function to `FEATURES` in `tests/app.rs`, a file with the same name to `features/` and a line to its README. What needs no app, such as a rule about the order or a date, belongs in `tests/scenarios.txt` or `tests/core`, where it takes a thousandth of the time. Make the test fail once on a copy without the feature.

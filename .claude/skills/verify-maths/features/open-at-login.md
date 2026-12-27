@@ -11,17 +11,13 @@ The app can open at login.
 
 Settings, Open at Login, or `maths login on`.
 
-## Driving it with verify.py
+## How it is checked
+
+`open_at_login` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run open-at-login
+cargo test --test app -- open-at-login
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the menu offers it
-- the command says whether it does
-- an app that is tried out changes nothing
 
 ## Gotchas
 

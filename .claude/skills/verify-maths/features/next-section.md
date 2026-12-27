@@ -12,16 +12,13 @@ The page and `maths` name the section to study now, what it needs, what it opens
 
 Open the app, or run `maths`.
 
-## Driving it with verify.py
+## How it is checked
+
+`next_section` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run next-section
+cargo test --test app -- next-section
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the command names the same section
-- ten weeks later the same section is still next
 
 ## Gotchas
 

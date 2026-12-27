@@ -12,26 +12,16 @@ macOS reminds the user of the next section on study days, whether or not the app
 
 Settings, Remind Me at 08:30.
 
-## Driving it with verify.py
+## How it is checked
+
+`reminder` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run reminder
+cargo test --test app -- reminder
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the setting is on
-- the app handed it over
-- macOS gets one for Monday and one for Wednesday, each week
-- it names the next section
-- the same is not told twice
-- with the app closed, a change of plan is told
-- the file changed
-- when the user says no, nothing is set
-- switched off, macOS is told so
 
 ## Gotchas
 
-- `reminder_stand_in.m` answers in place of macOS, because the real one asks the user on their screen. It records what it is told.
-- Only the release build shows whether the frameworks are loaded. The helper once failed there and nowhere else.
+- `tests/app/reminder.m` answers in place of macOS, because the real one asks the user on their screen. It records what it is told. If it cannot take over every call it ends the program.
+- The finished build loads Apple's frameworks when they are needed, and a quick build has them from the start. `app/build.sh` takes them out of the quick one, so that a missing one shows here too. The helper once failed only in the finished build.
 - That macOS shows the banner is not proven here.

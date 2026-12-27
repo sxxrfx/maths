@@ -12,17 +12,13 @@ A video for the next section is offered on today's page until it was watched.
 
 On today's page, under the section it belongs to.
 
-## Driving it with verify.py
+## How it is checked
+
+`videos` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run videos
+cargo test --test app -- videos
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the page offers it
-- the video was opened
-- once watched it is not offered
 
 ## Gotchas
 

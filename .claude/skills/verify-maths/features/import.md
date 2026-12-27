@@ -11,17 +11,14 @@ The old app's file comes in once, whole.
 
 By command, or on the first opening.
 
-## Driving it with verify.py
+## How it is checked
+
+`bring_in` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run import
+cargo test --test app -- import
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the plan is the old one again
-- a refused file changes nothing
 
 ## Gotchas
 
-- `tests/import.rs` compares every row. This drives only the command.
+- Every row is compared by "disk: the old app's file" in `REST_OF_IT`. This drives the command.

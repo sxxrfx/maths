@@ -11,17 +11,14 @@ Everything on a page can be reached and pressed without a mouse, and has a name.
 
 On any page.
 
-## Driving it with verify.py
+## How it is checked
+
+`keys_and_voiceover` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run keys-and-voiceover
+cargo test --test app -- keys-and-voiceover
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- every control and text has a name
-- Escape closes
 
 ## Gotchas
 
-- `verify.py` sends keys and the wheel to the trial app alone, and only an app opened with `MATHS_OPEN=off` takes them that way. That the window has the keyboard when a person opens it is not proven here.
+- Keys and the wheel go to the trial app alone, through the `input` that the app takes on its socket, and only an app opened with `MATHS_OPEN=off` takes them. That the window has the keyboard when a person opens it is not proven here.

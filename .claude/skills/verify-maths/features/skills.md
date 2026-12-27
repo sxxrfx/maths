@@ -11,15 +11,13 @@ A course's page shows the tutor's levels, 0 to 5.
 
 On the course's page.
 
-## Driving it with verify.py
+## How it is checked
+
+`skills` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run skills
+cargo test --test app -- skills
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the refused level changed nothing
 
 ## Gotchas
 

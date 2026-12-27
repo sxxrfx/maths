@@ -11,16 +11,13 @@ A section's page says what it needs, what it opens, its page in the book and its
 
 Press a section on a course's page, or `maths show num/1.2`.
 
-## Driving it with verify.py
+## How it is checked
+
+`section_page` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run section-page
+cargo test --test app -- section-page
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- its course counts it
-- and not any more
 
 ## Gotchas
 
