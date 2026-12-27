@@ -8,7 +8,7 @@ use std::{
     path::{self, PathBuf},
     process::{Command, ExitCode, Stdio},
     thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use maths::{
@@ -143,7 +143,8 @@ fn open_app(home: &PathBuf) -> Result<(String, Value)> {
     {
         Some(bundle) => {
             let mut open = Command::new("/usr/bin/open");
-            open.arg("-g");
+            // A new one, or macOS would do with an app that is open on another folder.
+            open.args(["-g", "-n"]);
             for (name, value) in &given {
                 let mut both = OsString::from(name);
                 both.push("=");
@@ -164,9 +165,7 @@ fn open_app(home: &PathBuf) -> Result<(String, Value)> {
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let mut opening = command.spawn()?;
-    // macOS looks through an app that is new to it before it starts, which can take many seconds.
-    let began = Instant::now();
-    while began.elapsed() < Duration::from_secs(30) {
+    for _ in 0..500 {
         // Right after the last one ended, macOS may refuse for a moment.
         if opening.try_wait()?.is_some_and(|end| !end.success()) {
             opening = command.spawn()?;

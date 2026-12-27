@@ -790,6 +790,11 @@ fn open_and_close(t: &Trial) {
         (&json!(false), &json!(true))
     );
     assert!(t.typed("app").1.contains("Already open"));
+
+    // Nor is it in the way of an app on another folder, which macOS would take for the same one.
+    let other = Trial::new(t.home.join("other"));
+    assert!(other.typed("state").0, "it opens beside the first");
+    other.app("quit");
     t.app("quit");
 }
 
