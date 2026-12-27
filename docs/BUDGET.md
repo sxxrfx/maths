@@ -1,6 +1,6 @@
 # Budget
 
-Ten times better than the old app was the target. All of it was measured on the same Mac on a copy of the same data: launch and commands on 25 December 2026, when it was quiet, and the rest on 26 December with the new look, at commit d18825f.
+Ten times better than the old app was the target. All of it was measured on the same Mac on a copy of the same data: launch and commands on 25 December 2026, when it was quiet, and the rest on 26 December with the new look, at commit d18825f. The lines were counted again on 27 December with the new tests.
 
 | | Old | Target | New | Better by |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Ten times better than the old app was the target. All of it was measured on the 
 | A command that changes something | 7.0 ms | 0.7 ms | 4.3 ms | 1.6 times |
 | Study data | 504 KB | 50 KB | 73 KB | 6.9 times |
 | Installed size | 14.7 MB | 1.47 MB | 1.12 MB | 13 times |
-| Lines of code | 22,488 | 2,249 | 13,718 | 1.6 times |
+| Lines of code | 22,488 | 2,249 | 14,346 | 1.6 times |
 
 The installed size reached the target, and so did the memory for someone who opens the page and closes it. What stopped the others:
 
@@ -24,7 +24,7 @@ The installed size reached the target, and so did the memory for someone who ope
 | `maths today` | A program that does nothing takes 1.45 ms to start and end. Under that nothing can go. Of the remaining 0.55 ms, reading the data is 0.2 | A Rust program with an empty `main`, in turn with the others |
 | A command that changes something | 2.2 ms more than reading. That is a new file, handed to the disk before it takes the old one's place, so that a kill at any moment loses nothing | The same |
 | Study data | 48 KB is the reading list, already squeezed: 490 books and which departments use them. Squeezing the rest too would save 13 KB, and then nobody could read the file | The file with and without it |
-| Lines of code | The program is 10,180 of them, where the old app and command were 20,248. The rest are mostly tests, and what drives the app to check it | `wc -l` of all code in git, without the texts and web pages |
+| Lines of code | The program is 10,462 of them, where the old app and command were 20,248. The rest are mostly tests | `wc -l` of all code in git, without the texts and web pages |
 
 ## How
 
