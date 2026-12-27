@@ -12,17 +12,13 @@ Every command answers in JSON with `--json`, also when it refuses.
 
 By command.
 
-## Driving it with verify.py
+## How it is checked
+
+`answers_for_programs` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run answers-for-programs
+cargo test --test app -- answers-for-programs
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- is JSON
-- a refusal is JSON too, and fails
-- open takes a section
 
 ## Gotchas
 

@@ -12,15 +12,13 @@ The whole path in phases, with the books that each course uses.
 
 `All courses` at the end of today's page, or `maths show courses`.
 
-## Driving it with verify.py
+## How it is checked
+
+`all_courses` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run all-courses
+cargo test --test app -- all-courses
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the command lists its books
 
 ## Gotchas
 

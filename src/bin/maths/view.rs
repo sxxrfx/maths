@@ -20,6 +20,7 @@ use objc2_app_kit::{
 use objc2_core_graphics::CGImage;
 use objc2_foundation::{NSArray, NSCopying, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 use objc2_quartz_core::CALayer;
+use serde_json::{Value, json};
 
 use crate::{
     app,
@@ -205,6 +206,42 @@ impl PageView {
     pub fn focused(&self) -> Option<String> {
         let index = self.ivars().focus.get()?;
         self.with(|page| page.items.get(index).map(|item| item.name.clone()))?
+    }
+
+    /// Every item as VoiceOver finds it: what it is, what it says, and its place in the window.
+    pub fn heard(&self) -> Vec<Value> {
+        let voice = |voice: &Voice| {
+            let text = |text: Option<Retained<NSString>>| text.map(|text| text.to_string());
+            let said = voice.accessibilityValue().map(|value| {
+                // SAFETY: `description` returns a string for every object.
+                let said: Retained<NSString> = unsafe { msg_send![&*value, description] };
+                said.to_string()
+            });
+            let at = voice.accessibilityFrame().size;
+            json!({
+                "role": text(voice.accessibilityRole()),
+                "name": text(voice.accessibilityLabel()).or(said),
+                "size": [at.width, at.height],
+            })
+        };
+        self.voices().iter().map(|one| voice(one)).collect()
+    }
+
+    /// Presses an item the way VoiceOver does.
+    pub fn speak_to(&self, wanted: &str) -> bool {
+        let named = |voice: &&Retained<Voice>| {
+            let name = voice.accessibilityLabel();
+            name.is_some_and(|name| name.to_string() == wanted)
+        };
+        let voices = self.voices();
+        let voice = voices.iter().find(named);
+        voice.is_some_and(|voice| voice.accessibilityPerformPress())
+    }
+
+    fn voices(&self) -> Vec<Retained<Voice>> {
+        let all = self.accessibilityChildren();
+        let all = all.iter().flat_map(|all| all.iter());
+        all.filter_map(|one| one.downcast::<Voice>().ok()).collect()
     }
 
     /// Shows a page. The keyboard stays where it was if the same thing is still there.

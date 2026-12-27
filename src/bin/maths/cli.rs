@@ -5,7 +5,7 @@ use std::{
     ffi::OsString,
     io::{self, Write},
     os::unix::process::CommandExt,
-    path::{self, Path, PathBuf},
+    path::{self, PathBuf},
     process::{Command, ExitCode, Stdio},
 };
 
@@ -122,7 +122,7 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
 }
 
 /// Opens the app without its panel, and waits until it answers.
-fn open_app(home: &Path) -> Result<(String, Value)> {
+fn open_app(home: &PathBuf) -> Result<(String, Value)> {
     let said = |text: &str| Ok((text.to_owned(), json!({ "ok": true, "message": text })));
     if socket::ask(home, &["state".into()])?.is_some() {
         return said("Already open.");
@@ -183,7 +183,7 @@ fn open_app(home: &Path) -> Result<(String, Value)> {
 }
 
 /// Runs one cua-driver tool on the app, which it finds by its process.
-fn drive(home: &Path, words: &[String]) -> Result<(String, Value)> {
+fn drive(home: &PathBuf, words: &[String]) -> Result<(String, Value)> {
     open_app(home)?;
     let Some(state) = socket::ask(home, &["state".into()])? else {
         return refuse("The app is not open.");

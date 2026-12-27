@@ -15,26 +15,13 @@ Start opens the tutor and the book at its page and runs the clock; Finish record
 
 Start on today's page, or `maths start [subject]`, then `maths stop [subject] --finish`.
 
-## Driving it with verify.py
+## How it is checked
+
+`start_and_finish` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run start-and-finish
+cargo test --test app -- start-and-finish
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- it opened the tutor, and the book at the section's page
-- the tutor's thread
-- the book at page 9
-- one session more, of 50 minutes
-- the section is done
-- a course with nothing to open starts too
-- a session that is discarded leaves the order as it was
-- with the book gone it starts and says so
-- and the tutor opens
-- the windows go side by side from the start
-- the menu switches it off
-- and on again
 
 ## Gotchas
 

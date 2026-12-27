@@ -13,17 +13,13 @@ A course sums up its time by the week and its exercises by how they went. All co
 
 Open a course, or `All courses`.
 
-## Driving it with verify.py
+## How it is checked
+
+`charts` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run charts
+cargo test --test app -- charts
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the chart is one stop for Tab, on its highest column
-- Left goes to the week before
-- Tab goes on past the chart
 
 ## Gotchas
 

@@ -5,7 +5,7 @@ use std::{
     cell::{Cell, OnceCell, RefCell},
     os::unix::net::UnixListener,
     path::{Path, PathBuf},
-    ptr::NonNull,
+    ptr::{self, NonNull},
     sync::Mutex,
     thread,
     time::{Duration, Instant},
@@ -15,6 +15,7 @@ use block2::RcBlock;
 use dispatch2::{DispatchQueue, DispatchTime};
 use maths::{
     args::Args,
+    colours::colours,
     command, launch,
     page::{self, Act, Content, Item, Page, WIDTH},
     plan,
@@ -32,8 +33,8 @@ use objc2::{
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSBezierPath,
     NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSControlStateValueOff,
-    NSControlStateValueOn, NSEvent, NSEventMask, NSEventType, NSImage, NSMenu, NSMenuItem,
-    NSScreen, NSStatusBar, NSStatusBarButton, NSStatusItem, NSWorkspace,
+    NSControlStateValueOn, NSEvent, NSEventMask, NSEventModifierFlags, NSEventType, NSImage,
+    NSMenu, NSMenuItem, NSScreen, NSStatusBar, NSStatusBarButton, NSStatusItem, NSWorkspace,
 };
 use objc2_core_graphics::CGImage;
 use objc2_foundation::{
@@ -230,7 +231,7 @@ struct First {
 }
 
 impl First {
-    fn new(home: &Path, quiet: bool) -> Self {
+    fn new(home: &PathBuf, quiet: bool) -> Self {
         let listener = socket::listen(home);
         let read = read(home);
         let kept = read.as_ref().is_ok_and(|(store, _)| kept(&store.record));
@@ -310,9 +311,6 @@ impl App {
         // the square want nothing but the square then.
         if !first.kept {
             app.show_first();
-        }
-        if launch::trying_out() {
-            take_input();
         }
         shared.run();
     }
@@ -630,7 +628,7 @@ impl App {
     /// Gives the panel its page.
     fn fit(&self, page: Drawn) {
         if let Some(Window { panel, view, .. }) = &*self.ivars().window.borrow() {
-            let paper = draw::colours(page::Ground::Paper, page.sheet.dark).back;
+            let paper = colours(page::Ground::Paper, page.sheet.dark).back;
             let paper = system::colour(paper);
             let tall = page.sheet.height > self.room().1;
             view.show(page);
@@ -1038,7 +1036,7 @@ impl App {
     fn answer(&self, words: &[String]) -> Result<Value> {
         let said = |text: &str| Ok(json!({ "ok": true, "message": text }));
         let mut args = Args::parse(words.get(1..).unwrap_or_default())?;
-        if words.first().is_none_or(|word| word != "refresh") {
+        if !matches!(words.first().map(String::as_str), Some("refresh" | "input")) {
             self.wait_for_more();
         }
         match words.first().map_or("state", String::as_str) {
@@ -1146,6 +1144,15 @@ impl App {
                 )?;
                 said(&format!("Saved {file}"))
             }
+            "input" if launch::trying_out() => {
+                let both = |window: &Window| (window.panel.clone(), window.view.clone());
+                // What the input does may open or close the panel.
+                let open = self.ivars().window.borrow().as_ref().map(both);
+                match open {
+                    Some((panel, view)) => take_input(&panel, &view, &mut args),
+                    None => refuse("The page is closed. Open it with `maths show`."),
+                }
+            }
             _ => Ok(self.state()),
         }
     }
@@ -1180,48 +1187,69 @@ impl App {
     }
 }
 
-/// A page that is tried out outside of the screen never has the keyboard or the pointer. Keys,
-/// clicks and the wheel that a program sends to the app reach it this way.
-fn take_input() {
-    let take = RcBlock::new(|sent: NonNull<NSEvent>| {
-        let page = |app: &App| Some(app.ivars().window.borrow().as_ref()?.view.clone());
-        let Some(page) = with(page).flatten() else {
-            return sent.as_ptr();
-        };
-        // SAFETY: the event lives until this returns.
-        let event = unsafe { sent.as_ref() };
-        match event.r#type() {
-            NSEventType::KeyDown => page.keyDown(event),
-            NSEventType::ScrollWheel => page.scrollWheel(event),
-            kind => {
-                let Some(window) = page.window() else {
-                    return sent.as_ptr();
-                };
-                // Sent to the app and not to a window, it says where on the screen it is.
-                let at = match event.windowNumber() {
-                    0 => window.convertPointFromScreen(event.locationInWindow()),
-                    _ => event.locationInWindow(),
-                };
-                let there = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
-                    kind, at, event.modifierFlags(), event.timestamp(), window.windowNumber(), None, 0, 1, 1.0,
-                );
-                match there {
-                    Some(down) if kind == NSEventType::LeftMouseDown => page.mouseDown(&down),
-                    Some(up) => page.mouseUp(&up),
-                    None => {}
-                }
-            }
+/// Types, points or listens on a page that is tried out, which never has the keyboard or the
+/// pointer: `key <code> [shift]`, `click <x> <y>`, `move <x> <y>`, `wheel <points>` and
+/// `voice <name>`. Each reaches the page the way macOS brings it. Says what VoiceOver finds.
+fn take_input(panel: &Panel, view: &PageView, args: &mut Args) -> Result<Value> {
+    let kind = args.take().unwrap_or_default();
+    let words = args.rest();
+    let number = |at: usize| words.get(at).and_then(|word| word.parse::<f64>().ok());
+    let mouse = |kind, x, y| -> Option<Retained<NSEvent>> {
+        let at = view.convertPoint_toView(NSPoint::new(x, y), None);
+        NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+            kind, at, NSEventModifierFlags::empty(), 0.0, panel.windowNumber(), None, 0, 1, 1.0,
+        )
+    };
+    let done = match (kind.as_str(), number(0), number(1)) {
+        ("", ..) => true,
+        ("click", Some(x), Some(y)) => {
+            let down = mouse(NSEventType::LeftMouseDown, x, y);
+            let up = mouse(NSEventType::LeftMouseUp, x, y);
+            let both = down.into_iter().chain(up);
+            both.inspect(|event| panel.sendEvent(event)).count() == 2
         }
-        std::ptr::null_mut()
-    });
-    let kinds = NSEventMask::KeyDown
-        | NSEventMask::ScrollWheel
-        | NSEventMask::LeftMouseDown
-        | NSEventMask::LeftMouseUp;
-    // SAFETY: the block returns the event that it got, or nothing.
-    let monitor = unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(kinds, &take) };
-    // For as long as the app runs.
-    std::mem::forget(monitor);
+        ("move", Some(x), Some(y)) => {
+            let event = mouse(NSEventType::MouseMoved, x, y);
+            event.inspect(|event| view.mouseMoved(event)).is_some()
+        }
+        ("wheel", Some(points), _) => {
+            #[expect(clippy::cast_possible_truncation, reason = "a wheel turns a little")]
+            let turn = -points as i32;
+            const POINTS: u32 = 0;
+            // SAFETY: made from nothing, for one wheel, and the event is ours.
+            let event = unsafe {
+                apple::owned(apple::CGEventCreateScrollWheelEvent2(
+                    ptr::null(),
+                    POINTS,
+                    1,
+                    turn,
+                    0,
+                    0,
+                ))
+            };
+            let event = NSEvent::eventWithCGEvent(&event);
+            event.inspect(|event| view.scrollWheel(event)).is_some()
+        }
+        ("key", Some(_), _) => {
+            let shift = words.get(1).is_some_and(|word| word == "shift");
+            let flags = if shift {
+                NSEventModifierFlags::Shift
+            } else {
+                NSEventModifierFlags::empty()
+            };
+            let none = NSString::new();
+            let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+                NSEventType::KeyDown, NSPoint::ZERO, flags, 0.0, panel.windowNumber(), None, &none, &none, false, words[0].parse().unwrap_or(0),
+            );
+            event.inspect(|event| panel.sendEvent(event)).is_some()
+        }
+        ("voice", ..) => view.speak_to(&words.join(" ")),
+        _ => false,
+    };
+    if !done {
+        return refuse(format!("Nothing took {kind} {}.", words.join(" ")));
+    }
+    Ok(json!({ "ok": true, "voices": view.heard(), "top": view.visibleRect().origin.y }))
 }
 
 /// The control with this name, or the only one whose name has it.
@@ -1253,14 +1281,14 @@ fn find(items: &[Item], name: &str) -> Result<Act> {
     }
 }
 
-fn read(home: &Path) -> Result<(Store, Today)> {
+fn read(home: &PathBuf) -> Result<(Store, Today)> {
     let store = Store::open(home)?;
     let today = Today::load(&store);
     Ok((store, today))
 }
 
 fn lay_out(
-    home: &Path,
+    home: &PathBuf,
     page: &Page,
     ended: bool,
     picked: Option<&str>,

@@ -12,17 +12,13 @@ The first change of a day keeps a copy, and a damaged record is replaced by one 
 
 By command, or on the page when the record cannot be read.
 
-## Driving it with verify.py
+## How it is checked
+
+`copies` in `tests/app.rs`:
 
 ```
-.claude/skills/verify-maths/verify.py run copies
+cargo test --test app -- copies
 ```
-
-It is proven when `log.txt` has a ✓ before each of these:
-
-- the first change of a day keeps a copy
-- the page offers the copy
-- the damaged file is kept beside it
 
 ## Gotchas
 

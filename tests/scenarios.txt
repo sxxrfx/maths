@@ -1,0 +1,419 @@
+# What the commands do to the plan. `tests/core/plan.rs` says how a line is read.
+# The invented plan: Numbers (num, 1.1 done, 1.2, 2.1) and Géométrie (geo, A, B). One round is
+# num, geo, num with the tutor, and its first turn is used.
+
+== the plan of the old app goes on where it stood
+next geo num num geo
+today /then/0/kind = tutor
+pace /blocks = [3,0,1,0,0,0,0]
+pace /ease = 2026-12-21
+subject num /checks/0/chapter = 1 Whole numbers
+
+== the next course waits for as long as it takes
+today /next/title = Points
+days 1
+today /next/title = Points
+days 30
+next geo num num geo
+today /next/title = Points
+
+== a course done out of turn uses its nearest turn
+log num 50
+next geo num geo num
+today /next/subject = geo
+
+== doing one first keeps the rest in order
+keep before
+first num
+next num geo num geo
+! first nothing
+undo review
+undo num
+
+== a session runs and is recorded
+start --quiet :: Started Géométrie
+today /running/subject = geo
+! start
+! start num
+stop --finish --minutes 40 --note points
+subject geo /log/0/minutes = 40
+subject geo /log/0/section = A
+subject geo /log/0/note = points
+subject geo /sections/0/done = true
+subject geo /sections/0/done_on = 2026-12-25
+today /blocks/done = 1
+today /blocks/minutes = 40
+next num num geo num
+! stop :: No session is running
+
+== the clock counts, and a session left running overnight is not a night of study
+start --quiet
+stop
+subject geo /log/0/minutes = 1
+undo
+start --quiet
+days 1
+stop
+subject geo /log/0/minutes = 180
+
+== undo puts everything back
+keep before
+log num 50 --note once
+undo
+same before
+log geo 50 --finish
+subject geo /sections/0/done = true
+undo
+subject geo /sections/0/done = false
+subject geo /sections/0/done_on = null
+next geo num num geo
+today /next/label = A
+
+== undo returns a turn to its place among the others, after one was put first
+order geo num geo:tutor num:tutor
+log num 50
+log geo 50
+order /next = ["geo:tutor","num:tutor","geo","num"]
+first num
+undo
+undo
+order /next = ["num:tutor","geo","num","geo:tutor"]
+
+== stop, discard and undo reach only the course they name
+log num 50
+start geo --quiet
+! stop num :: Géométrie
+! discard num :: Géométrie
+! undo geo :: Numbers
+! undo review :: Numbers
+! stop nothing
+undo num
+stop geo --finish
+log review 20
+undo review
+start geo --quiet
+discard geo
+
+== whoever asks again after a kill hears what was recorded
+start geo --quiet
+stop --minutes 40
+! stop --minutes 40 :: 40 min of Géométrie
+start num --quiet
+log num 50 :: was running
+! stop
+
+== the same sitting is not recorded twice
+log geo 50
+! log geo 50 :: --again
+log geo 20 --again
+today /blocks/minutes = 70
+log geo 30 --day 2026-12-24
+
+== a session belongs to its day
+log geo 30 --finish --day 2026-12-01
+subject geo /sections/0/done_on = 2026-12-01
+subject geo /log/0/day = 2026-12-01
+today /blocks/done = 0
+! log geo 50 --day 2099-01-01
+! log geo 50 --day yesterday
+
+== a session that is discarded leaves the order as it was
+keep before
+start num --quiet
+next num geo num geo
+today /next/kind = tutor
+! start geo
+discard num
+same before
+start num --quiet
+stop num
+next geo num geo num
+undo num
+next geo num num geo
+
+== undo leaves a section that was done before
+unit done geo A
+log geo 50
+undo
+subject geo /sections/0/done = true
+unit todo geo A
+subject geo /sections/0/done = false
+
+== undo leaves an order agreed since then alone
+order num geo
+log num 30
+order geo num
+undo num
+next geo num geo num
+
+== undo returns the turn of a session from the old app
+undo review
+undo num
+next num geo num num
+
+== a chapter's check opens three days after its last section, and comes back when it failed
+unit done num 1.2
+days 2
+today /then/0/title = Halves, ½
+days 1
+today /then/0/title = Check: 1 Whole numbers
+today /then/0/step = check
+check num failed --score 2/5
+today /then/0/title = Halves, ½
+days 2
+today /then/0/title = Halves, ½
+days 1
+today /then/0/title = Check: 1 Whole numbers
+check num passed --score 5/5
+subject num /checks/0/score = 5/5
+subject num /checks/0/status = passed
+days 30
+today /then/0/title = Halves, ½
+! check num passed
+
+== a subject ends with its final assessment, after the checks of its chapters
+unit done num 1.2
+unit done num 2.1
+unit done geo A
+unit done geo B
+today /next/step = final
+days 3
+first num
+today /next/title = Check: 1 Whole numbers
+check num passed
+today /next/title = Check: 2 Fractions
+check num passed
+today /next/step = final
+check geo passed
+subject geo /status = done
+next num num num num
+
+== a final assessment finishes its course however it is named
+add exam subject=geo title=Final kind=final
+check 3 passed --score 5/5
+subject geo /status = done
+
+== undo takes back the check of its session, and what it finished
+log review 20
+unit done geo A
+unit done geo B
+set course later subject=geo status=next
+keep before
+start geo --quiet
+! stop geo --finish :: --passed or --failed
+stop geo --failed --score 4/5
+subject geo /checks/0/status = failed
+undo geo
+same before
+start geo --quiet
+stop geo --passed --score 4/5
+subject geo /status = done
+undo geo
+same before
+check geo failed --score 1/5
+days 3
+keep failed
+start geo --quiet
+stop geo --passed
+undo geo
+same failed
+
+== a course without sections has nothing to check
+add subject id=topo name=Topology
+! check topo passed :: no sections
+start topo --quiet
+! stop topo --passed
+stop topo
+
+== a course that is not studied has no place in the order
+set subject geo status=queued
+! first geo :: status=active
+! order geo num :: status=active
+order num num:tutor
+next num num num num
+! order nobody
+order /round = ["num","num:tutor"]
+
+== easing in adds a block a week
+pace 3 3 3 3 3 3 3
+ease 2026-12-23
+pace /today = 1
+days 5
+pace /today = 2
+days 7
+pace /today = 3
+days 28
+pace /today = 3
+ease off
+pace /ease = null
+! ease soon
+! pace 3
+! pace 3 3 3 3 3 3 10
+
+== exercises decide when a section is secure
+exercise add geo A 1 2 3 --difficulty routine
+exercise mark geo A 1 2 unaided
+subject geo /sections/0/secure = false
+exercise mark geo A 3 unaided /secure = true
+exercise add geo A 1 --difficulty hard
+subject geo A /exercises/0/result = unaided
+exercise mark geo A 3 hint /secure = false
+! exercise mark geo A 9 unaided
+! exercise mark geo A 1 great
+! exercise mark geo A 1 unaided --difficulty hard
+! exercise add geo A 4 --difficulty silly
+
+== skills have six levels
+skill set num "Carrying the one" 4
+! skill set num "Carrying the one" 6
+subject num /skills/1/name = Carrying the one
+subject num /skills/1/level = 4
+skill set num "Carrying the one" 5
+subject num /skills/1/level = 5
+subject num /skills/0/name = Counting on
+
+== anything can be added, changed and removed
+add section subject=geo label=C title=Planes page=7
+set section geo/C "title=Planes and lines" page=
+subject geo /sections/2/title = Planes and lines
+subject geo /sections/2/page = null
+remove section geo/C
+subject geo /sections/2 = null
+set subject geo thread=t3-thread://v2/env/a:b
+subject geo /thread = t3code://threads/env/a%3Ab
+! remove subject num :: --again
+! set section geo/A colour=red
+! set section geo/A page=two
+! set section geo/A title=
+! set session 1 day=yesterday
+! set subject geo file=/no/such/book.pdf
+! set subject geo status=paused
+! set video 99 title=x
+! remove schedule 1
+! add planet name=Mars
+! log geo 0
+! log geo never
+! log geo 50 --block 1
+! log geo 50 --finsh x
+! frobnicate
+remove subject num --again
+! subject num
+
+== an id is one word
+! add subject "id=real analysis" name=Real
+! add subject id=real/analysis name=Real
+! add subject id=real:tutor name=Real
+! add subject id= name=Real
+add subject id=real-analysis name=Real
+
+== a section can only need sections that exist, and follows them to a new label
+! add section subject=geo label=Z title=Last needs=num:1.1
+add section subject=geo label=Z title=Last "needs=A num/1.1"
+subject geo Z /needs = ["geo/A","num/1.1"]
+! set section geo/Z needs=Z
+set section geo/A label=First
+set section num/1.1 label=1.0
+subject geo Z /needs = ["geo/First","num/1.0"]
+subject num 1.0 /opens = ["geo/Z"]
+! set section geo/Z needs=9.9
+set section geo/Z needs=
+subject geo Z /needs = []
+
+== a video is offered until it was watched
+add video subject=num section=2.1 title=Halving url=https://example.org/h :: 4
+! add video subject=num section=9.9 title=x url=https://example.org/x
+first num
+today /next/video/title = Halving
+video done 4
+today /next/video = null
+set video 4 subject=geo section=geo/A
+! video dne 4
+video done 4
+subject geo /videos/0/done = true
+video todo 4
+subject geo /videos/0/done = false
+
+== the reading list takes changes and refuses nonsense
+add book course=num title=Second plan=1 :: 9
+course num /books/0/title = Second
+course num /books/0/plan = true
+course num /books/1/id = 7
+course num /books/1/plan = false
+course num /books/1/cited_by/0/university = Uni A
+set book 9 course=later "why=For later"
+course num /books/1 = null
+course later /books/0/why = For later
+! set book 9 course=none
+! set book 9 level=easy
+! set book 9 title=
+! set book 9 position=first
+! add book title=Lost
+! remove book 999
+set course later id=soon
+course soon /books/0/id = 9
+remove book 9
+course soon /books/1 = null
+remove course soon
+! course soon
+course num /books/0/id = 7
+
+== only web pages, threads and books are opened
+! set video 3 url=/System/Applications/Calculator.app
+! set video 3 url=file:///System/Applications/Calculator.app
+! set subject geo file=file:///System/Applications/Calculator.app :: is not a book
+! set subject geo file=/bin/sh :: is not a book
+! set subject geo thread=/System/Applications/Calculator.app
+
+== what is being studied cannot be taken away
+start num --quiet
+! remove section num/1.2 :: maths stop
+! set section num/1.2 subject=geo :: maths stop
+! remove subject num --again :: maths stop
+stop num
+remove section num/1.2
+
+== a setting takes only what it understands
+setting side-by-side /value = on
+setting side-by-side off
+setting side-by-side /value = off
+setting side-by-side on
+setting side-by-side /value = on
+setting remind 8:05
+setting remind /value = 08:05
+setting remind off
+setting remind /value = null
+setting menu-bar /value = null
+setting menu-bar on
+setting menu-bar /value = on
+setting menu-bar off
+setting menu-bar /value = null
+! setting menu-bar no
+! setting side-by-side no
+! setting remind 7pm
+! setting remind 25:99
+! setting remind 8
+! setting colour red
+
+== an option that would do nothing is refused
+start geo --quiet
+! stop geo --score 4/5
+! stop geo --passed --failed
+! log review 20 --finish
+! log review 20 --kind tutor
+! today extra
+! stop geo --minutes 0
+! stop geo --minutes 1441
+
+== what a course and a section say
+subject num /name = Numbers
+subject num /sections/0/label = 1.1
+subject num /log/0/minutes = 50
+subject num /log/0/note = first
+subject num 1.2 /title = Adding
+subject num 1.2 /page = 9
+! subject num 9.9
+! subject nobody
+courses /0/id = num
+restore /copies = []
+help :: maths undo
+help edit :: maths add <kind>
