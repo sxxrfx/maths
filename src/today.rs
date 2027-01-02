@@ -176,7 +176,7 @@ impl Today {
 
     /// The chapters whose checks are open now, each with its course.
     fn chapters(&self) -> impl Iterator<Item = (&Subject, String)> {
-        let studied = self.subjects.iter().filter(|row| row.rests().is_none());
+        let studied = self.subjects.iter().filter(|row| row.status == "active");
         studied.filter_map(|row| match row.step(self.date, 0) {
             Step::Check(chapter) => Some((row, chapter)),
             Step::Section(_) | Step::Final => None,

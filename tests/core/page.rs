@@ -1118,6 +1118,17 @@ fn a_course_without_turns_says_so() {
     trial.ok("set subject geo status=active\nlog geo 50\nset subject geo status=queued");
     assert!(courses().contains("Put aside"), "{}", courses());
     assert!(own().contains(&format!("Put aside. {way}")), "{}", own());
+    // Studied, but left out of the order.
+    trial.ok("set subject geo status=active");
+    assert!(!own().contains(way) && !courses().contains("Put aside"));
+    let agreed = trial.ok("order num");
+    assert!(
+        agreed.to_string().contains("has no turn in it."),
+        "{agreed}"
+    );
+    assert!(own().contains(&format!("Put aside. {way}")), "{}", own());
+    trial.ok("first geo");
+    assert!(!own().contains(way) && !courses().contains("Put aside"));
 }
 
 #[test]

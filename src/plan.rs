@@ -29,6 +29,8 @@ pub struct Subject {
     /// Where the picture of its book is to be had.
     pub cover: Option<String>,
     pub status: String,
+    /// Whether the order has a turn for it, in this round or the next ones.
+    pub turns: bool,
     pub sections: Vec<Section>,
     pub exams: Vec<Exam>,
     /// What is still to be watched before the section it stands at.
@@ -132,10 +134,10 @@ pub enum Step {
 }
 
 impl Subject {
-    /// Why a course has no turns now; nothing while it is studied.
+    /// Why a course has no turns now; nothing while it has some.
     pub fn rests(&self) -> Option<&'static str> {
         match self.status.as_str() {
-            "active" => None,
+            "active" if self.turns => None,
             "done" => Some("Done"),
             _ if self.sessions == 0 && self.done() == 0 => Some("Not started"),
             _ => Some("Put aside"),
@@ -316,6 +318,7 @@ pub fn subjects(record: &Record) -> Vec<Subject> {
             let exams = record.exams.iter();
             let sessions = record.sessions.iter();
             let sessions = sessions.filter(|row| row.subject.as_ref() == Some(id));
+            let mut turns = record.order.iter().chain(&record.queue);
             Subject {
                 id: id.clone(),
                 name: subject.name.clone(),
@@ -324,6 +327,7 @@ pub fn subjects(record: &Record) -> Vec<Subject> {
                 thread: subject.thread.clone(),
                 cover: subject.cover.clone(),
                 status: subject.status.clone(),
+                turns: turns.any(|turn| turn.subject == *id),
                 sections: sections
                     .map(|row| {
                         let [set, marked, unaided, hints] =

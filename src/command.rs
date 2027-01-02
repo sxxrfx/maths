@@ -272,7 +272,7 @@ fn studied<'a>(subjects: &'a [Subject], id: &str) -> Result<&'a Subject> {
         return Ok(subject);
     }
     refuse(format!(
-        "{} is {}, so it has no turns. `maths set subject {id} status=active` gives it some.",
+        "{} is {}, so it has no turns. `maths set subject {id} status=active` takes it up, and `maths order` gives it turns.",
         subject.name, subject.status
     ))
 }
@@ -743,10 +743,18 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
                 });
             }
             args.finish()?;
-            let turns = order.len();
+            let turns = match order.len() {
+                1 => "1 turn".to_string(),
+                count => format!("{count} turns"),
+            };
             plan::agree(record, order)?;
+            let out: String = plan::subjects(record)
+                .iter()
+                .filter(|row| row.status == "active" && !row.turns)
+                .map(|row| format!("\n{} has no turn in it.", row.name))
+                .collect();
             Ok(Output::said(format!(
-                "Agreed. {turns} turns in a round, starting now."
+                "Agreed. {turns} in a round, starting now.{out}"
             )))
         }
         "pace" => {
