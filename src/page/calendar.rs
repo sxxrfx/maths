@@ -21,9 +21,8 @@ pub fn day(sheet: &mut Sheet, plan: &Plan, day: Day) {
     let last = Day(day.month(1).0 + 6);
     let leads = leads(plan, last);
     let on = |day: Day| leads.iter().filter(move |lead| lead.day == Some(day));
-    // A month without the names of its courses needs less room, so that its day stays beside it.
-    let parts = [if sheet.w > 900.0 { 2.2 } else { 1.3 }, 1.0];
-    sheet.columns(&parts, 28.0, 240.0, |sheet, index| match index {
+    // The day stands beside the month as long as that leaves room for the names of its courses.
+    sheet.columns(&[2.2, 1.0], 28.0, 285.0, |sheet, index| match index {
         0 => month(sheet, plan, day, &|day| on(day).collect()),
         _ => {
             one(sheet, plan, day, &on(day).collect::<Vec<_>>());
@@ -132,7 +131,12 @@ fn month<'l>(sheet: &mut Sheet, plan: &Plan, shown: Day, on: &dyn Fn(Day) -> Vec
         } else {
             for (index, (_, done)) in blocks.iter().take(4).enumerate() {
                 let x = x + 8.0 + index as f64 * 10.0;
-                sheet.put(x, y + 31.0, 8.0, 8.0, Shape::Block(*done));
+                let shape = if *done {
+                    Shape::Block(true)
+                } else {
+                    Shape::Planned
+                };
+                sheet.put(x, y + 31.0, 8.0, 8.0, shape);
             }
         }
         if day == shown {
@@ -215,7 +219,9 @@ fn one(sheet: &mut Sheet, plan: &Plan, day: Day, turns: &[&Lead]) {
     let sessions: Vec<_> = plan.sessions(day).collect();
     let (top, w) = (sheet.y, sheet.w);
     sheet.w -= 80.0;
-    sheet.title(&day.long(), &day.long(), 30, None);
+    // The month stands over its days already.
+    let title = format!("{} {}", day.weekday_name(), day.number());
+    let size = sheet.title(&title, &day.long(), 36, None);
     sheet.w = w;
     steps(
         sheet,
@@ -245,7 +251,7 @@ fn one(sheet: &mut Sheet, plan: &Plan, day: Day, turns: &[&Lead]) {
     let times: Vec<_> = times.map(|(time, word)| (duration(time), word)).collect();
     let times: Vec<_> = times.iter().map(|(time, word)| (&**time, *word)).collect();
     if !times.is_empty() {
-        sheet.numbers(&times, 44);
+        sheet.numbers(&times, size);
         sheet.y += 16.0;
     }
     let checks = checks.into_iter().map(|exam| taken(plan, exam));

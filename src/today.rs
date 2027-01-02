@@ -208,6 +208,16 @@ impl Today {
         })
     }
 
+    /// Why nothing comes next, and what to do about it.
+    pub fn nothing(&self) -> (&'static str, &'static str) {
+        let mut courses = self.subjects.iter().peekable();
+        if courses.peek().is_some() && courses.all(|course| course.status == "done") {
+            ("Every course is finished", "Agree the next one")
+        } else {
+            ("No course is in the order", "Agree the order")
+        }
+    }
+
     pub fn text(&self) -> String {
         let mut text = self.date.long();
         match (self.target, self.done) {
@@ -232,6 +242,9 @@ impl Today {
             if let Some(video) = &self.subjects[lead.subject].video {
                 _ = writeln!(text, "  Video {}: {}", video.id, video.title);
             }
+        } else if self.clock.is_none() {
+            let (why, what) = self.nothing();
+            _ = writeln!(text, "\n{why}. {what} with the Planning tutor.");
         }
         if !self.then.is_empty() {
             text += "\nThen\n";

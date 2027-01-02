@@ -33,7 +33,6 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
         sheet.y += 38.0;
     } else {
         shelf(sheet, plan, lead);
-        sheet.y += 16.0;
         sitting(sheet, plan, lead);
         if let (None, false, Some(last)) = (&today.clock, ended, &today.last) {
             sheet.y += 12.0;
@@ -57,13 +56,7 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
 
 /// The page when no course has a turn: all are finished, or none was put in the order.
 fn nothing(sheet: &mut Sheet, plan: &Plan) {
-    let courses = plan.subjects();
-    let all = !courses.is_empty() && courses.iter().all(|row| row.status == "done");
-    let (title, text) = if all {
-        ("Every course is finished", "Agree the next one")
-    } else {
-        ("No course is in the order", "Agree the order")
-    };
+    let (title, text) = plan.today.nothing();
     sheet.title(title, title, 42, None);
     sheet.y += 8.0;
     let text = format!("{text} with the Planning tutor.");
@@ -336,10 +329,10 @@ fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
     }
     sheet.flow(course, Font::Body);
     sheet.y += 2.0;
+    let mut size = 28;
     if let Piece::Name { text, name, act } = plan.lead_name(lead) {
-        sheet.title(&text, &name, if narrow { 30 } else { 50 }, Some(act));
+        size = sheet.title(&text, &name, if narrow { 30 } else { 50 }, Some(act));
     }
-    let size = if narrow { 28 } else { 44 };
     let tall = Font::Big(size).line() + 20.0;
     sheet.y = (sheet.y + 14.0).max(foot - 18.0 - tall - 12.0 - 44.0);
     let pages = place.and_then(|(at, index)| {
@@ -464,7 +457,7 @@ fn running(sheet: &mut Sheet, plan: &Plan, lead: &Lead, id: &str) {
     };
     let x = match step {
         Some(Step::Section(_)) => {
-            let text = format!("Finish {}", lead.label);
+            let text = format!("Finish section {}", lead.label);
             sheet.button(x, &text, true, stop(Some("--finish")))
         }
         _ => {
@@ -509,27 +502,17 @@ struct Part {
 }
 
 /// The sitting as its parts, each as wide as it is long. They fill as the clock runs, and the one
-/// it is in stands out.
+/// it is in stands out. With the tutor it has no parts, and its minutes stand above already.
 fn sitting(sheet: &mut Sheet, plan: &Plan, lead: &Lead) {
     #![expect(clippy::cast_precision_loss, reason = "a few minutes")]
     const SPACE: f64 = 4.0;
     const UNIT: &str = "min";
     let today = plan.today;
-    let parts = match today.place_of(lead) {
-        Some(place) if !lead.tutor => parts(plan, place),
-        _ => {
-            let subject = &plan.subjects()[lead.subject];
-            let act = plan.tutor(lead.subject).map(|(_, act)| act);
-            let course = Act::Go(Page::Course(subject.id.clone()));
-            vec![Part {
-                minutes: BLOCK,
-                title: "With your tutor",
-                under: String::new(),
-                name: format!("Meet the {} tutor", subject.name),
-                act: act.unwrap_or(course),
-            }]
-        }
+    let Some(place) = today.place_of(lead).filter(|_| !lead.tutor) else {
+        return;
     };
+    sheet.y += 16.0;
+    let parts = parts(plan, place);
     let spent = today.clock.as_ref().map(|clock| clock.minutes(today.now));
     let mut left = spent.unwrap_or(0) as f64;
     let narrow = sheet.narrow();
@@ -828,7 +811,7 @@ fn line(sheet: &mut Sheet, plan: &Plan, place: Place) {
     item.name = format!("{}{state}", plan.called(place));
     item.act = Some(Act::Go(plan.section_page(place)));
     sheet.put(x, y + 9.0, 11.0, 11.0, Shape::Square(mark));
-    let page = section.page.map(|page| page.to_string());
+    let page = section.page.map(|page| format!("p. {page}"));
     let taken = page.map_or(0.0, |page| {
         sheet.right(x + w, y + 6.5, &page, Font::Small, Ink::Soft) + 10.0
     });
@@ -903,10 +886,13 @@ fn checks(sheet: &mut Sheet, plan: &Plan, told: bool) {
     }
 }
 
-/// The week so far in one large number, and its days as columns.
+/// The week so far in one large number, and its days as columns: full for what was studied, an
+/// outline for what is planned.
 fn week(sheet: &mut Sheet, plan: &Plan) {
     #![expect(clippy::cast_precision_loss, reason = "a few minutes")]
     const TALL: f64 = 44.0;
+    const STEP: f64 = 20.0;
+    const WIDE: f64 = 14.0;
     let today = plan.today;
     let monday = today.date.monday();
     let days: Vec<(i64, i64)> = (0..7)
@@ -922,31 +908,49 @@ fn week(sheet: &mut Sheet, plan: &Plan) {
         })
         .collect();
     let minutes: i64 = days.iter().map(|(minutes, _)| minutes).sum();
+    let left = days.iter().map(|(minutes, planned)| planned - minutes);
+    let left: i64 = left.filter(|minutes| *minutes > 0).sum();
     let most = days.iter().map(|(minutes, planned)| minutes.max(planned));
     let most = most.max().copied().unwrap_or(1).max(1) as f64;
     let tile = sheet.tile(Ground::Blue, |sheet| {
         let (x, w, y) = (sheet.x, sheet.w, sheet.y);
-        let bars = 7.0 * 16.0 - 4.0;
+        let bars = 7.0 * STEP - (STEP - WIDE);
         let time = duration(minutes);
         let beside = sheet.wide(&time, Font::Big(28)) <= w - bars - 12.0;
         let room = if beside { w - bars - 12.0 } else { w };
-        sheet.number(x, &time, "studied this week", 34, room);
-        let y = if beside { y } else { sheet.y };
+        sheet.number(x, &time, "studied this week", 28, room);
+        if left > 0 {
+            let text = format!("{} still planned", duration(left));
+            sheet.text(x, sheet.y, room, &text, Font::Body, Ink::Soft);
+            sheet.y += Font::Body.line();
+        }
+        let y = if beside { y } else { sheet.y + 10.0 };
         for (index, (minutes, planned)) in days.iter().enumerate() {
-            let at = x + w - bars + index as f64 * 16.0;
-            let column = |sheet: &mut Sheet, minutes: i64, there: bool| {
+            let at = x + w - bars + index as f64 * STEP;
+            let column = |sheet: &mut Sheet, minutes: i64, shape: Shape| {
                 let h = (minutes as f64 / most * TALL).max(3.0).round();
-                let y = y + 10.0 + TALL - h;
-                sheet.put(at, y, 12.0, h, Shape::Block(there));
+                sheet.put(at, y + TALL - h, WIDE, h, shape);
             };
-            if planned > minutes || *minutes == 0 {
-                column(sheet, *planned, false);
+            if planned > minutes {
+                column(sheet, *planned, Shape::Planned);
+            } else if *minutes == 0 {
+                column(sheet, 0, Shape::Block(false));
             }
             if *minutes > 0 {
-                column(sheet, *minutes, true);
+                column(sheet, *minutes, Shape::Block(true));
             }
+            let day = Day(monday.0 + index as i64);
+            let letter = &day.weekday_name()[..1];
+            let ink = if day == today.date {
+                Ink::Ink
+            } else {
+                Ink::Soft
+            };
+            let wide = sheet.wide(letter, Font::Small);
+            let middle = at + (WIDE - wide) / 2.0;
+            sheet.text(middle, y + TALL + 4.0, wide, letter, Font::Small, ink);
         }
-        sheet.y = sheet.y.max(y + 10.0 + TALL);
+        sheet.y = sheet.y.max(y + TALL + 4.0 + Font::Small.line());
     });
     let item = &mut sheet.items[tile];
     item.name = "This week in the calendar".into();

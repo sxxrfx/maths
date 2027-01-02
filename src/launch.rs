@@ -19,6 +19,7 @@ pub enum Target {
     /// A `t3code://` link.
     Thread(String),
     Book {
+        course: String,
         file: String,
         page: Option<i64>,
     },
@@ -31,7 +32,7 @@ impl Target {
         match self {
             Self::Thread(link) | Self::Web(link) => link.clone(),
             Self::Book { file, .. } if web(file) => file.clone(),
-            Self::Book { file, page } => {
+            Self::Book { file, page, .. } => {
                 let page = page
                     .filter(|_| has_pages(file))
                     .map(|page| format!("#page={page}"))
@@ -49,12 +50,12 @@ impl Target {
             Self::Web(link) => web_link(link)?,
             Self::Book { file, .. } => book_file(file)?,
         }
-        if let Self::Book { file, .. } = self
+        if let Self::Book { course, file, .. } = self
             && !web(file)
             && !Path::new(file).is_file()
         {
             return refuse(format!(
-                "The book is not at {file} any more. Point to it with `maths set subject <id> file=<path>`."
+                "The book is not at {file} any more. Point to it with `maths set subject {course} file=<path>`."
             ));
         }
         if trying_out() {
@@ -312,6 +313,7 @@ mod tests {
     #[test]
     fn links_open_the_book_at_its_page() {
         let pdf = Target::Book {
+            course: "la".into(),
             file: "/a/Axler - Done Right (4th ed).pdf".into(),
             page: Some(16),
         };
@@ -320,6 +322,7 @@ mod tests {
             "file:///a/Axler%20-%20Done%20Right%20%284th%20ed%29.pdf#page=16"
         );
         let epub = Target::Book {
+            course: "la".into(),
             file: "/a/b.epub".into(),
             page: Some(3),
         };

@@ -83,7 +83,7 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
     });
     sheet.header(Ground::Blue, picture, |sheet| {
         let title = format!("{} {}", section.label, section.title);
-        sheet.title(&title, &plan.called(place), 42, None);
+        let size = sheet.title(&title, &plan.called(place), 42, None);
         sheet.y += 6.0;
         let mut line = Vec::new();
         if let Some(book) = plan.book_name(place.0) {
@@ -115,7 +115,7 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
         let solved = solved.iter().map(|(text, of)| (&**text, &**of));
         let numbers: Vec<_> = pages.chain(solved).collect();
         if !numbers.is_empty() {
-            sheet.numbers(&numbers, 44);
+            sheet.numbers(&numbers, size);
         }
         if let Some(day) = section.done_on.filter(|_| section.done) {
             let (x, w) = (sheet.x, sheet.wide("Done", Font::Strong));
@@ -145,23 +145,16 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
         let Some(video) = plan.video_for(place).filter(wanted) else {
             return;
         };
+        sheet.y += GAP;
         sheet.heading(if video.section == Some(section.id) {
             "Its video"
         } else {
             "Next video of the course"
         });
-        let w = sheet.w;
-        sheet.w = w.min(560.0);
-        videos::card(sheet, video);
-        sheet.w = w;
-        sheet.y += 20.0;
+        sheet.list(vec![videos::entry(video)]);
     };
     sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| {
         if index == 0 {
-            // Before there are exercises, the video is what to begin with.
-            if own.is_empty() {
-                video(sheet);
-            }
             sheet.heading("Exercises");
             if own.is_empty() {
                 let text = if section.done {
@@ -172,11 +165,9 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
                 sheet.paragraph(text, Font::Body, Ink::Soft);
             }
             cells(sheet, (id, label), &own, None, section.done);
+            video(sheet);
             sittings(sheet, plan, section.id);
             return;
-        }
-        if !own.is_empty() {
-            video(sheet);
         }
         let needs = plan::needs(plan.subjects(), place);
         let opens = plan::opens(plan.subjects(), place);
@@ -248,18 +239,15 @@ fn cells(sheet: &mut Sheet, ids: (&str, &str), own: &[&Exercise], here: Option<&
     let mut all = groups.iter().flat_map(|(_, own)| own);
     let now = all.find(|exercise| !done && grade(exercise).0 == Grade::ToDo);
     let now = now.map(|exercise| &*exercise.label);
-    let several = groups.iter().filter(|(_, own)| !own.is_empty()).count() > 1;
-    let mut first = true;
-    for (name, own) in groups.iter().filter(|(_, own)| !own.is_empty()) {
-        if !std::mem::take(&mut first) {
-            sheet.y += 14.0;
-        }
-        if several {
+    let groups: Vec<_> = groups.iter().filter(|(_, own)| !own.is_empty()).collect();
+    sheet.columns(&vec![1.0; groups.len()], 24.0, 134.0, |sheet, index| {
+        let (name, own) = groups[index];
+        if groups.len() > 1 {
             sheet.paragraph(name, Font::Small, Ink::Soft);
             sheet.y += 4.0;
         }
         row(sheet, ids, own, (here, now));
-    }
+    });
     legend(sheet, own);
 }
 

@@ -799,6 +799,7 @@ impl Sheet {
                     let hex = if *there { colours.accent } else { colours.rest };
                     layers.push(flat(at, hex, 2.0));
                 }
+                Shape::Planned => layers.push(outline(at, colours.soft, 1.0, 2.0)),
                 Shape::Line => layers.push(flat(at, colours.line, 0.0)),
                 Shape::Shelf => layers.push(flat(at, shelf(dark), 0.0)),
                 Shape::Ring => {

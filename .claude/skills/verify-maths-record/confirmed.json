@@ -12,7 +12,7 @@
   "src/store.rs in_order": "5243bc8d847d",
   "src/store.rs hold": "3e055840aeaa",
   "src/store.rs write": "7c014a0694ce",
-  "src/command.rs start": "37181b59130b",
+  "src/command.rs start": "ba34e65b5642",
   "src/command.rs stop": "19b63aa343eb",
   "src/command.rs log": "3dc67635b1e0",
   "src/command.rs undo": "d85701cce4ea",

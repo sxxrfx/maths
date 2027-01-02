@@ -170,7 +170,8 @@ impl<'a> Sheet<'a> {
         let space = self.wide("a a", font) - self.wide("aa", font);
         let (mut x, line) = (left, font.line());
         let mut alone = false;
-        for piece in pieces {
+        let mut pieces = pieces.into_iter().peekable();
+        while let Some(piece) = pieces.next() {
             let (mut words, name, act) = match piece {
                 Piece::Words(words) => (words, String::new(), None),
                 Piece::Name { text, name, act } => (text, name, Some(act)),
@@ -187,8 +188,23 @@ impl<'a> Sheet<'a> {
             if words.starts_with([',', '.', ':']) && x > left {
                 x -= space;
             }
+            // The `of` or `in` before a name goes to the next line with it.
+            let last = words.rsplit(' ').next().unwrap_or_default();
+            let small = last.len() < 4 && last.chars().all(char::is_alphabetic);
+            let with = match pieces.peek() {
+                Some(Piece::Name { text, .. }) if act.is_none() && small => {
+                    space + self.wide(text, font)
+                }
+                _ => 0.0,
+            };
+            // Too long for any line, the name has its own anyway.
+            let with = if self.wide(last, font) + with > self.w {
+                0.0
+            } else {
+                with
+            };
             let whole = self.wide(&words, font);
-            let fits = x + whole <= right;
+            let fits = x + whole + with <= right;
             if act.is_some() && whole > self.w {
                 // Too long for any line, so it has several to itself.
                 if x > left {
@@ -215,9 +231,11 @@ impl<'a> Sheet<'a> {
             }
             let mut part = String::new();
             let mut start = x;
-            for word in words.split(' ') {
+            let count = words.split(' ').count();
+            for (index, word) in words.split(' ').enumerate() {
                 let w = self.wide(word, font);
-                if x + w > right && x > left {
+                let after = if index + 1 == count { with } else { 0.0 };
+                if x + w + after > right && x > left {
                     if !part.is_empty() {
                         self.text(start, self.y, x - space - start, &part, font, Ink::Soft)
                             .name
@@ -267,14 +285,18 @@ impl<'a> Sheet<'a> {
         Font::Serif(few.or_else(more).unwrap_or(NAMES[0]))
     }
 
-    /// The name of what a page is about. It leads somewhere when the page is not its own.
-    pub fn title(&mut self, text: &str, name: &str, most: u8, act: Option<Act>) {
+    /// The name of what a page is about. It leads somewhere when the page is not its own. Gives the
+    /// largest that a number below it may be, so that the name is what is seen first.
+    pub fn title(&mut self, text: &str, name: &str, most: u8, act: Option<Act>) -> u8 {
         let font = self.fit(text, self.w, most, 2);
         let h = self.wrapped(self.x, self.y, self.w, text, font, Ink::Ink);
         let item = self.last();
         item.name = name.into();
         item.act = act;
         self.y += h;
+        let smaller = NUMBERS.into_iter().rev();
+        let mut smaller = smaller.filter(|size| Font::Big(*size).tall() < font.tall());
+        smaller.next().unwrap_or(NUMBERS[0])
     }
 
     /// A number with what it counts under it; gives its width.

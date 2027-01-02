@@ -86,7 +86,7 @@ fn so_far(sheet: &mut Sheet, plan: &Plan) {
             (&*done.to_string(), &*caption),
             (&*duration(minutes), "studied"),
         ];
-        sheet.numbers(&all, 44);
+        sheet.numbers(&all, 28);
     });
 }
 
@@ -131,7 +131,7 @@ fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
             (sheet.x, sheet.w) = (x + 84.0, w - 84.0);
         }
         // The tile itself is called by the name.
-        let font = sheet.fit(&subject.name, sheet.w, 26, 1);
+        let font = sheet.fit(&subject.name, sheet.w, 30, 1);
         sheet.y += sheet.wrapped(sheet.x, sheet.y, sheet.w, &subject.name, font, Ink::Ink);
         let (done, all) = (subject.done(), subject.sections.len());
         let text = format!("{done} of {} done", plural(all, "section"));
@@ -211,7 +211,7 @@ pub fn course(sheet: &mut Sheet, plan: &Plan, id: &str) {
     if !videos.is_empty() {
         sheet.y += GAP;
         sheet.heading("Videos");
-        videos::grid(sheet, &videos);
+        videos::grid(sheet, plan, &videos);
     }
     if !more.is_empty() {
         sheet.y += GAP;
@@ -234,13 +234,15 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
     });
     sheet.header(Ground::Blue, picture, |sheet| {
         sheet.title(course.name, course.name, 50, None);
-        sheet.y += 6.0;
+        sheet.y += 4.0;
         if let Some(at) = course.subject {
             let subject = &plan.subjects()[at];
-            let (x, w, y) = (sheet.x, sheet.w, sheet.y);
-            if let Some(line) = where_at(plan, at) {
-                sheet.flow(line, Font::Body);
-            } else if let Some((day, exam)) = plan.finished(at) {
+            let (done, all) = (subject.done(), subject.sections.len());
+            let count = format!("{done} of {} done", plural(all, "section"));
+            sheet.paragraph(&count, Font::Body, Ink::Soft);
+            sheet.y += 14.0;
+            let here = where_at(sheet, plan, at);
+            if let (false, Some((day, exam))) = (here, plan.finished(at)) {
                 let result = exam.result().to_lowercase();
                 let line = vec![
                     words("Finished"),
@@ -254,17 +256,13 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
                     words(format!(": {result}.")),
                 ];
                 sheet.flow(line, Font::Body);
-            } else if !subject.sections.is_empty() {
+            } else if !here && !subject.sections.is_empty() {
                 let next = match subject.status.as_str() {
                     "done" => "Finished.",
                     _ => "Every section is done. The final assessment comes next.",
                 };
                 sheet.paragraph(next, Font::Body, Ink::Soft);
             }
-            sheet.y = (sheet.y + 14.0).max(y + 34.0);
-            let (done, all) = (subject.done(), subject.sections.len());
-            let caption = format!("of {} done", plural(all, "section"));
-            sheet.number(x, &done.to_string(), &caption, 44, w);
             sheet.y += 14.0;
             go(sheet, plan, at, None, None);
         }
@@ -282,24 +280,25 @@ fn day_name(plan: &Plan, day: Day) -> Piece {
     }
 }
 
-/// The check or the section a course has come to; none at its end.
-fn where_at(plan: &Plan, at: usize) -> Option<Vec<Piece>> {
+/// The check or the section a course has come to, and its pages; nothing at its end.
+fn where_at(sheet: &mut Sheet, plan: &Plan, at: usize) -> bool {
     let subject = &plan.subjects()[at];
     if subject.status == "done" {
-        return None;
+        return false;
     }
-    if let Step::Check(chapter) = subject.step(plan.today.date, 0) {
-        let check = plan.check_name(at, &chapter);
-        return Some(vec![words("You are at the check of"), check]);
+    let (before, place, pages) = match (subject.step(plan.today.date, 0), subject.now()) {
+        (Step::Check(chapter), _) => ("Check: ", plan.check_name(at, &chapter), Vec::new()),
+        (_, Some(now)) => ("", plan.section_name((at, now)), plan.pages((at, now))),
+        _ => return false,
+    };
+    if let Piece::Name { text, name, act } = place {
+        sheet.title(&format!("{before}{text}"), &name, 30, Some(act));
     }
-    let now = subject.now()?;
-    let mut line = vec![words("You are at"), plan.section_name((at, now))];
-    let pages = plan.pages((at, now));
     if !pages.is_empty() {
-        line.push(words(". "));
-        line.extend(pages);
+        sheet.y += 4.0;
+        sheet.flow(pages, Font::Body);
     }
-    Some(line)
+    true
 }
 
 /// Where a course belongs, and what there is to know about it.
@@ -415,7 +414,7 @@ fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
     sheet.y += GAP;
     let weeks = |sheet: &mut Sheet| {
         let caption = format!("in {}", plural(subject.sessions, "session"));
-        sheet.number(sheet.x, &duration(subject.minutes), &caption, 44, sheet.w);
+        sheet.number(sheet.x, &duration(subject.minutes), &caption, 34, sheet.w);
         sheet.y += 14.0;
         charts::weeks(sheet, plan.today, at);
     };
@@ -431,7 +430,7 @@ fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
     ];
     let exercises = |sheet: &mut Sheet| {
         let caption = format!("of {set} exercises solved unaided");
-        sheet.number(sheet.x, &unaided.to_string(), &caption, 44, sheet.w);
+        sheet.number(sheet.x, &unaided.to_string(), &caption, 34, sheet.w);
         sheet.y += 14.0;
         charts::split(sheet, &grades);
         sheet.y += 10.0;
@@ -492,7 +491,7 @@ pub fn chapter(sheet: &mut Sheet, plan: &Plan, id: &str, name: &str) {
         .filter(|index| subject.sections[**index].done);
     let done = done.count();
     sheet.header(Ground::Blue, picture, |sheet| {
-        sheet.title(name, name, 42, None);
+        let size = sheet.title(name, name, 42, None);
         sheet.y += 6.0;
         let pages = plan.span(at, &sections);
         let mut line = Vec::new();
@@ -520,7 +519,7 @@ pub fn chapter(sheet: &mut Sheet, plan: &Plan, id: &str, name: &str) {
         };
         let mut numbers = vec![(&*pages, of), (&*done, &*caption)];
         numbers.retain(|(number, _)| !number.is_empty());
-        sheet.numbers(&numbers, 44);
+        sheet.numbers(&numbers, size);
     });
     let gap = if sheet.narrow() { 24.0 } else { 44.0 };
     sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| {

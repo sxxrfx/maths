@@ -32,7 +32,7 @@ pub fn entry(video: &Video) -> Entry {
 }
 
 /// A video as its picture, with its name and length under it.
-pub fn card(sheet: &mut Sheet, video: &Video) {
+fn card(sheet: &mut Sheet, plan: &Plan, video: &Video) {
     let act = Act::Go(Page::Video(video.id));
     sheet.card(called(video), act, |sheet| {
         let (x, w, y) = (sheet.x, sheet.w, sheet.y);
@@ -40,23 +40,27 @@ pub fn card(sheet: &mut Sheet, video: &Video) {
         sheet.put(x, y, w, h, Shape::Picture(still(video)));
         sheet.y += h + 8.0;
         sheet.y += sheet.wrapped(x, sheet.y, w, title(video), Font::Body, Ink::Ink) + 2.0;
-        let length = length(video);
-        if !length.is_empty() {
+        let mark = plan.video_mark(video);
+        let next = (mark != Mark::Done && mark != Mark::Open).then(|| "Next".to_owned());
+        let length = Some(length(video)).filter(|length| !length.is_empty());
+        let line: Vec<String> = next.into_iter().chain(length).collect();
+        if !line.is_empty() {
             let mut left = x;
-            if video.status == "done" {
-                sheet.put(x, sheet.y + 2.5, 11.0, 11.0, Shape::Square(Mark::Done));
+            if mark != Mark::Open {
+                sheet.put(x, sheet.y + 2.5, 11.0, 11.0, Shape::Square(mark));
                 left += 18.0;
             }
-            sheet.text(left, sheet.y, w - 18.0, &length, Font::Small, Ink::Soft);
+            let line = line.join(", ");
+            sheet.text(left, sheet.y, w - 18.0, &line, Font::Small, Ink::Soft);
             sheet.y += 16.0;
         }
         sheet.y += 6.0;
     });
 }
 
-pub fn grid(sheet: &mut Sheet, videos: &[&Video]) {
+pub fn grid(sheet: &mut Sheet, plan: &Plan, videos: &[&Video]) {
     sheet.grid(videos, 190.0, (20.0, 20.0), |sheet, video| {
-        card(sheet, video)
+        card(sheet, plan, video)
     });
 }
 
@@ -71,7 +75,7 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
             sheet.y += GAP;
         }
         sheet.heading_of(plan.name(at));
-        grid(sheet, &videos);
+        grid(sheet, plan, &videos);
     }
     if first {
         sheet.paragraph("No videos yet.", Font::Body, Ink::Soft);
@@ -103,7 +107,7 @@ pub fn video(sheet: &mut Sheet, plan: &Plan, id: i64) {
                 sheet.y += at.h;
                 return;
             }
-            sheet.title(title(video), &video.title, 30, None);
+            let size = sheet.title(title(video), &video.title, 36, None);
             sheet.y += 6.0;
             if let Some(maker) = maker(video) {
                 sheet.paragraph(&format!("By {maker}"), Font::Body, Ink::Soft);
@@ -125,7 +129,7 @@ pub fn video(sheet: &mut Sheet, plan: &Plan, id: i64) {
                 } else {
                     "long"
                 };
-                sheet.number(sheet.x, &text, caption, 44, sheet.w);
+                sheet.number(sheet.x, &text, caption, size, sheet.w);
                 sheet.y += 14.0;
             }
             let id = video.id.to_string();
@@ -144,6 +148,6 @@ pub fn video(sheet: &mut Sheet, plan: &Plan, id: i64) {
     if !others.is_empty() {
         sheet.y += 24.0;
         sheet.heading("More for the course");
-        grid(sheet, &others);
+        grid(sheet, plan, &others);
     }
 }
