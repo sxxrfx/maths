@@ -4,13 +4,13 @@ A course's page lists its chapters and sections, its skills and its book.
 
 ## Sub-features
 
-- Chapters open and close.
-- Each section links to its own page.
+- Each chapter and section links to its own page, and says its page in the book.
+- The books, the checks and the videos of the course link to theirs.
 - Open the tutor or the book from here.
 
 ## How to get to it (user POV)
 
-Press a course under `Subjects` on today's page, or `maths show num`.
+Press a course wherever it is named, or `maths show num`.
 
 ## How it is checked
 
@@ -22,4 +22,4 @@ cargo test --test app -- course-page
 
 ## Gotchas
 
-- Chapters that are finished or not reached yet are closed at first. Press `Show <chapter>`.
+- A chapter has the full name in its address: `maths show "chapter:num/1 Whole numbers"`.

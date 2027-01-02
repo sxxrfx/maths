@@ -11,7 +11,7 @@ A course sums up its time by the week and its exercises by how they went. All co
 
 ## How to get to it (user POV)
 
-Open a course, or `All courses`.
+Open a course, or `Courses`.
 
 ## How it is checked
 

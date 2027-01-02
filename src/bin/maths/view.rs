@@ -1,11 +1,11 @@
-//! The panel under the menu bar: one view that shows a page, finds clicks and keys in it, and
-//! hands each named item to VoiceOver.
+//! The window: one view that shows a page, finds clicks and keys in it, and hands each named item
+//! to VoiceOver. The bar lies over it in a view of its own, and stays while the page scrolls.
 
 use std::cell::{Cell, RefCell};
 
 use maths::{
     launch,
-    page::{Act, Item, Shape, WIDTH, whole},
+    page::{Act, BAR, Item, LEAST, Laid, Shape, whole},
 };
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
@@ -14,8 +14,8 @@ use objc2::{
 };
 use objc2_app_kit::{
     NSAccessibility, NSAccessibilityElement, NSBackingStoreType, NSColor, NSEvent,
-    NSEventModifierFlags, NSPanel, NSScrollView, NSTrackingArea, NSTrackingAreaOptions, NSView,
-    NSWindowStyleMask,
+    NSEventGestureAxis, NSEventModifierFlags, NSPanel, NSScrollView, NSScrollerStyle,
+    NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowStyleMask,
 };
 use objc2_core_graphics::CGImage;
 use objc2_foundation::{NSArray, NSCopying, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
@@ -25,21 +25,98 @@ use serde_json::{Value, json};
 use crate::{
     app,
     apple::name,
+    covers,
     draw::{self, Sheet},
 };
 
-/// A page and its picture.
+/// A page and its picture, in two parts.
 pub struct Drawn {
-    pub items: Vec<Item>,
+    pub laid: Laid,
+    /// The bar, with the first items.
+    top: Sheet,
+    /// The rest, which scrolls.
     pub sheet: Sheet,
 }
 
 impl Drawn {
-    pub fn new((items, height): (Vec<Item>, f64), dark: bool, scale: f64, moving: bool) -> Self {
-        let sheet = Sheet::new(&items, height, dark, scale, moving);
-        Self { items, sheet }
+    pub fn new(laid: Laid, dark: bool, scale: f64, moving: bool) -> Self {
+        covers::read(&laid.items, scale);
+        let (bar, rest) = laid.items.split_at(laid.bar);
+        let tall = if bar.is_empty() { 0.0 } else { BAR };
+        let size = |height| NSSize::new(laid.width, height);
+        Self {
+            top: Sheet::new(bar, size(tall), dark, scale, false),
+            sheet: Sheet::new(rest, size(laid.height), dark, scale, moving),
+            laid,
+        }
+    }
+
+    /// The whole page as an image, however long it is.
+    pub fn picture(&self) -> Retained<CGImage> {
+        draw::whole_page(&self.sheet, &self.top)
+    }
+
+    /// Where an item is in the view, which shows the page from `top` on.
+    fn place(&self, index: usize, top: f64) -> Option<NSRect> {
+        let mut at = draw::rect(&self.laid.items.get(index)?.at);
+        if index < self.laid.bar {
+            at.origin.y += top;
+        }
+        Some(at)
+    }
+
+    /// The last item drawn at a point that answers the pointer.
+    fn under(&self, at: NSPoint, top: f64) -> Option<usize> {
+        let (items, bar) = (&self.laid.items, self.laid.bar);
+        let over = at.y - top < self.top.size.height;
+        let (from, to, y) = if over {
+            (0, bar, at.y - top)
+        } else {
+            (bar, items.len(), at.y)
+        };
+        let under = |item: &Item| {
+            let reacts = item.act.is_some() || matches!(item.shape, Shape::Cell(_));
+            reacts && item.at.holds(at.x, y)
+        };
+        Some(from + items[from..to].iter().rposition(under)?)
+    }
+
+    fn touch(&self, hover: Option<usize>, focus: Option<usize>) {
+        let (bar, rest) = self.laid.items.split_at(self.laid.bar);
+        let first = |index: &usize| *index < bar.len();
+        let later = |index: usize| index.checked_sub(bar.len());
+        self.top
+            .touch(bar, hover.filter(first), focus.filter(first));
+        self.sheet
+            .touch(rest, hover.and_then(later), focus.and_then(later));
     }
 }
+
+define_class!(
+    /// The bar's picture. The view under it finds the clicks.
+    #[unsafe(super(NSView))]
+    #[thread_kind = MainThreadOnly]
+    pub struct BarView;
+
+    unsafe impl NSObjectProtocol for BarView {}
+
+    impl BarView {
+        #[unsafe(method(isFlipped))]
+        fn flipped(&self) -> bool {
+            true
+        }
+
+        #[unsafe(method_id(hitTest:))]
+        fn hit(&self, _at: NSPoint) -> Option<Retained<NSView>> {
+            None
+        }
+
+        #[unsafe(method(isAccessibilityElement))]
+        fn is_element(&self) -> bool {
+            false
+        }
+    }
+);
 
 #[derive(Default)]
 pub struct Shown {
@@ -102,7 +179,12 @@ define_class!(
             if self.ivars().focus.take().is_some() {
                 self.touch();
             }
-            self.ivars().pressed.set(self.ivars().hover.get());
+            let on = self.ivars().hover.get();
+            self.ivars().pressed.set(on);
+            let high = self.convertPoint_fromView(event.locationInWindow(), None).y - self.top() < BAR;
+            if let (None, true, Some(window)) = (on, high, self.window()) {
+                window.performWindowDragWithEvent(event);
+            }
         }
 
         #[unsafe(method(mouseUp:))]
@@ -125,8 +207,11 @@ define_class!(
             const UP: u16 = 126;
             const LEFT: u16 = 123;
             const RIGHT: u16 = 124;
+            const BRACKET: u16 = 33;
+            let held = event.modifierFlags();
             match event.keyCode() {
-                TAB if event.modifierFlags().contains(NSEventModifierFlags::Shift) => self.move_focus(false),
+                BRACKET if held.contains(NSEventModifierFlags::Command) => app::press(&Act::Back),
+                TAB if held.contains(NSEventModifierFlags::Shift) => self.move_focus(false),
                 TAB | DOWN => self.move_focus(true),
                 UP => self.move_focus(false),
                 LEFT => self.move_part(false),
@@ -145,7 +230,7 @@ define_class!(
             if shown.voices.borrow().is_none() {
                 let mtm = self.mtm();
                 let page = shown.page.borrow();
-                let items = page.iter().flat_map(|page| &page.items);
+                let items = page.iter().flat_map(|page| &page.laid.items);
                 let named = items.enumerate().filter(|(_, item)| !item.name.is_empty());
                 let voices: Vec<Retained<AnyObject>> =
                     named.map(|(index, item)| Voice::new(self, index, item, mtm).into()).collect();
@@ -170,6 +255,17 @@ define_class!(
         }
     }
 );
+
+impl BarView {
+    pub fn new(mtm: MainThreadMarker) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(());
+        // SAFETY: NSView's own initializer, with a frame it accepts.
+        let view: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] };
+        view.setLayer(Some(&CALayer::new()));
+        view.setWantsLayer(true);
+        view
+    }
+}
 
 impl PageView {
     pub fn new(mtm: MainThreadMarker) -> Retained<Self> {
@@ -205,7 +301,7 @@ impl PageView {
     /// What the keyboard is on.
     pub fn focused(&self) -> Option<String> {
         let index = self.ivars().focus.get()?;
-        self.with(|page| page.items.get(index).map(|item| item.name.clone()))?
+        self.with(|page| page.laid.items.get(index).map(|item| item.name.clone()))?
     }
 
     /// Every item as VoiceOver finds it: what it is, what it says, and its place in the window.
@@ -244,18 +340,36 @@ impl PageView {
         all.filter_map(|one| one.downcast::<Voice>().ok()).collect()
     }
 
+    /// How far the page is scrolled.
+    pub fn top(&self) -> f64 {
+        self.visibleRect().origin.y
+    }
+
+    /// Scrolls so that the page is shown from `top` on.
+    pub fn scroll_to(&self, top: f64) {
+        self.scrollPoint(NSPoint::new(0.0, top));
+    }
+
     /// Shows a page. The keyboard stays where it was if the same thing is still there.
-    pub fn show(&self, page: Drawn) {
+    pub fn show(&self, page: Drawn, bar: &BarView) {
         let shown = self.ivars();
         shown.focus.set(self.focused().and_then(|name| {
             let here = |item: &Item| item.stops() && item.name == name;
-            page.items.iter().position(here)
+            page.laid.items.iter().position(here)
         }));
         shown.hover.set(None);
         shown.pressed.set(None);
-        self.setFrameSize(NSSize::new(WIDTH, page.sheet.height));
+        // A short page still takes clicks and keys down to the window's foot.
+        let room = self.enclosingScrollView();
+        let room = room.map_or(0.0, |scroll| scroll.contentSize().height);
+        let NSSize { width, height } = page.sheet.size;
+        self.setFrameSize(NSSize::new(width, height.max(room)));
+        bar.setFrameSize(page.top.size);
         if let Some(layer) = self.layer() {
             page.sheet.put_on(&layer);
+        }
+        if let Some(layer) = bar.layer() {
+            page.top.put_on(&layer);
         }
         *shown.page.borrow_mut() = Some(page);
         *shown.voices.borrow_mut() = None;
@@ -267,21 +381,12 @@ impl PageView {
     /// Shows what the pointer and the keyboard are on now.
     fn touch(&self) {
         let shown = self.ivars();
-        self.with(|page| {
-            page.sheet
-                .touch(&page.items, shown.hover.get(), shown.focus.get());
-        });
+        self.with(|page| page.touch(shown.hover.get(), shown.focus.get()));
     }
 
     fn hover_at(&self, event: &NSEvent) {
         let at = self.convertPoint_fromView(event.locationInWindow(), None);
-        // The last drawn is on top.
-        let under = |item: &Item| {
-            let reacts = item.act.is_some() || matches!(item.shape, Shape::Cell(_));
-            reacts && item.at.holds(at.x, at.y)
-        };
-        let hover = self.with(|page| page.items.iter().rposition(under));
-        let hover = hover.flatten();
+        let hover = self.with(|page| page.under(at, self.top())).flatten();
         if self.ivars().hover.replace(hover) != hover {
             self.touch();
         }
@@ -290,16 +395,14 @@ impl PageView {
     fn move_focus(&self, forward: bool) {
         let focus = self.ivars().focus.get();
         let next = self.with(|page| {
-            let items = &page.items;
-            // A map or chart is one stop, on the part that is lit by itself.
+            let items = &page.laid.items;
+            // A chart is one stop, on the part that is lit by itself.
             let stop = |index: &usize| match (whole(items, *index), &items[*index].shape) {
                 (Some(whole), Shape::Cell(part)) => {
-                    let at = match &items[whole].shape {
-                        Shape::Map(map) => map.at,
-                        Shape::Chart(chart) => chart.at,
-                        _ => return false,
+                    let Shape::Chart(chart) = &items[whole].shape else {
+                        return false;
                     };
-                    *part == at && items[*index].stops()
+                    *part == chart.at && items[*index].stops()
                 }
                 _ => items[*index].stops(),
             };
@@ -322,10 +425,10 @@ impl PageView {
         self.focus_on(next.flatten());
     }
 
-    /// Goes to the next part of the map or chart the keyboard is on.
+    /// Goes to the next part of the chart the keyboard is on.
     fn move_part(&self, forward: bool) {
         let next = self.with(|page| {
-            let items = &page.items;
+            let items = &page.laid.items;
             let focus = self.ivars().focus.get()?;
             let own = whole(items, focus)?;
             let part = |index: &usize| whole(items, *index) == Some(own) && items[*index].stops();
@@ -339,19 +442,32 @@ impl PageView {
     }
 
     fn focus_on(&self, index: Option<usize>) {
-        let at = index.and_then(|index| {
-            self.with(|page| page.items.get(index).map(|item| draw::rect(&item.at)))?
-        });
-        if let Some(at) = at {
-            self.ivars().focus.set(index);
-            self.scrollRectToVisible(at);
+        const AROUND: f64 = 12.0;
+        let Some(index) = index else { return };
+        let place = self.with(|page| (page.place(index, self.top()), index < page.laid.bar));
+        if let Some((Some(at), in_bar)) = place {
+            self.ivars().focus.set(Some(index));
+            if !in_bar {
+                // Clear of the bar, which hides what is under it.
+                let corner = NSPoint::new(at.origin.x, at.origin.y - BAR - AROUND);
+                let size = NSSize::new(at.size.width, at.size.height + BAR + 2.0 * AROUND);
+                self.scrollRectToVisible(NSRect::new(corner, size));
+            }
             self.touch();
         }
     }
 
+    /// Where the item with this name is, in the view.
+    pub fn place_of(&self, name: &str) -> Option<NSRect> {
+        self.with(|page| {
+            let index = page.laid.items.iter().position(|item| item.name == name)?;
+            page.place(index, self.top())
+        })?
+    }
+
     fn press(&self, index: Option<usize>) {
         let act: Option<Act> =
-            index.and_then(|index| self.with(|page| page.items.get(index)?.act.clone())?);
+            index.and_then(|index| self.with(|page| page.laid.items.get(index)?.act.clone())?);
         if let Some(act) = act {
             app::press(&act);
         }
@@ -377,7 +493,7 @@ define_class!(
         fn frame(&self) -> NSRect {
             // Worked out when asked, since the page scrolls under it.
             let Some(view) = self.ivars().view.load() else { return NSRect::ZERO };
-            let at = view.with(|page| page.items.get(self.ivars().index).map(|item| draw::rect(&item.at)));
+            let at = view.with(|page| page.place(self.ivars().index, view.top()));
             let Some(at) = at.flatten() else { return NSRect::ZERO };
             match view.window() {
                 Some(window) => window.convertRectToScreen(view.convertRect_toView(at, None)),
@@ -445,13 +561,21 @@ define_class!(
 );
 
 impl Panel {
-    pub fn new(view: &PageView, mtm: MainThreadMarker) -> Retained<Self> {
-        let style = NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel;
+    pub fn new(
+        view: &PageView,
+        bar: &BarView,
+        size: NSSize,
+        mtm: MainThreadMarker,
+    ) -> Retained<Self> {
+        // Without a title bar, its edges still make it larger and smaller.
+        let style = NSWindowStyleMask::Borderless
+            | NSWindowStyleMask::Resizable
+            | NSWindowStyleMask::NonactivatingPanel;
         // SAFETY: NSPanel's own initializer; the panel is kept by us, so it must not free itself.
         let panel: Retained<Self> = unsafe {
             let panel: Retained<Self> = msg_send![
                 super(Self::alloc(mtm).set_ivars(())),
-                initWithContentRect: NSRect::new(NSPoint::ZERO, NSSize::new(WIDTH, 100.0)),
+                initWithContentRect: NSRect::new(NSPoint::ZERO, size),
                 styleMask: style,
                 backing: NSBackingStoreType::Buffered,
                 defer: true
@@ -464,19 +588,24 @@ impl Panel {
         panel.setBackgroundColor(Some(&NSColor::clearColor()));
         panel.setHasShadow(true);
         panel.setHidesOnDeactivate(false);
-        panel.hold(view);
-        panel
-    }
+        panel.setContentMinSize(NSSize::new(LEAST.0, LEAST.1));
 
-    /// Puts something in the panel, with round corners.
-    fn hold(&self, content: &NSView) {
-        content.setWantsLayer(true);
-        if let Some(layer) = content.layer() {
-            // Round enough to run beside the corners of the tiles in it.
-            layer.setCornerRadius(26.0);
+        let scroll = NSScrollView::new(mtm);
+        scroll.setFrameSize(size);
+        scroll.setHasVerticalScroller(true);
+        scroll.setAutohidesScrollers(true);
+        // One that lies over the page takes no width from it.
+        scroll.setScrollerStyle(NSScrollerStyle::Overlay);
+        scroll.setDocumentView(Some(view));
+        scroll.addFloatingSubview_forAxis(bar, NSEventGestureAxis::Vertical);
+        scroll.setWantsLayer(true);
+        if let Some(layer) = scroll.layer() {
+            layer.setCornerRadius(18.0);
             layer.setMasksToBounds(true);
         }
-        self.setContentView(Some(content));
+        panel.setContentView(Some(&scroll));
+        panel.makeFirstResponder(Some(view));
+        panel
     }
 
     /// The panel as it stands, with how far it is scrolled and what the keyboard is on.
@@ -487,29 +616,11 @@ impl Panel {
         Some(draw::picture(&layer, frame.bounds().size, 2.0, false))
     }
 
-    /// Lets a page that is taller than its place scroll, which most never are.
-    pub fn scroll(&self, view: &PageView, tall: bool, paper: &NSColor) {
-        let scroll = self
-            .contentView()
-            .and_then(|content| content.downcast::<NSScrollView>().ok());
-        match (scroll, tall) {
-            (None, true) => {
-                let scroll = NSScrollView::new(self.mtm());
-                scroll.setHasVerticalScroller(true);
-                scroll.setAutohidesScrollers(true);
-                scroll.setBackgroundColor(paper);
-                view.removeFromSuperview();
-                scroll.setDocumentView(Some(view));
-                self.hold(&scroll);
-            }
-            // The colour past the ends of the page, seen when scrolling runs over.
-            (Some(scroll), true) => scroll.setBackgroundColor(paper),
-            (Some(scroll), false) => {
-                scroll.setDocumentView(None);
-                self.hold(view);
-            }
-            (None, false) => return,
+    /// The colour past the ends of the page, seen when scrolling runs over.
+    pub fn past_the_ends(&self, paper: &NSColor) {
+        let content = self.contentView();
+        if let Some(scroll) = content.and_then(|content| content.downcast::<NSScrollView>().ok()) {
+            scroll.setBackgroundColor(paper);
         }
-        self.makeFirstResponder(Some(view));
     }
 }

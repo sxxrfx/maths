@@ -4,6 +4,7 @@
 mod app;
 mod apple;
 mod cli;
+mod covers;
 mod draw;
 mod system;
 mod view;

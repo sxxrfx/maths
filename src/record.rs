@@ -440,7 +440,7 @@ fn plain(cell: &str) -> Cow<'_, str> {
 
 /// A number that changes with any byte, to tell a damaged file from a whole one. It is no
 /// protection from someone who means to deceive.
-fn sum(bytes: &[u8]) -> u64 {
+pub fn sum(bytes: &[u8]) -> u64 {
     const ODD: u64 = 0x9e37_79b9_7f4a_7c15;
     let step = |sum: u64, word: u64| (sum ^ word).wrapping_mul(ODD).rotate_left(29);
     let (words, left) = bytes.as_chunks();

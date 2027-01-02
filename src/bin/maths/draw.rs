@@ -8,17 +8,15 @@
 
 use std::{
     cell::Cell,
+    collections::HashMap,
     ffi::CStr,
     ptr::{null, null_mut},
-    sync::OnceLock,
+    sync::Mutex,
 };
 
 use maths::{
-    colours::{Colours, HEAT, colours},
-    page::{
-        CAPTION, Chart, Font, Grade, Ground, Ink, Item, Kind, MAP_ROW, Map, Mark, Rect, SIZES,
-        Shape, WIDTH, whole,
-    },
+    colours::{Colours, colours, heat, shelf},
+    page::{CAPTION, Chart, Font, Grade, Ground, Ink, Item, Mark, Rect, Shape, Time, whole},
 };
 use objc2::{AnyThread, class, msg_send, rc::Retained, runtime::AnyObject};
 use objc2_core_graphics::{CGColor, CGContext, CGImage, CGMutablePath, CGPath};
@@ -29,7 +27,10 @@ use objc2_quartz_core::{
     CABasicAnimation, CALayer, CAMediaTiming, CAMediaTimingFunction, CAShapeLayer, CATransaction,
 };
 
-use crate::apple::{self, name, owned};
+use crate::{
+    apple::{self, name, owned},
+    covers,
+};
 
 pub fn colour(hex: u32) -> Retained<CGColor> {
     let part = |shift: u32| f64::from(hex >> shift & 0xff) / 255.0;
@@ -58,49 +59,16 @@ unsafe impl Send for Set {}
 // SAFETY: as above.
 unsafe impl Sync for Set {}
 
-/// The system's own font at its size and weight, made when it is first needed.
+/// What names are set in. macOS has it for mathematics.
+const SERIF: &str = "STIX Two Text";
+
+/// A font at its size and weight, made when it is first needed and kept.
 fn font(kind: Font) -> (&'static AnyObject, f64) {
-    static FONTS: [OnceLock<Set>; 3 + SIZES.len()] = [const { OnceLock::new() }; 3 + SIZES.len()];
-    const SYSTEM: u32 = 2;
-    const SEMIBOLD: f64 = 0.3;
-    const BOLD: f64 = 0.4;
-    let (place, size, weight) = match kind {
-        Font::Body => (0, 13.0, None),
-        Font::Strong => (1, 13.0, Some(SEMIBOLD)),
-        Font::Row => (2, 14.0, None),
-        Font::Big(size) => {
-            let place = SIZES.iter().position(|other| *other == size);
-            (3 + place.unwrap_or(0), f64::from(size), Some(BOLD))
-        }
-    };
-    let set = FONTS[place].get_or_init(|| {
-        // SAFETY: each call is given what CoreText documents for it and returns a new font.
-        let font = unsafe {
-            let plain: Retained<AnyObject> =
-                owned(apple::CTFontCreateUIFontForLanguage(SYSTEM, size, null()));
-            match weight {
-                None => plain,
-                Some(weight) => {
-                    let weight = NSDictionary::from_retained_objects(
-                        &[name(c"kCTFontWeightTrait")],
-                        &[NSNumber::new_f64(weight)],
-                    );
-                    let traits = NSDictionary::from_retained_objects(
-                        &[name(c"kCTFontTraitsAttribute")],
-                        &[weight],
-                    );
-                    let wanted = owned::<AnyObject>(apple::CTFontDescriptorCreateWithAttributes(
-                        (&raw const *traits).cast(),
-                    ));
-                    owned(apple::CTFontCreateCopyWithAttributes(
-                        &plain,
-                        size,
-                        null(),
-                        &wanted,
-                    ))
-                }
-            }
-        };
+    static FONTS: Mutex<Option<HashMap<Font, &'static Set>>> = Mutex::new(None);
+    let mut fonts = FONTS.lock().expect("nothing panics while holding it");
+    let fonts = fonts.get_or_insert_default();
+    let set = *fonts.entry(kind).or_insert_with(|| {
+        let font = make(kind);
         // SAFETY: plain questions to a font.
         let (up, down) = unsafe {
             (
@@ -110,9 +78,56 @@ fn font(kind: Font) -> (&'static AnyObject, f64) {
         };
         // The letters stand in the middle of their line.
         let base = (kind.line() - up - down) / 2.0 + up;
-        Set(font, base)
+        // There are a dozen of them, and they stay until the app ends.
+        Box::leak(Box::new(Set(font, base)))
     });
     (&set.0, set.1)
+}
+
+fn make(kind: Font) -> Retained<AnyObject> {
+    const SYSTEM: u32 = 2;
+    const SEMIBOLD: f64 = 0.3;
+    const BOLD: f64 = 0.4;
+    let (size, weight) = match kind {
+        Font::Small => (12.0, None),
+        Font::Body => (14.0, None),
+        Font::Strong => (14.0, Some(SEMIBOLD)),
+        Font::Serif(size) => (f64::from(size), Some(SEMIBOLD)),
+        Font::Big(size) => (f64::from(size), Some(BOLD)),
+    };
+    // SAFETY: each call is given what CoreText documents for it and returns a new font.
+    unsafe {
+        let wanted = weight.map(|weight| {
+            let weight = NSDictionary::from_retained_objects(
+                &[name(c"kCTFontWeightTrait")],
+                &[NSNumber::new_f64(weight)],
+            );
+            let mut keys = vec![name(c"kCTFontTraitsAttribute")];
+            let mut values: Vec<Retained<AnyObject>> = vec![weight.into_super().into_super()];
+            if matches!(kind, Font::Serif(_)) {
+                keys.push(name(c"kCTFontFamilyNameAttribute"));
+                values.push(NSString::from_str(SERIF).into_super().into_super());
+            }
+            let wanted = NSDictionary::from_retained_objects(&keys, &values);
+            owned::<AnyObject>(apple::CTFontDescriptorCreateWithAttributes(
+                (&raw const *wanted).cast(),
+            ))
+        });
+        if let (Font::Serif(_), Some(wanted)) = (kind, &wanted) {
+            return owned(apple::CTFontCreateWithFontDescriptor(wanted, size, null()));
+        }
+        let plain: Retained<AnyObject> =
+            owned(apple::CTFontCreateUIFontForLanguage(SYSTEM, size, null()));
+        match wanted {
+            None => plain,
+            Some(wanted) => owned(apple::CTFontCreateCopyWithAttributes(
+                &plain,
+                size,
+                null(),
+                &wanted,
+            )),
+        }
+    }
 }
 
 /// How much closer than usual large letters stand, numbers most of all.
@@ -125,7 +140,7 @@ fn tight(text: &str, kind: Font) -> f64 {
 /// How far large letters reach out of their line, above and below.
 fn over(kind: Font) -> f64 {
     match kind {
-        Font::Big(size) => (f64::from(size) * 0.1).ceil(),
+        Font::Big(size) | Font::Serif(size) => (f64::from(size) * 0.1).ceil(),
         _ => 0.0,
     }
 }
@@ -214,7 +229,7 @@ pub fn measure(text: &str, kind: Font, width: f64) -> (f64, f64) {
 }
 
 /// Lines of letters that wait to be drawn, and where they go on the page.
-struct Words {
+pub struct Words {
     lines: Vec<Line>,
     kind: Font,
     at: NSPoint,
@@ -224,7 +239,18 @@ struct Words {
 
 impl Words {
     fn new(text: &str, kind: Font, hex: u32, at: NSPoint, width: f64) -> Self {
-        let lines = set(text, kind, hex, width, false);
+        Self {
+            lines: set(text, kind, hex, width, false),
+            kind,
+            at,
+            rise: false,
+        }
+    }
+
+    /// On as many lines as the text needs, but no more than `most`.
+    pub fn wrapped(text: &str, kind: Font, hex: u32, at: NSPoint, width: f64, most: usize) -> Self {
+        let mut lines = set(text, kind, hex, width, true);
+        lines.truncate(most);
         Self {
             lines,
             kind,
@@ -244,17 +270,27 @@ impl Words {
 
 const LEAN: f64 = 2.0;
 /// The corners of a button.
-const BUTTON: f64 = 12.0;
+const BUTTON: f64 = 8.0;
+
+/// The corners of a tile, smaller on small ones. One that is as wide as the page has none.
+fn corners(at: NSRect, width: f64) -> f64 {
+    match at.size.height {
+        _ if at.size.width >= width => 0.0,
+        h if h < 24.0 => 4.0,
+        h if h < 40.0 => 8.0,
+        _ => 12.0,
+    }
+}
 
 /// Draws all the letters into one picture and gives each text a layer that shows its part.
-fn letters(mut texts: Vec<Words>, scale: f64) -> Vec<Retained<CALayer>> {
+fn letters(mut texts: Vec<Words>, width: f64, scale: f64) -> Vec<Retained<CALayer>> {
     // Rows of texts equally tall leave the least empty.
     texts.retain(|words| !words.lines.is_empty());
     texts.sort_by(|a, b| b.size().1.total_cmp(&a.size().1));
     let widest = texts
         .iter()
         .map(|words| words.size().0)
-        .fold(WIDTH, f64::max);
+        .fold(width, f64::max);
     let (mut x, mut y, mut below) = (0.0, 0.0, 0.0);
     let mut places = Vec::new();
     for words in &texts {
@@ -416,7 +452,7 @@ fn appear(layer: &CALayer, what: &CStr, from: f64, seconds: f64, after: f64) {
 
 // ---- Shapes ------------------------------------------------------------------
 
-fn flat(at: NSRect, hex: u32, radius: f64) -> Retained<CALayer> {
+pub fn flat(at: NSRect, hex: u32, radius: f64) -> Retained<CALayer> {
     let layer = CALayer::new();
     layer.setFrame(at);
     layer.setBackgroundColor(Some(&colour(hex)));
@@ -425,7 +461,7 @@ fn flat(at: NSRect, hex: u32, radius: f64) -> Retained<CALayer> {
 }
 
 /// An outline just inside `at`.
-fn outline(at: NSRect, hex: u32, width: f64, radius: f64) -> Retained<CALayer> {
+pub fn outline(at: NSRect, hex: u32, width: f64, radius: f64) -> Retained<CALayer> {
     let layer = CALayer::new();
     layer.setFrame(at);
     layer.setBorderColor(Some(&colour(hex)));
@@ -434,26 +470,35 @@ fn outline(at: NSRect, hex: u32, width: f64, radius: f64) -> Retained<CALayer> {
     layer
 }
 
-struct Path(Retained<CGMutablePath>);
+pub struct Path(Retained<CGMutablePath>);
 
 impl Path {
-    fn new() -> Self {
+    pub fn new() -> Self {
         // SAFETY: makes an empty path.
         Self(unsafe { owned(apple::CGPathCreateMutable()) })
     }
 
-    fn block(&mut self, at: NSRect, radius: f64) {
+    pub fn block(&mut self, at: NSRect, radius: f64) {
         // SAFETY: the path is ours alone, no transform is given, and no block here is smaller
         // than its corners.
         unsafe { apple::CGPathAddRoundedRect(&self.0, null(), at, radius, radius) }
     }
 
-    fn square(&mut self, x: f64, y: f64, side: f64, radius: f64) {
-        let at = NSRect::new(NSPoint::new(x, y), NSSize::new(side, side));
-        self.block(at, radius);
+    /// Straight from point to point.
+    pub fn lines(&mut self, points: &[NSPoint]) {
+        // SAFETY: as above.
+        unsafe {
+            for (index, point) in points.iter().enumerate() {
+                if index == 0 {
+                    apple::CGPathMoveToPoint(&self.0, null(), point.x, point.y);
+                } else {
+                    apple::CGPathAddLineToPoint(&self.0, null(), point.x, point.y);
+                }
+            }
+        }
     }
 
-    fn curve(&mut self, from: NSPoint, one: NSPoint, two: NSPoint, to: NSPoint) {
+    pub fn curve(&mut self, from: NSPoint, one: NSPoint, two: NSPoint, to: NSPoint) {
         // SAFETY: as above.
         unsafe {
             apple::CGPathMoveToPoint(&self.0, null(), from.x, from.y);
@@ -461,7 +506,7 @@ impl Path {
         }
     }
 
-    fn layer(&self, fill: Option<u32>, line: Option<(u32, f64)>) -> Retained<CAShapeLayer> {
+    pub fn layer(&self, fill: Option<u32>, line: Option<(u32, f64)>) -> Retained<CAShapeLayer> {
         let layer = CAShapeLayer::new();
         let path: &CGPath = &self.0;
         layer.setPath(Some(path));
@@ -474,40 +519,47 @@ impl Path {
     }
 }
 
-/// Many small squares as three layers, one for each mark: full, a ring, and pale.
-fn squares(
-    cells: impl Iterator<Item = (f64, f64, Mark)>,
-    side: f64,
-    width: f64,
-    radius: f64,
-    colours: &Colours,
-) -> [Retained<CAShapeLayer>; 3] {
-    let (mut done, mut now, mut open) = (Path::new(), Path::new(), Path::new());
-    for (x, y, mark) in cells {
-        match mark {
-            Mark::Done => done.square(x, y, side, radius),
-            Mark::Now => {
-                let inside = width / 2.0;
-                now.square(x + inside, y + inside, side - width, radius - inside);
-            }
-            Mark::Open => open.square(x, y, side, radius),
-        }
+/// What a mark looks like: full for what is done and for what to do now, a ring where another
+/// course stands, pale for the rest.
+fn square(at: NSRect, mark: Mark, colours: &Colours) -> Retained<CALayer> {
+    let radius = (at.size.width / 4.0).round();
+    match mark {
+        Mark::Done => flat(at, colours.accent, radius),
+        Mark::Now => flat(at, colours.now, radius),
+        Mark::Next => outline(at, colours.accent, 2.0, radius),
+        Mark::Open => flat(at, colours.rest, radius),
     }
+}
+
+/// Many small squares as a layer for each mark.
+fn squares(
+    at: NSPoint,
+    cells: &[(f64, f64, Mark)],
+    colours: &Colours,
+) -> [Retained<CAShapeLayer>; 4] {
+    const SIDE: f64 = 7.0;
+    let paths = [Mark::Done, Mark::Now, Mark::Open, Mark::Next].map(|wanted| {
+        let mut path = Path::new();
+        let inside = if wanted == Mark::Next { 1.0 } else { 0.0 };
+        for (x, y, _) in cells.iter().filter(|(.., mark)| *mark == wanted) {
+            let corner = NSPoint::new(at.x + x + inside, at.y + y + inside);
+            let side = SIDE - 2.0 * inside;
+            path.block(NSRect::new(corner, NSSize::new(side, side)), 1.5);
+        }
+        path
+    });
+    let [done, now, open, next] = paths;
     [
         done.layer(Some(colours.accent), None),
-        now.layer(Some(colours.back), Some((colours.accent, width))),
+        now.layer(Some(colours.now), None),
         open.layer(Some(colours.rest), None),
+        next.layer(None, Some((colours.accent, 1.5))),
     ]
 }
 
 /// A square, or a part of a bar, as full as an exercise went well.
-fn grade(at: NSRect, grade: Grade, on: Ground, colours: &Colours) -> Retained<CALayer> {
-    // On paper green is kept for what is finished.
-    let hex = if on == Ground::Paper {
-        colours.ink
-    } else {
-        colours.accent
-    };
+fn grade(at: NSRect, grade: Grade, colours: &Colours) -> Retained<CALayer> {
+    let hex = colours.accent;
     match grade {
         Grade::Unaided => flat(at, hex, 3.0),
         Grade::ToDo => flat(at, colours.rest, 3.0),
@@ -525,29 +577,56 @@ fn grade(at: NSRect, grade: Grade, on: Ground, colours: &Colours) -> Retained<CA
     }
 }
 
-/// A map's or chart's layers, and how they are to be drawn.
+/// The foot of a tile, filled from the left as time passes. Its corners are the tile's.
+fn foot(at: NSRect, share: f64, hex: u32) -> Retained<CALayer> {
+    const TALL: f64 = 24.0;
+    let (x, y) = (at.origin.x, at.origin.y + at.size.height - TALL);
+    let window = CALayer::new();
+    window.setFrame(NSRect::new(
+        NSPoint::new(x, y),
+        NSSize::new(at.size.width, TALL),
+    ));
+    window.setCornerRadius(12.0);
+    window.setMasksToBounds(true);
+    let bar = NSRect::new(
+        NSPoint::new(0.0, TALL - at.size.height),
+        NSSize::new(at.size.width * share, at.size.height),
+    );
+    fill(&window, &[flat(bar, hex, 0.0)]);
+    window
+}
+
+/// An arrow head in its place, to the right or to the left.
+fn chevron(at: NSRect, on: bool, hex: u32) -> Retained<CALayer> {
+    let (left, right) = (at.origin.x + 1.0, at.origin.x + at.size.width - 1.0);
+    let (top, bottom) = (at.origin.y + 1.0, at.origin.y + at.size.height - 1.0);
+    let (tail, head) = if on { (left, right) } else { (right, left) };
+    let mut path = Path::new();
+    path.lines(&[
+        NSPoint::new(tail, top),
+        NSPoint::new(head, f64::midpoint(top, bottom)),
+        NSPoint::new(tail, bottom),
+    ]);
+    path.layer(None, Some((hex, 1.6))).into_super()
+}
+
+/// A chart's layers, and how they are to be drawn.
 struct Pen<'a> {
     colours: &'a Colours,
+    dark: bool,
     scale: f64,
     /// The parts appear one after another.
     moving: bool,
 }
 
 impl Pen<'_> {
-    /// The words under a chart or map: a few pale ones, then the rest.
-    fn caption(&self, at: NSRect, pale: &str, words: &str, kind: Font) -> Vec<Retained<CALayer>> {
-        let wide = at.size.width;
+    /// The words under a chart.
+    fn caption(&self, at: NSRect, words: &str) -> Vec<Retained<CALayer>> {
+        let (wide, kind) = (at.size.width, Font::Body);
         let y = at.origin.y + at.size.height - (CAPTION + kind.line()) / 2.0 + 2.0;
-        let x = match measure(pale, kind, wide).0.ceil() {
-            0.0 => 0.0,
-            pale => pale + 8.0,
-        };
-        let place = |x: f64| NSPoint::new(at.origin.x + x, y);
-        let texts = vec![
-            Words::new(pale, kind, self.colours.soft, place(0.0), wide),
-            Words::new(words, kind, self.colours.ink, place(x), wide - x),
-        ];
-        letters(texts, self.scale)
+        let place = NSPoint::new(at.origin.x, y);
+        let words = Words::new(words, kind, self.colours.ink, place, wide);
+        letters(vec![words], wide, self.scale)
     }
 
     fn chart(&self, at: NSRect, chart: &Chart, pointed: Option<usize>) -> Vec<Retained<CALayer>> {
@@ -562,7 +641,7 @@ impl Pen<'_> {
             #[expect(clippy::cast_precision_loss, reason = "a chart has few parts")]
             let turn = index as f64;
             let layer = match chart.kind {
-                Kind::Weeks => {
+                Time::Weeks => {
                     let best = index == lit && part.step > 0;
                     let hex = if best {
                         self.colours.accent
@@ -578,8 +657,9 @@ impl Pen<'_> {
                     }
                     layer
                 }
-                Kind::Days => {
-                    let layer = flat(place, HEAT[usize::from(part.step.min(4))], 4.0);
+                Time::Days => {
+                    let hex = heat(self.dark)[usize::from(part.step.min(4))];
+                    let layer = flat(place, hex, 3.0);
                     if pointed.is_some_and(|pointed| pointed != index) {
                         layer.setOpacity(PALE);
                     }
@@ -600,64 +680,7 @@ impl Pen<'_> {
         let lead = if pointed.is_none() { chart.lead } else { "" };
         let words = chart.parts.get(lit).map_or("", |part| &*part.words);
         let words = format!("{lead}{words}");
-        layers.extend(self.caption(at, "", &words, Font::Body));
-        layers
-    }
-
-    fn shape(&self, at: NSRect, shape: &Shape, pointed: Option<usize>) -> Vec<Retained<CALayer>> {
-        match shape {
-            Shape::Map(map) => self.map(at, map, pointed.unwrap_or(map.at)),
-            Shape::Chart(chart) => self.chart(at, chart, pointed),
-            _ => Vec::new(),
-        }
-    }
-
-    fn map(&self, at: NSRect, map: &Map, lit: usize) -> Vec<Retained<CALayer>> {
-        let colours = self.colours;
-        let point = |x: f64, y: f64| NSPoint::new(at.origin.x + x, at.origin.y + y);
-        let (mut others, mut own) = (Path::new(), Path::new());
-        for &(from, to) in &map.lines {
-            let ((ax, ay, ..), (bx, by, ..)) = (&map.cells[from], &map.cells[to]);
-            // Around the squares between: over them in a row, past them in a column.
-            let (one, two) = if ay == by {
-                let rise = if (bx - ax).abs() > map.step + 1.0 {
-                    14.0
-                } else {
-                    0.0
-                };
-                let third = (bx - ax) / 3.0;
-                (point(ax + third, ay - rise), point(bx - third, by - rise))
-            } else if ax == bx && (by - ay).abs() > MAP_ROW + 1.0 {
-                let (side, down) = (ax + map.step * 0.7, MAP_ROW * 0.6);
-                (point(side, ay + down), point(side, by - down))
-            } else {
-                let middle = f64::midpoint(*ay, *by);
-                (point(*ax, middle), point(*bx, middle))
-            };
-            let path = if from == lit || to == lit {
-                &mut own
-            } else {
-                &mut others
-            };
-            path.curve(point(*ax, *ay), one, two, point(*bx, *by));
-        }
-        let cells = map.cells.iter().map(|(x, y, mark, ..)| {
-            let corner = point(x - 5.0, y - 5.0);
-            (corner.x, corner.y, *mark)
-        });
-        // The lines of the section in question go over the others, and the squares over all.
-        let mut layers: Vec<Retained<CALayer>> = vec![
-            others.layer(None, Some((colours.line, 1.0))).into_super(),
-            own.layer(None, Some((colours.accent, 2.0))).into_super(),
-        ];
-        if self.moving {
-            for (layer, after) in layers.iter().zip([0.1, 0.4]) {
-                appear(layer, c"strokeEnd", 0.0, 0.9, after);
-            }
-        }
-        layers.extend(squares(cells, 10.0, 2.0, 3.0, colours).map(Retained::into_super));
-        let (.., label, title) = &map.cells[lit];
-        layers.extend(self.caption(at, label, title, Font::Row));
+        layers.extend(self.caption(at, &words));
         layers
     }
 }
@@ -673,7 +696,7 @@ fn quietly<T>(work: impl FnOnce() -> T) -> T {
     made
 }
 
-fn fill(layer: &CALayer, with: &[Retained<CALayer>]) {
+pub fn fill(layer: &CALayer, with: &[Retained<CALayer>]) {
     // SAFETY: new layers that are in no other tree.
     unsafe { layer.setSublayers(Some(&NSArray::from_retained_slice(with))) }
 }
@@ -685,9 +708,9 @@ pub struct Sheet {
     under: Retained<CALayer>,
     /// Its underline, and the ring around what the keyboard is on.
     over: Retained<CALayer>,
-    /// The page's map and charts: which item each is, its layer, and the part pointed at.
+    /// The page's charts: which item each is, its layer, and the part pointed at.
     drawn: Vec<(usize, Retained<CALayer>, Cell<Option<usize>>)>,
-    pub height: f64,
+    pub size: NSSize,
     pub dark: bool,
     pub scale: f64,
 }
@@ -696,13 +719,13 @@ pub struct Sheet {
 unsafe impl Send for Sheet {}
 
 impl Sheet {
-    /// With `moving`, large words, charts and maps appear one after another.
-    pub fn new(items: &[Item], height: f64, dark: bool, scale: f64, moving: bool) -> Self {
-        quietly(|| Self::build(items, height, dark, scale, moving))
+    /// With `moving`, large numbers and charts appear one after another.
+    pub fn new(items: &[Item], size: NSSize, dark: bool, scale: f64, moving: bool) -> Self {
+        quietly(|| Self::build(items, size, dark, scale, moving))
     }
 
-    fn build(items: &[Item], height: f64, dark: bool, scale: f64, moving: bool) -> Self {
-        let whole = NSRect::new(NSPoint::ZERO, NSSize::new(WIDTH, height));
+    fn build(items: &[Item], size: NSSize, dark: bool, scale: f64, moving: bool) -> Self {
+        let whole = NSRect::new(NSPoint::ZERO, size);
         let root = flat(whole, colours(Ground::Paper, dark).back, 0.0);
         let (under, over) = (CALayer::new(), CALayer::new());
         let mut layers = Vec::new();
@@ -714,11 +737,7 @@ impl Sheet {
             let at = rect(&item.at);
             let colours = colours(item.on, dark);
             match &item.shape {
-                Shape::Tile => {
-                    // One that is the whole page has the panel's corners.
-                    let radius = if at.size.width < WIDTH { 20.0 } else { 0.0 };
-                    tiles.push(flat(at, colours.back, radius));
-                }
+                Shape::Tile => tiles.push(flat(at, colours.back, corners(at, size.width))),
                 Shape::Text {
                     text,
                     font,
@@ -740,7 +759,7 @@ impl Sheet {
                         lines,
                         kind: *font,
                         at: corner,
-                        rise: moving && item.on != Ground::Paper && matches!(font, Font::Big(_)),
+                        rise: moving && matches!(font, Font::Big(_)),
                     });
                 }
                 Shape::Button { text, main } => {
@@ -751,55 +770,45 @@ impl Sheet {
                         layers.push(outline(at, colours.line, 1.0, BUTTON));
                         colours.ink
                     };
-                    let corner = NSPoint::new(at.origin.x + 18.0, at.origin.y + 9.0);
-                    texts.push(Words::new(
-                        text,
-                        Font::Strong,
-                        hex,
-                        corner,
-                        at.size.width - 36.0,
-                    ));
+                    let (corner, wide) = inside(at);
+                    texts.push(Words::new(text, Font::Strong, hex, corner, wide));
                 }
-                Shape::Square(mark) => layers.push(match mark {
-                    Mark::Done => flat(at, colours.accent, 3.0),
-                    Mark::Now => outline(at, colours.accent, 2.0, 3.0),
-                    Mark::Open => flat(at, colours.rest, 3.0),
-                }),
-                Shape::Grade(result) => layers.push(grade(at, *result, item.on, colours)),
+                Shape::Picture(picture) => {
+                    layers.extend(covers::layers(at, picture, colours, scale, &mut texts));
+                }
+                Shape::Square(mark) => layers.push(square(at, *mark, colours)),
+                Shape::Grade(result) => layers.push(grade(at, *result, colours)),
                 Shape::Strip(cells) => {
-                    let cells = cells
-                        .iter()
-                        .map(|(x, y, mark)| (at.origin.x + x, at.origin.y + y, *mark));
-                    layers.extend(squares(cells, 6.0, 1.5, 2.0, colours).map(Retained::into_super));
+                    let squares = squares(at.origin, cells, colours);
+                    layers.extend(squares.map(Retained::into_super));
                 }
-                Shape::Level(level) => {
-                    let (mut have, mut lack) = (Path::new(), Path::new());
-                    for step in 0..5 {
-                        #[expect(clippy::cast_precision_loss, reason = "five small steps")]
-                        let x = at.origin.x + step as f64 * 15.0;
-                        let path = if step < *level { &mut have } else { &mut lack };
-                        let bar = NSPoint::new(x, at.origin.y);
-                        path.block(NSRect::new(bar, NSSize::new(12.0, at.size.height)), 2.0);
-                    }
-                    layers.push(have.layer(Some(colours.accent), None).into_super());
-                    layers.push(lack.layer(Some(colours.rest), None).into_super());
-                }
-                Shape::Line => layers.push(flat(at, colours.line, 0.0)),
-                Shape::Map(_) | Shape::Chart(_) => {
+                Shape::Chart(chart) => {
                     let layer = CALayer::new();
                     let pen = Pen {
                         colours,
+                        dark,
                         scale,
                         moving,
                     };
-                    fill(&layer, &pen.shape(at, &item.shape, None));
+                    fill(&layer, &pen.chart(at, chart, None));
                     layers.push(layer.clone());
                     drawn.push((index, layer, Cell::new(None)));
                 }
+                Shape::Bar(share) => layers.push(foot(at, *share, colours.now)),
+                Shape::Block(there) => {
+                    let hex = if *there { colours.accent } else { colours.rest };
+                    layers.push(flat(at, hex, 2.0));
+                }
+                Shape::Line => layers.push(flat(at, colours.line, 0.0)),
+                Shape::Shelf => layers.push(flat(at, shelf(dark), 0.0)),
+                Shape::Ring => {
+                    layers.push(outline(at, colours.link, 2.0, corners(at, size.width)));
+                }
+                Shape::Chevron(on) => layers.push(chevron(at, *on, colours.soft)),
                 Shape::Row | Shape::Cell(_) => {}
             }
         }
-        layers.extend(letters(texts, scale));
+        layers.extend(letters(texts, size.width, scale));
         layers.push(over.clone());
         tiles.push(under.clone());
         tiles.append(&mut layers);
@@ -809,7 +818,7 @@ impl Sheet {
             under,
             over,
             drawn,
-            height,
+            size,
             dark,
             scale,
         }
@@ -846,23 +855,34 @@ impl Sheet {
                     )
                 };
                 match &item.shape {
-                    Shape::Row => under.push(flat(at, colours.hover, 6.0)),
+                    Shape::Row => under.push(flat(at, colours.hover, 8.0)),
+                    // What lies on a tile would be hidden by a highlight.
+                    Shape::Tile if item.act.is_some() => {
+                        let radius = corners(at, self.size.width);
+                        over.push(outline(at, colours.rest, 2.0, radius));
+                    }
+                    Shape::Picture(picture) if item.act.is_some() => {
+                        let at = grow(covers::place(at, picture), 3.0);
+                        over.push(outline(at, colours.link, 2.0, 5.0));
+                    }
                     Shape::Button { main, .. } => {
                         if !main {
                             under.push(flat(at, colours.hover, BUTTON));
                         }
                         let hex = if *main { colours.on_main } else { colours.ink };
-                        let (x, y) = (at.origin.x + 18.0, at.origin.y + 9.0);
-                        over.push(line(x, y, at.size.width - 36.0, Font::Strong, hex));
+                        let (corner, wide) = inside(at);
+                        over.push(line(corner.x, corner.y, wide, Font::Strong, hex));
                     }
-                    Shape::Text { font, .. } => {
-                        over.push(line(
-                            at.origin.x,
-                            at.origin.y,
-                            at.size.width,
-                            *font,
-                            colours.link,
-                        ));
+                    Shape::Text {
+                        text, font, wrap, ..
+                    } => {
+                        // Each line of a long name has its own.
+                        let lines = set(text, *font, 0, at.size.width, *wrap);
+                        let mut y = at.origin.y;
+                        for (_, wide) in lines {
+                            over.push(line(at.origin.x, y, wide, *font, colours.link));
+                            y += font.line();
+                        }
                     }
                     _ => {}
                 }
@@ -896,30 +916,41 @@ impl Sheet {
                 };
                 let wanted = part(hover).or_else(|| part(focus));
                 let item = &items[*index];
-                if lit.replace(wanted) != wanted {
+                if let Shape::Chart(chart) = &item.shape
+                    && lit.replace(wanted) != wanted
+                {
                     let pen = Pen {
                         colours: colours(item.on, self.dark),
+                        dark: self.dark,
                         scale: self.scale,
                         moving: false,
                     };
-                    fill(layer, &pen.shape(rect(&item.at), &item.shape, wanted));
+                    fill(layer, &pen.chart(rect(&item.at), chart, wanted));
                 }
             }
         });
     }
+}
 
-    /// The page as an image, drawn from the same layers.
-    pub fn picture(&self) -> Retained<CGImage> {
+/// Where a button's words start, and how long they are.
+fn inside(at: NSRect) -> (NSPoint, f64) {
+    let side = if at.size.height > 40.0 { 32.0 } else { 18.0 };
+    let top = (at.size.height - Font::Strong.line()) / 2.0;
+    let corner = NSPoint::new(at.origin.x + side, at.origin.y + top);
+    (corner, at.size.width - 2.0 * side)
+}
+
+/// A page with its bar over it as one image, drawn from the same layers.
+pub fn whole_page(page: &Sheet, bar: &Sheet) -> Retained<CGImage> {
+    let both = CALayer::new();
+    both.setFrame(NSRect::new(NSPoint::ZERO, page.size));
+    quietly(|| {
+        fill(&both, &[page.root.clone(), bar.root.clone()]);
         // On the screen the view turns the page over, since it counts from the top.
-        quietly(|| self.root.setGeometryFlipped(true));
-        // An image counts from the bottom, and a page from the top.
-        picture(
-            &self.root,
-            NSSize::new(WIDTH, self.height),
-            self.scale,
-            true,
-        )
-    }
+        both.setGeometryFlipped(true);
+    });
+    // An image counts from the bottom, and a page from the top.
+    picture(&both, page.size, page.scale, true)
 }
 
 /// Draws a layer and all in it as an image.

@@ -5,7 +5,7 @@
 | Part | What it proves | Takes |
 |---|---|---|
 | The rules | The order, the dates, the sums, what each page says and what a kill or a power cut leaves behind, on a disk in memory | half a second |
-| The app | The 26 features in the real app, with keys, clicks, the wheel and its commands. One app is opened where nobody sees it, and a few more for how it starts and ends. Then many writers at once, ten kills while saving, the files of the first builds and of the old app on a real disk | one to two seconds |
+| The app | The 30 features in the real app, with keys, clicks, the wheel and its commands. One app is opened where nobody sees it, and a few more for how it starts and ends. Then many writers at once, ten kills while saving, the files of the first builds and of the old app on a real disk | five seconds |
 | The model | Every order of the steps in which the record is changed, see below. Only when the model has changed | about a minute |
 
 The quick build that is tested has Apple's frameworks taken out by `app/build.sh`, as the finished one has them, so a missing one shows here too.

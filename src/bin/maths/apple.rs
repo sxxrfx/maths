@@ -5,7 +5,7 @@ use std::ffi::{CStr, c_char, c_int, c_void};
 
 use objc2::{Message, rc::Retained, runtime::AnyObject};
 use objc2_core_graphics::{CGColor, CGContext, CGEvent, CGImage, CGMutablePath};
-use objc2_foundation::{NSAttributedString, NSRange, NSRect, NSString};
+use objc2_foundation::{NSAttributedString, NSRange, NSRect, NSString, NSURL};
 
 unsafe extern "C" {
     fn dlopen(path: *const c_char, mode: c_int) -> *mut c_void;
@@ -27,6 +27,8 @@ pub fn load(framework: &CStr) {
 pub const FOUNDATION: &CStr = c"/System/Library/Frameworks/Foundation.framework/Foundation";
 /// Brings CoreText, CoreGraphics and QuartzCore with it.
 pub const APP_KIT: &CStr = c"/System/Library/Frameworks/AppKit.framework/AppKit";
+/// Reads pictures in every form they come in.
+pub const IMAGE_IO: &CStr = c"/System/Library/Frameworks/ImageIO.framework/ImageIO";
 pub const NOTIFICATIONS: &CStr =
     c"/System/Library/Frameworks/UserNotifications.framework/UserNotifications";
 pub const SERVICES: &CStr =
@@ -104,6 +106,7 @@ functions! {
     fn CTFontCreateUIFontForLanguage(kind: u32, size: f64, language: *const NSString) -> *mut Object;
     fn CTFontCreateCopyWithAttributes(font: &Object, size: f64, turn: Turn, wanted: &Object) -> *mut Object;
     fn CTFontDescriptorCreateWithAttributes(wanted: *const Object) -> *mut Object;
+    fn CTFontCreateWithFontDescriptor(wanted: &Object, size: f64, turn: Turn) -> *mut Object;
     fn CTFontGetAscent(font: &Object) -> f64;
     fn CTFontGetDescent(font: &Object) -> f64;
     fn CTFontGetUnderlinePosition(font: &Object) -> f64;
@@ -129,5 +132,10 @@ functions! {
     fn CGPathCreateMutable() -> *mut CGMutablePath;
     fn CGPathAddRoundedRect(path: &CGMutablePath, turn: Turn, at: NSRect, wide: f64, tall: f64);
     fn CGPathMoveToPoint(path: &CGMutablePath, turn: Turn, x: f64, y: f64);
+    fn CGPathAddLineToPoint(path: &CGMutablePath, turn: Turn, x: f64, y: f64);
+    fn CGImageGetWidth(image: &CGImage) -> usize;
+    fn CGImageGetHeight(image: &CGImage) -> usize;
+    fn CGImageSourceCreateWithURL(place: &NSURL, wanted: *const Object) -> *mut Object;
+    fn CGImageSourceCreateThumbnailAtIndex(source: &Object, index: usize, wanted: &Object) -> *mut CGImage;
     fn CGPathAddCurveToPoint(path: &CGMutablePath, turn: Turn, ax: f64, ay: f64, bx: f64, by: f64, x: f64, y: f64);
 }

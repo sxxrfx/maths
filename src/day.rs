@@ -80,6 +80,41 @@ impl Day {
         WEEKDAYS[self.weekday()]
     }
 
+    /// The first day of its month.
+    pub fn first(self) -> Self {
+        let (.., day) = self.civil();
+        Self(self.0 - day + 1)
+    }
+
+    /// The first day of the month `months` later, or earlier if it is less than nothing.
+    pub fn month(self, months: i64) -> Self {
+        let (year, month, _) = self.civil();
+        let month = year * 12 + month as i64 - 1 + months;
+        Self::from_civil(month.div_euclid(12), month.rem_euclid(12) + 1, 1)
+    }
+
+    /// `25`.
+    pub fn number(self) -> i64 {
+        self.civil().2
+    }
+
+    /// `December 2026`.
+    pub fn month_name(self) -> String {
+        let (year, month, _) = self.civil();
+        format!("{} {year}", MONTHS[month - 1])
+    }
+
+    /// How it is called from another day: `today`, `tomorrow`, `Friday` within a week, or its date.
+    pub fn near(self, today: Self) -> String {
+        match self.0 - today.0 {
+            0 => "Today".into(),
+            1 => "Tomorrow".into(),
+            -1 => "Yesterday".into(),
+            2..=6 => self.weekday_name().into(),
+            _ => format!("{} {}", &self.weekday_name()[..3], self.short()),
+        }
+    }
+
     /// The Monday of its week.
     pub fn monday(self) -> Self {
         Self(self.0 - (self.0 + 3).rem_euclid(7))
@@ -153,6 +188,27 @@ mod tests {
         assert_eq!(friday.monday().week(), "21 to 27 Dec");
         assert_eq!(friday.monday().monday(), friday.monday());
         assert_eq!(Day(friday.monday().0 + 7).week(), "28 Dec to 3 Jan");
+    }
+
+    #[test]
+    fn months_go_on_over_the_end_of_a_year() {
+        let friday = Day::parse("2026-12-25").unwrap();
+        assert_eq!(friday.first().to_string(), "2026-12-01");
+        assert_eq!(friday.month(0), friday.first());
+        assert_eq!(friday.month(1).to_string(), "2027-01-01");
+        assert_eq!(friday.month(-12).to_string(), "2025-12-01");
+        assert_eq!(friday.month(2).month_name(), "February 2027");
+        assert_eq!(friday.number(), 25);
+    }
+
+    #[test]
+    fn a_day_close_by_goes_by_its_name() {
+        let friday = Day::parse("2026-12-25").unwrap();
+        let names = [-1, 0, 1, 3, 7].map(|later| Day(friday.0 + later).near(friday));
+        assert_eq!(
+            names,
+            ["Yesterday", "Today", "Tomorrow", "Monday", "Fri 1 Jan"]
+        );
     }
 
     #[test]

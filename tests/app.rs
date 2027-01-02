@@ -42,10 +42,12 @@ const PATIENCE: Duration = Duration::from_secs(20);
 type Work = fn(&Trial);
 
 /// Each has its page in `.claude/skills/verify-maths/features`.
-const FEATURES: [(&str, Work); 26] = [
+const FEATURES: [(&str, Work); 30] = [
     ("agents", agents),
     ("all-courses", all_courses),
     ("answers-for-programs", answers_for_programs),
+    ("books", books_and_their_pages),
+    ("calendar", calendar),
     ("change-anything", change_anything),
     ("charts", charts),
     ("checks", checks),
@@ -59,12 +61,14 @@ const FEATURES: [(&str, Work); 26] = [
     ("live-update", live_update),
     ("next-section", next_section),
     ("open-at-login", open_at_login),
+    ("pictures", pictures),
     ("record-and-undo", record_and_undo),
     ("section-page", section_page),
     ("skills", skills),
     ("start-and-finish", start_and_finish),
     ("study-days", study_days),
     ("videos", videos),
+    ("window", window),
     ("menu-bar", menu_bar),
     // The app has to start for these, each time in another way.
     ("open-and-close", open_and_close),
@@ -105,7 +109,9 @@ impl Trial {
         for file in ["opened", "reminder"] {
             let _ = fs::remove_file(self.home.join(file));
         }
-        let _ = fs::remove_dir_all(self.home.join("backups"));
+        for folder in ["backups", "pictures"] {
+            let _ = fs::remove_dir_all(self.home.join(folder));
+        }
         let book = self.home.join("A Book of Numbers.pdf");
         self.run(&["set", "subject", "num", &format!("file={}", book.display())])
             .unwrap();
@@ -303,7 +309,7 @@ fn strings(list: &Value) -> Vec<String> {
 
 fn agents(t: &Trial) {
     t.app("hide");
-    t.app("press \"All courses\"");
+    t.app("press Courses");
     let state = t.state();
     assert_eq!(
         (&state["open"], &state["page"]),
@@ -372,14 +378,13 @@ fn agents(t: &Trial) {
 }
 
 fn all_courses(t: &Trial) {
-    // The lowest line of the page leads there.
-    let height = t.state()["height"].as_f64().unwrap();
-    t.input(&format!("click 60 {}", height - 30.0));
+    t.press("Courses");
     t.on("courses");
-    t.shows(&["1. First proofs", "Something later"]);
-    t.press(&t.control("Numbers, books"));
-    t.shows(&["A Book of Numbers"]);
-    t.press("Go to Numbers");
+    t.shows(&["of 5 sections done", "1 h 10 min", "2. Undergraduate core"]);
+    t.press("Something later");
+    t.on("later");
+    t.press("Back");
+    t.press("Numbers");
     t.on("num");
 }
 
@@ -438,21 +443,25 @@ fn charts(t: &Trial) {
     }
     t.app("show num");
     t.shows(&[
-        "4 h",
-        "and 20 min in 4 sessions",
+        "4 h 20 min",
         "50 min, 7 to 13 Dec",
-        "1 of 2",
-        "solved unaided",
+        "1 of 2 exercises solved unaided",
     ]);
     // The chart is one stop for the keyboard, on its highest column.
     t.input(BACK_TAB);
+    for _ in 0..100 {
+        if t.state()["focus"].as_str().unwrap().contains(" Dec") {
+            break;
+        }
+        t.input(BACK_TAB);
+    }
     t.focus("2 h 50 min, 21 to 27 Dec");
     t.input(LEFT);
     t.focus("40 min, 14 to 20 Dec");
-    t.input(TAB);
-    t.focus("Back to Today");
+    t.input(BACK_TAB);
+    assert!(!t.state()["focus"].as_str().unwrap().contains(" Dec"));
     t.app("show courses");
-    t.shows(&["and 40 min on 4 days", "1 h 35 min, Wednesday 23 Dec"]);
+    t.shows(&["4 h 40 min", "1 h 35 min, Wednesday 23 Dec"]);
 }
 
 fn checks(t: &Trial) {
@@ -460,14 +469,6 @@ fn checks(t: &Trial) {
     t.ok("first num");
     let title = "Check: 1 Whole numbers";
     t.shows(&[title]);
-    // Drawn in one line, it has the room of one.
-    let voices = t.input("")["voices"].clone();
-    let said = voices
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|voice| voice["name"] == title);
-    assert_eq!(said.unwrap()["size"][1], 29.0);
     t.press("Start");
     t.shows(&["Passed", "Not passed"]);
     t.press("Passed");
@@ -493,19 +494,108 @@ fn copies(t: &Trial) {
 }
 
 fn course_page(t: &Trial) {
-    t.press("Numbers, 1 of 3 sections done");
-    t.on("num");
-    t.press("Show 2 Fractions");
-    t.shows(&["2.1 Halves, ½"]);
+    t.app("show num");
+    t.shows(&["of 3 sections done", "1 Whole numbers, chapter"]);
+    t.press("2 Fractions, chapter");
+    t.on("chapter:num/2 Fractions");
+    t.press("2.1 Halves, ½, Numbers");
+    t.on("num/2.1");
+    t.press("Back");
+    t.press("Back");
     t.press("Open the Numbers tutor");
     assert_eq!(t.opened(), ["t3code://threads/env/num"]);
-    t.press("Back to Today");
+}
+
+/// The way from a day to a page of a book, as the user described it.
+fn calendar(t: &Trial) {
+    t.press("Calendar");
+    t.on(DAY);
+    t.shows(&["December 2026", "Friday 25 December"]);
+    t.press(&t.control("Monday 28 December, "));
+    t.on("2026-12-28");
+    t.press(&t.control("A Points"));
+    t.on("geo/A");
+    t.press("Back");
+    t.on("2026-12-28");
+    t.press("Month before");
+    t.shows(&["November 2026"]);
+    t.app("show 2026-12-09");
+    t.shows(&["1 h 10 min", "studied", "Review"]);
+    t.press("Numbers");
+    t.on("num");
+    t.press("A Book of Numbers by Author One");
+    t.on("book:num");
+    t.shows(&["2nd edition", "Clear", "Uni A"]);
+    t.press("1 Whole numbers, chapter");
+    t.on("chapter:num/1 Whole numbers");
+    t.shows(&["5 to 19"]);
+}
+
+fn books_and_their_pages(t: &Trial) {
+    t.press("Books");
+    t.on("books");
+    t.press("A Book of Numbers by Author One");
+    t.shows(&["You are on page 9, in"]);
+    t.press("Open at page 9");
+    assert!(t.opened()[0].ends_with("A%20Book%20of%20Numbers.pdf#page=9"));
+}
+
+/// Pictures come while the page is open, and stay on the disk.
+fn pictures(t: &Trial) {
+    let plain = t.picture();
+    let cover = t.home.join("cover.png");
+    t.app(&format!("screenshot \"{}\"", cover.display()));
+    let link = format!("file://{}", cover.display());
+    t.ok(&format!("set subject geo cover={link}"));
+    let copy = maths::pictures::file(&t.home, &link);
+    until("the picture is here", || copy.exists());
+    until("the page shows it", || t.picture() != plain);
+    assert_eq!(fs::read(copy).unwrap(), fs::read(cover).unwrap());
+    // One that cannot be had is drawn, and is not asked for again and again.
+    let gone = format!("file://{}/nothing.png", t.home.display());
+    t.ok(&format!("set subject geo cover={gone}"));
+    let left = maths::pictures::file(&t.home, &gone).with_extension("none");
+    until("it is left alone", || left.exists());
+    assert!(t.picture() == plain);
+}
+
+fn window(t: &Trial) {
+    let size = |line: &str| {
+        t.input(line);
+        let mut controls = t.controls();
+        // The other courses' books stand on the shelf only where there is room for them.
+        controls.retain(|name| !name.contains(" by "));
+        // What comes next moves before the contents in a narrow one.
+        controls.sort_unstable();
+        controls
+    };
+    // On a small screen it opens smaller than this.
+    t.input("size 1120 720");
+    let wide = t.picture();
+    let named = size("size 500 600");
+    assert!(t.picture() != wide, "the page is laid out again");
+    // A smaller window says the same.
+    assert_eq!(size("size 1120 720"), named);
+    assert!(t.picture() == wide);
+    // The bar stays while the page scrolls, and its controls with it.
+    t.input("size 500 480");
+    assert!(t.input("wheel 300")["top"].as_f64() > Some(100.0));
+    let top = t.input("")["top"].as_f64().unwrap();
+    t.input(&format!("click 180 {}", top + 27.0));
+    t.on("courses");
+    assert_eq!(t.input("")["top"], 0.0);
+    // Back leads to where the reader was.
+    t.input("key 33 command");
     t.on("today");
+    assert_eq!(t.input("")["top"], top);
+    t.input("size 1120 720");
 }
 
 fn do_another_first(t: &Trial) {
-    t.press("Do Numbers first: 1.2 Adding");
-    t.shows(&["Adding", "Do Géométrie first: A Points"]);
+    t.app("show num");
+    t.press("Do this next");
+    t.app("show today");
+    t.shows(&["Adding", "A Points, Géométrie"]);
     let (_, order) = t.typed("order");
     assert!(order.contains("From here:  num:tutor geo num"), "{order}");
 }
@@ -513,12 +603,17 @@ fn do_another_first(t: &Trial) {
 fn exercises(t: &Trial) {
     t.app("show num/1.2");
     t.ok("exercise add num 1.2 1 2 3 --difficulty routine");
-    t.shows(&["Exercise 3, routine, to do. Change"]);
+    t.shows(&["Exercise 3, routine, to do"]);
+    t.press("Exercise 3, routine, to do");
+    t.on("num/1.2/3");
+    t.press("Solved with a hint");
+    t.press("Back");
+    t.shows(&["Exercise 3, routine, solved with a hint"]);
     t.ok("exercise mark num 1.2 1 2 unaided");
     t.ok("exercise mark num 1.2 3 hint");
     t.shows(&[
-        "Exercise 2, routine, unaided",
-        "Exercise 3, routine, with a hint",
+        "Exercise 2, routine, solved unaided",
+        "Exercise 3, routine, solved with a hint",
     ]);
 }
 
@@ -547,7 +642,9 @@ fn bring_in(t: &Trial) {
 }
 
 fn keys_and_voiceover(t: &Trial) {
-    for page in ["today", "courses", "num", "num/1.2"] {
+    for page in [
+        "today", "calendar", "courses", "num", "num/1.2", "books", "book:num", "videos",
+    ] {
         t.app(&format!("show {page}"));
         for voice in t.input("")["voices"].as_array().unwrap() {
             let named = voice["name"]
@@ -564,8 +661,7 @@ fn keys_and_voiceover(t: &Trial) {
     t.app("show today");
     let plain = t.picture();
     // The pointer and the keyboard each show where they are.
-    let height = t.state()["height"].as_f64().unwrap();
-    t.input(&format!("move 60 {}", height - 30.0));
+    t.input("move 160 27");
     let pointed = t.picture();
     t.input("move 1 1");
     assert!(pointed != plain && t.picture() == plain);
@@ -605,7 +701,6 @@ fn light_dark_and_tall(t: &Trial) {
     }
     fs::write(t.home.join("maths.record"), store.record.write()).unwrap();
     t.app("show num");
-    t.press("Show 3 Long");
     t.shows(&["3.59"]);
     assert!(t.state()["height"].as_f64() > Some(1100.0));
     let top = |line: &str| t.input(line)["top"].as_f64().unwrap();
@@ -614,7 +709,11 @@ fn light_dark_and_tall(t: &Trial) {
     assert!(turned > 100.0, "the wheel scrolls it: {turned}");
     // The keyboard goes round, and the page with it.
     assert!(top(BACK_TAB) > turned, "to the last control");
-    assert!(top(DOWN) < turned, "and on to the first");
+    // The bar comes before the page's first control, and hides none of them.
+    for _ in 0..8 {
+        t.input(DOWN);
+    }
+    assert!(top("") < turned, "and on to the first");
 }
 
 fn live_update(t: &Trial) {
@@ -628,17 +727,13 @@ fn next_section(t: &Trial) {
     t.ok("set section num/1.2 needs=1.1");
     t.ok("set section num/2.1 needs=1.2");
     t.ok("first num");
-    t.shows(&[
-        "Numbers",
-        "Adding",
-        "Needs",
-        "1.1 Counting",
-        "Opens",
-        "2.1 Halves, ½",
-    ]);
+    t.shows(&["Numbers", "Adding", "1.1 Counting", "2.1 Halves, ½"]);
+    t.app("show num/1.2");
+    t.shows(&["Builds on", "Leads to"]);
     t.press(&t.control("1.1 Counting"));
     t.on("num/1.1");
-    t.press(&t.control("Back to"));
+    t.press("Back");
+    t.on("num/1.2");
 }
 
 fn open_at_login(t: &Trial) {
@@ -673,7 +768,7 @@ fn record_and_undo(t: &Trial) {
 
 fn section_page(t: &Trial) {
     t.app("show num/1.2");
-    t.shows(&["Section 1.2", "Adding"]);
+    t.shows(&["1.2 Adding, Numbers", "9 to 19"]);
     let before = t.says();
     t.ok("unit done num 1.2");
     assert_ne!(t.says(), before);
@@ -729,9 +824,13 @@ fn study_days(t: &Trial) {
 
 fn videos(t: &Trial) {
     t.ok("add video subject=num section=1.2 title=Halving url=https://example.org/halving");
-    t.ok("first num");
-    t.press("Watch Halving");
+    t.app("show num/1.2");
+    t.press("Halving");
+    t.press("Watch");
     assert_eq!(t.opened(), ["https://example.org/halving"]);
+    t.press("Mark as watched");
+    t.press("Videos");
+    t.shows(&["Halving, watched"]);
 }
 
 fn menu_bar(t: &Trial) {
@@ -1176,7 +1275,7 @@ fn main() -> ExitCode {
     let trials = env::temp_dir().join(format!("maths-{}", std::process::id()));
     let trial = |name: &str| Trial::new(trials.join(name));
     let failed = AtomicUsize::new(0);
-    let (one, own) = FEATURES.split_at(23);
+    let (one, own) = FEATURES.split_at(27);
     thread::scope(|scope| {
         for (name, work) in own.iter().filter(wanted) {
             scope.spawn(|| prove(name, || work(&trial(name)), &failed));

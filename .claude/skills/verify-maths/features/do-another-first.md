@@ -4,13 +4,13 @@ Another course can come next, and the rest keep their order.
 
 ## Sub-features
 
-- `Do … first` beside each later turn.
+- `Do this next` on the page of a course or a section.
 - `maths first <subject>`.
 - `maths order` shows the round and what is left of it, and agrees a new one.
 
 ## How to get to it (user POV)
 
-Under `Then` on today's page, or by command.
+On a course's or a section's page, or by command.
 
 ## How it is checked
 
