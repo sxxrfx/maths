@@ -256,7 +256,7 @@ fn drawn(
         let wide = w - 2.0 * pad;
         // As large as its longest word and the figure under it allow.
         let sizes = if w >= 130.0 { 18 } else { 15 };
-        let free = corner.y - y - pad;
+        let free = corner.y - y - 1.6 * pad;
         let fits = |font: &Font| {
             let mut words = picture.title.split([' ', '-']);
             words.all(|word| measure(word, *font, 10_000.0).0 <= wide)

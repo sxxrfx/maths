@@ -1292,8 +1292,11 @@ fn check(
         let last = subject.exams.iter().rfind(taken_today);
         let mut finals = subject.exams.iter().filter(|exam| exam.kind == "final");
         let done = finals.rfind(|exam| exam.status == "passed" && !again);
-        match (open, last, subject.step(today, 0)) {
-            (None, None, Step::Final) if let Some(done) = done => return over(done),
+        let step = subject.step(today, 0);
+        if let (None, None, Step::Final, Some(done)) = (&open, last, &step, done) {
+            return over(done);
+        }
+        match (open, last, step) {
             (Some((day, _)), Some(last), _) if day > today => (last.id, true),
             (None, Some(last), _) => (last.id, true),
             (None, None, Step::Section(_)) => {
