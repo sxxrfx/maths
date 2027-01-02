@@ -189,16 +189,13 @@ fn sittings(sheet: &mut Sheet, plan: &Plan, section: i64) {
     let own = plan.record.sessions.iter();
     let own = own.filter(|session| session.section == Some(section));
     let entries: Vec<Entry> = own
-        .map(|session| {
-            let note = Some(session.note.trim()).filter(|note| !note.is_empty());
-            Entry {
-                title: session.day.near(today),
-                under: note.map(words).into_iter().collect(),
-                right: duration(session.minutes),
-                name: format!("{}, {}", session.day.long(), duration(session.minutes)),
-                act: Some(Act::Go(Page::Day(session.day))),
-                ..Entry::default()
-            }
+        .map(|session| Entry {
+            title: session.day.near(today),
+            under: session.said().map(words).into_iter().collect(),
+            right: duration(session.minutes),
+            name: format!("{}, {}", session.day.long(), duration(session.minutes)),
+            act: Some(Act::Go(Page::Day(session.day))),
+            ..Entry::default()
         })
         .collect();
     if !entries.is_empty() {

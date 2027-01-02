@@ -8,7 +8,8 @@ Start opens the tutor and the book at its page and runs the clock; Finish record
 - The part of the sitting under way is blue, and a yellow line under each part fills with the clock.
 - When a session ends the page says its time and its section, with Undo and the other way it could have ended, until the next one starts.
 - A session that was discarded can go on with its minutes, on the page until it closes or the next session starts, and by `maths start <course> --minutes <n>`. Less than a minute is not worth a way back.
-- A clock forgotten for more than three hours counts as one block of 75 minutes, and the page says so. By command it counts as three hours, unless `--minutes` says more exactly.
+- A clock forgotten for more than three hours counts as one block of 75 minutes. The page says so, and the command names the way to put it right. `--minutes` says it more exactly.
+- A session that goes on over midnight belongs to the day it began, and so does its video.
 - `--minutes`, `--note`, `--finish`; `--quiet` opens nothing.
 - A course without a link still starts. A second start is refused while one runs.
 - A book that is gone is said, and the tutor still opens.

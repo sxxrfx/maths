@@ -25,7 +25,7 @@ pub struct Today {
     pub next: Option<Lead>,
     pub then: Vec<Lead>,
     pub clock: Option<Clock>,
-    /// The last session recorded today, which undo would take back.
+    /// The last session, which undo would take back.
     pub last: Option<Last>,
     /// Checks that belong to no subject, such as placement, and are still to be taken.
     pub open_checks: Vec<Exam>,
@@ -58,6 +58,7 @@ impl Lead {
 }
 
 pub struct Last {
+    pub day: Day,
     /// The subject's id, or `review`.
     pub id: String,
     pub subject: String,
@@ -86,8 +87,8 @@ impl Today {
         }
         let own = |id: &str| subjects.iter().position(|subject| subject.id == id);
         let here = record.sessions.iter().filter(|row| row.day == store.today);
-        let last = record.sessions.last().filter(|row| row.day == store.today);
-        let last = last.map(|row| Last {
+        let last = record.sessions.last().map(|row| Last {
+            day: row.day,
             id: row.subject.as_deref().unwrap_or("review").into(),
             subject: match row.subject.as_deref().and_then(own) {
                 Some(index) => subjects[index].name.clone(),
@@ -173,7 +174,22 @@ impl Today {
         place
     }
 
+    /// The chapters whose checks are open now, each with its course.
+    fn chapters(&self) -> impl Iterator<Item = (&Subject, String)> {
+        let studied = self.subjects.iter().filter(|row| row.status == "active");
+        studied.filter_map(|row| match row.step(self.date, 0) {
+            Step::Check(chapter) => Some((row, chapter)),
+            Step::Section(_) | Step::Final => None,
+        })
+    }
+
     pub fn json(&self) -> Value {
+        let chapters = self.chapters().map(|(subject, chapter)| {
+            json!({
+                "subject": subject.id, "title": format!("Check: {chapter}"), "kind": "chapter",
+                "chapter": chapter, "status": "upcoming",
+            })
+        });
         json!({
             "date": self.date.to_string(),
             "weekday": self.date.weekday_name(),
@@ -184,7 +200,7 @@ impl Today {
             "next": self.next.as_ref().map(|lead| self.lead_json(lead)),
             "then": self.then.iter().map(|lead| self.lead_json(lead)).collect::<Vec<_>>(),
             "subjects": self.subjects.iter().map(subject_json).collect::<Vec<_>>(),
-            "open_checks": self.open_checks.iter().map(exam_json).collect::<Vec<_>>(),
+            "open_checks": self.open_checks.iter().map(exam_json).chain(chapters).collect::<Vec<_>>(),
             "planning_thread": self.planning,
         })
     }
@@ -277,6 +293,15 @@ impl Today {
         }
         for exam in &self.open_checks {
             _ = writeln!(text, "\nCheck {} not taken: {}", exam.id, exam.title);
+        }
+        // One that has its turn above is named there.
+        let named = |subject: &Subject| {
+            let leads = self.next.iter().chain(&self.then);
+            let mut own = leads.filter(|lead| self.subjects[lead.subject].id == subject.id);
+            own.any(|lead| matches!(lead.step, Step::Check(_)))
+        };
+        for (subject, chapter) in self.chapters().filter(|(subject, _)| !named(subject)) {
+            _ = writeln!(text, "\nCheck of {} not taken: {chapter}", subject.name);
         }
         text
     }

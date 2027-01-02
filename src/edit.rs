@@ -7,7 +7,7 @@ use crate::{
     args, books,
     day::Day,
     launch,
-    record::{Record, Row, next},
+    record::{Exercise, Record, Row, next},
     store::{Result, refuse},
 };
 
@@ -267,17 +267,51 @@ pub fn add(record: &mut Record, name: &str, words: &[String]) -> Result<String> 
         let rows = record.rows(kind.name);
         next(rows.iter().filter_map(|row| row.get(field).parse().ok())).to_string()
     };
+    let id = highest("id");
+    let last = highest("position");
     if kind.has("position") && given("position").is_none() {
-        fields.push(("position", highest("position")));
+        let chapter = given("chapter").map_or("", |(_, chapter)| chapter);
+        let place = (kind.name == "section").then(|| make_room(record, &own, chapter));
+        let place = place.flatten().map_or(last, |place| place.to_string());
+        fields.push(("position", place));
     }
     let numbered = !kind.has("id");
     if numbered {
-        fields.push(("id", highest("id")));
+        fields.push(("id", id));
     }
     record.insert(kind.name, &fields)?;
     Ok(match fields.last() {
         Some((_, id)) if numbered && kind.name != "section" => format!("Added {} {id}.", kind.name),
         _ => format!("Added a {}.", kind.name),
+    })
+}
+
+/// The position after the last section of a chapter, with the sections behind it moved up by one.
+fn make_room(record: &mut Record, subject: &str, chapter: &str) -> Option<i64> {
+    let own = record.sections.iter().filter(|row| row.subject == subject);
+    let inside = own.filter(|row| !chapter.is_empty() && row.chapter == chapter);
+    let place = inside.map(|row| row.position).max()? + 1;
+    let behind = record.sections.iter_mut();
+    for row in behind.filter(|row| row.subject == subject && row.position >= place) {
+        row.position += 1;
+    }
+    Some(place)
+}
+
+/// What removing a section would take with it.
+fn kept(record: &Record, key: &str) -> Result<Option<&'static str>> {
+    let id = section(record, key)?;
+    let marked = |row: &Exercise| row.section == id && row.result != "assigned";
+    let marked = record.exercises.iter().any(marked);
+    let studied = record.sessions.iter().any(|row| row.section == Some(id));
+    Ok(match (marked, studied) {
+        (true, true) => Some(
+            "marked exercises, which would go with it, and sessions, which would no longer say \
+             what they were about",
+        ),
+        (true, false) => Some("marked exercises, which would go with it"),
+        (false, true) => Some("sessions, which would no longer say what they were about"),
+        (false, false) => None,
     })
 }
 
@@ -301,6 +335,16 @@ pub fn remove(record: &mut Record, name: &str, key: &str, again: bool) -> Result
                  `maths set subject {key} status=done`, or add --again to remove it all the same."
             ));
         }
+    }
+    if kind.name == "section"
+        && !again
+        && let Some(kept) = kept(record, key)?
+    {
+        let (subject, label) = key.split_once('/').unwrap_or_default();
+        return refuse(format!(
+            "{key} has {kept}. To skip it for good mark it done with \
+             `maths unit done {subject} {label}`, or add --again to remove it all the same."
+        ));
     }
     record.remove(kind.name, |row| is(row, &marks));
     Ok(format!("Removed {} {key}.", kind.name))

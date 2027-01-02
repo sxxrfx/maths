@@ -53,8 +53,19 @@ subject geo /log/0/minutes = 1
 undo
 start --quiet
 days 1
+stop :: The clock ran for 24 h, so it was forgotten. If not: `maths set session
+subject geo /log/0/minutes = 75
+undo
+start geo --minutes 180 --quiet
 stop
 subject geo /log/0/minutes = 180
+
+== a session over midnight belongs to the evening it began
+start geo --minutes 1440 --quiet
+stop geo --finish --minutes 50 :: on Thursday 24 December
+subject geo /log/0/day = 2026-12-24
+subject geo /sections/0/done_on = 2026-12-24
+today /blocks/done = 0
 
 == a session that was discarded by mistake goes on with its minutes
 start geo --quiet
@@ -522,7 +533,7 @@ start num --quiet
 ! set section num/1.2 subject=geo :: maths stop
 ! remove subject num --again :: maths stop
 stop num
-remove section num/1.2
+remove section num/1.2 --again
 
 == a setting takes only what it understands
 setting side-by-side /value = on
@@ -569,3 +580,35 @@ courses /0/id = num
 restore /copies = []
 help :: maths undo
 help edit :: maths add <kind>
+
+== a check that is open is named before its course has its turn
+unit done num 1.2
+today /open_checks/1 = null
+days 3
+today /open_checks/1/subject = num
+today /open_checks/1/title = Check: 1 Whole numbers
+check num passed
+today /open_checks/1 = null
+
+== the second half of a split section comes right after its chapter
+add section subject=num label=1.2b "title=The other half" "chapter=1 Whole numbers"
+unit done num 1.2
+subject num /sections/2/label = 1.2b
+subject num /sections/3/label = 2.1
+today /next/subject = geo
+add section subject=num label=3.1 title=Later "chapter=3 Later"
+subject num /sections/4/label = 3.1
+
+== a section with something on it is not removed unasked
+exercise add geo A 1 2 --difficulty routine
+remove section geo/B
+exercise mark geo A 1 hint
+! remove section geo/A :: marked exercises
+log geo 50
+! remove section geo/A :: maths unit done geo A
+remove section geo/A --again
+
+== a wrong exercise is answered with the right ones
+! exercise mark geo A 7 hint :: none yet
+exercise add geo A 1 "Problem 12–15" --difficulty routine
+! exercise mark geo A "problem 12-15" hint :: It has: Problem 12–15, 1

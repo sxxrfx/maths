@@ -151,7 +151,7 @@ fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
         sheet.text(sheet.x, sheet.y, sheet.w, &text, Font::Body, Ink::Soft);
         sheet.y += 26.0;
         let here = match subject.step(plan.today.date, 0) {
-            _ if subject.status == "done" => None,
+            _ if subject.rests().is_some() => None,
             Step::Check(chapter) => Some((" the check of", plan.check_name(at, &chapter))),
             _ => subject.now().map(|now| ("", plan.section_name((at, now)))),
         };
@@ -163,6 +163,8 @@ fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
         }
         if let Some((day, _)) = plan.finished(at) {
             sheet.flow(vec![words("Finished"), day_name(plan, day)], Font::Body);
+        } else if let Some(rests) = subject.rests() {
+            sheet.paragraph(rests, Font::Body, Ink::Ink);
         }
         sheet.y += 10.0;
         let strip = plan.strip(at);
@@ -275,6 +277,11 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
                     _ => "Every section is done. The final assessment comes next.",
                 };
                 sheet.paragraph(next, Font::Body, Ink::Soft);
+            }
+            if let (true, Some(rests)) = (here, subject.rests()) {
+                sheet.y += 14.0;
+                let text = format!("{rests}. The Planning tutor can give it turns.");
+                sheet.paragraph(&text, Font::Body, Ink::Ink);
             }
             sheet.y += 14.0;
             go(sheet, plan, at, None, None);

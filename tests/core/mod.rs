@@ -40,6 +40,7 @@ struct Trial {
     files: RefCell<Files>,
     did: RefCell<Vec<Did>>,
     day: Cell<Day>,
+    hour: Cell<i64>,
     held: Rc<Cell<bool>>,
     /// What others do while a command asks for its turn to write.
     others: RefCell<Vec<Vec<&'static str>>>,
@@ -141,8 +142,8 @@ impl Disk for Trial {
     fn pause(&self) {}
 
     fn now(&self) -> i64 {
-        // Noon, wherever that is.
-        self.day.get().0 * 24 * 60 * 60 + 12 * 60 * 60
+        // Noon, wherever that is, unless a test says another hour.
+        (self.day.get().0 * 24 + self.hour.get()) * 60 * 60
     }
 
     fn today(&self) -> Result<Day> {
@@ -156,6 +157,7 @@ impl Trial {
             files: RefCell::default(),
             did: RefCell::default(),
             day: Cell::new(Day::parse("2026-12-25").unwrap()),
+            hour: Cell::new(12),
             held: Rc::default(),
             others: RefCell::default(),
         }

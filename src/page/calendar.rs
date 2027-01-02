@@ -290,7 +290,7 @@ fn taken(plan: &Plan, exam: &Exam) -> Entry {
 /// A session as a line of its day.
 fn sitting(plan: &Plan, session: &Session) -> Entry {
     let time = duration(session.minutes);
-    let said = Some(session.note.trim()).filter(|note| !note.is_empty());
+    let said = session.said();
     let Some(subject) = course(plan, session) else {
         return Entry {
             mark: Some(Mark::Done),
@@ -329,7 +329,7 @@ fn sitting(plan: &Plan, session: &Session) -> Entry {
     // In one piece, so that no full stop starts a line.
     let how = exam.map(Exam::result);
     let how = how.or_else(|| session.finished.then(|| "Finished".into()));
-    let how = how.into_iter().chain(said.map(String::from));
+    let how = how.into_iter().chain(said);
     let how: String = how.map(|one| format!(". {one}")).collect();
     if !how.is_empty() {
         under.push(words(how));

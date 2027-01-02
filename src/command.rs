@@ -10,7 +10,7 @@ use crate::{
     day::{Day, duration},
     edit, import, launch,
     plan::{self, Place, Step, Subject},
-    record::{Exam, Exercise, Record, Session, Skill, Turn, fresh, next},
+    record::{Exam, Exercise, Record, Session, Skill, Turn, Video, fresh, next},
     store::{self, Disk, Result, Store, refuse},
     today::{Today, exam_json, subject_json},
 };
@@ -272,7 +272,7 @@ fn studied<'a>(subjects: &'a [Subject], id: &str) -> Result<&'a Subject> {
         return Ok(subject);
     }
     refuse(format!(
-        "{} is {}, so it has no turns. `maths set subject {id} status=active` gives it some.",
+        "{} is {}, so it has no turns. `maths set subject {id} status=active` takes it up, and `maths order` gives it turns.",
         subject.name, subject.status
     ))
 }
@@ -390,8 +390,7 @@ fn sittings(record: &Record, own: impl Fn(&&Session) -> bool) -> String {
         let what = section.map(|one| one.label.clone());
         let what = what.or_else(|| exam.map(|one| format!("check of {}", one.name())));
         let parts = [Some(duration(row.minutes)), what];
-        let note = Some(row.note.clone()).filter(|note| !note.is_empty());
-        let parts: Vec<_> = parts.into_iter().chain([note]).flatten().collect();
+        let parts: Vec<_> = parts.into_iter().chain([row.said()]).flatten().collect();
         _ = writeln!(text, "  {}  {}", row.day, parts.join(", "));
     }
     text
@@ -520,6 +519,7 @@ fn finish_open(name: &str, open: Vec<launch::Target>) -> Result<Output> {
 }
 
 fn courses(record: &Record, as_json: bool) -> Output {
+    let subjects = plan::subjects(record);
     let mut text = String::new();
     let mut phase = 0;
     for course in &record.courses {
@@ -530,7 +530,11 @@ fn courses(record: &Record, as_json: bool) -> Output {
         }
         let mark = match (&course.subject, course.status.as_str()) {
             (_, "done") => ", done",
-            (Some(_), _) => ", studying",
+            (Some(id), _) => {
+                let subject = subjects.iter().find(|row| row.id == *id);
+                let rests = subject.and_then(Subject::rests);
+                &format!(", {}", rests.unwrap_or("studying").to_lowercase())
+            }
             (None, "next") => ", next",
             _ => "",
         };
@@ -714,11 +718,13 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
             };
             let id = number(&args.need("which video, by number")?)?;
             args.finish()?;
-            let Some(video) = record.videos.iter_mut().find(|row| row.id == id) else {
+            let Some(at) = record.videos.iter().position(|row| row.id == id) else {
                 return refuse(format!("There is no video {id}."));
             };
+            let day = day_of(store, &store.record.videos[at]);
+            let video = &mut store.record.videos[at];
             video.status = if done { "done" } else { "todo" }.into();
-            video.done_on = done.then_some(store.today);
+            video.done_on = done.then_some(day);
             Ok(Output::said(if done {
                 "Watched."
             } else {
@@ -737,10 +743,18 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
                 });
             }
             args.finish()?;
-            let turns = order.len();
+            let turns = match order.len() {
+                1 => "1 turn".to_string(),
+                count => format!("{count} turns"),
+            };
             plan::agree(record, order)?;
+            let out: String = plan::subjects(record)
+                .iter()
+                .filter(|row| row.status == "active" && !row.turns)
+                .map(|row| format!("\n{} has no turn in it.", row.name))
+                .collect();
             Ok(Output::said(format!(
-                "Agreed. {turns} turns in a round, starting now."
+                "Agreed. {turns} in a round, starting now.{out}"
             )))
         }
         "pace" => {
@@ -890,6 +904,20 @@ fn start(store: &mut Store, id: Option<&str>, ago: i64, quiet: bool) -> Result<O
     Ok(output)
 }
 
+/// The day a video is watched on: that of its sitting, which may have begun before midnight.
+fn day_of(store: &Store, video: &Video) -> Day {
+    let record = &store.record;
+    if let Some(clock) = plan::clock(record, &plan::subjects(record))
+        && clock.subject == video.subject
+    {
+        return store.day(clock.since);
+    }
+    let last = record.sessions.last();
+    let forgotten = last.and_then(|last| plan::unwatched(record, last));
+    let last = last.filter(|_| forgotten.is_some_and(|row| row.id == video.id));
+    last.map_or(store.today, |last| last.day)
+}
+
 fn stop(store: &mut Store, mut args: Args) -> Result<Output> {
     let meant = args.take();
     let finish = args.flag("finish");
@@ -916,8 +944,11 @@ fn stop(store: &mut Store, mut args: Args) -> Result<Output> {
         &clock.subject,
         "is running",
     )?;
-    // A sitting shorter than a minute still happened, and one left running overnight did not.
-    let minutes = minutes.unwrap_or_else(|| clock.minutes(store.now).clamp(1, plan::LONGEST));
+    let ran = clock.minutes(store.now);
+    let forgotten = minutes.is_none() && ran > plan::LONGEST;
+    let minutes = minutes.unwrap_or_else(|| clock.counts(store.now));
+    // One that went on over midnight belongs to the evening it began.
+    let day = store.day(clock.since);
     let subject = &subjects[named(&subjects, &clock.subject)?];
     if result.is_none() && score.is_some() {
         return refuse("Say whether the check was --passed or --failed.");
@@ -936,14 +967,26 @@ fn stop(store: &mut Store, mut args: Args) -> Result<Output> {
     let entry = Entry {
         subject: Some(&clock.subject),
         section,
-        day: store.today,
+        day,
         minutes,
         kind: None,
         note: note.as_deref().unwrap_or_default(),
         finish,
     };
     enter(store, &entry)?;
-    let mut text = format!("Recorded {} of {}.", duration(minutes), subject.name);
+    let mut text = format!("Recorded {} of {}", duration(minutes), subject.name);
+    if day != store.today {
+        _ = write!(text, " on {}", day.long());
+    }
+    text.push('.');
+    if let (true, Some(session)) = (forgotten, store.record.sessions.last()) {
+        let id = session.id;
+        _ = write!(
+            text,
+            " The clock ran for {}, so it was forgotten. If not: `maths set session {id} minutes={ran}`.",
+            duration(ran)
+        );
+    }
     if let Some(passed) = result {
         let (id, before, check) = take_check(store, subject, &clock.step, passed, score)?;
         if let Some(session) = store.record.sessions.last_mut() {
@@ -1017,6 +1060,9 @@ fn reopen(record: &mut Record, id: i64) {
     }
 }
 
+/// How long after midnight an evening may still be written down, in seconds.
+const NIGHT: i64 = 6 * 60 * 60;
+
 fn log(store: &mut Store, mut args: Args) -> Result<Output> {
     let id = args.need("which subject, or review")?;
     let minutes = number(&args.need("how many minutes")?)?;
@@ -1033,13 +1079,17 @@ fn log(store: &mut Store, mut args: Args) -> Result<Output> {
         );
     }
     args.finish()?;
-    let day = match day {
-        Some(text) => match Day::parse(&text) {
-            Some(day) if day <= store.today => day,
+    let subjects = plan::subjects(&store.record);
+    let clock = plan::clock(&store.record, &subjects).filter(|clock| clock.subject == id);
+    // A sitting that is under way or ended late at night may be one of the day before.
+    let (from, day) = match (day, &clock) {
+        (Some(text), _) => match Day::parse(&text) {
+            Some(day) if day <= store.today => (day, day),
             Some(_) => return refuse("That day has not come yet."),
             None => return refuse(format!("{text} is not a date such as 2026-12-25.")),
         },
-        None => store.today,
+        (None, Some(clock)) => (store.day(clock.since), store.day(clock.since)),
+        (None, None) => (store.day(store.now - NIGHT), store.today),
     };
     if id == "review" {
         let entry = Entry {
@@ -1057,20 +1107,22 @@ fn log(store: &mut Store, mut args: Args) -> Result<Output> {
             duration(minutes)
         )));
     }
-    let subjects = plan::subjects(&store.record);
     let subject = &subjects[named(&subjects, &id)?];
     // The app and a tutor may both record the same sitting.
     let sessions = store.record.sessions.iter();
-    let earlier = sessions.filter(|row| row.subject.as_ref() == Some(&id) && row.day == day);
-    if !again && earlier.clone().next().is_some() {
+    let mut earlier = sessions.filter(|row| row.subject.as_ref() == Some(&id));
+    let earlier = earlier.rfind(|row| (from..=day).contains(&row.day));
+    if let (false, Some(earlier)) = (again, earlier) {
+        let on = earlier.day;
+        let own = store.record.sessions.iter();
+        let own = own.filter(|row| row.subject == earlier.subject && row.day == on);
         return refuse(format!(
-            "{} already has {} on {day}. Add --again if this is another session.",
+            "{} already has {} on {on}. Add --again if this is another session.",
             subject.name,
-            duration(earlier.map(|row| row.minutes).sum())
+            duration(own.map(|row| row.minutes).sum())
         ));
     }
-    let clock = plan::clock(&store.record, &subjects);
-    let running = clock.is_some_and(|clock| clock.subject == id);
+    let running = clock.is_some();
     if running {
         store.record.set("clock", None);
     }
@@ -1216,7 +1268,7 @@ fn exercise(store: &mut Store, mut args: Args) -> Result<Output> {
                     ));
                 }
                 let Some(known) = known else {
-                    return no_exercise(&place, label);
+                    return no_exercise(record, section, &place, label);
                 };
                 known.result.clone_from(result);
                 known.changed_on = day;
@@ -1224,7 +1276,7 @@ fn exercise(store: &mut Store, mut args: Args) -> Result<Output> {
             ("remove", _, Some(_)) => record
                 .exercises
                 .retain(|row| row.section != section || row.label != *label),
-            ("remove", _, None) => return no_exercise(&place, label),
+            ("remove", _, None) => return no_exercise(record, section, &place, label),
             _ => return refuse("Say add, mark or remove."),
         }
     }
@@ -1244,8 +1296,15 @@ fn exercise(store: &mut Store, mut args: Args) -> Result<Output> {
     Ok(output)
 }
 
-fn no_exercise<T>(section: &str, label: &str) -> Result<T> {
-    refuse(format!("{section} has no exercise {label}."))
+fn no_exercise<T>(record: &Record, section: i64, place: &str, label: &str) -> Result<T> {
+    let own = record.exercises.iter().filter(|row| row.section == section);
+    let own: Vec<_> = own.map(|row| &*row.label).collect();
+    let all = if own.is_empty() {
+        "It has none yet.".into()
+    } else {
+        format!("It has: {}", own.join(", "))
+    };
+    refuse(format!("{place} has no exercise {label}. {all}"))
 }
 
 /// Records a check by its number, or the one a subject has reached. Each attempt stays with its

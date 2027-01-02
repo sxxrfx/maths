@@ -20,7 +20,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 |---|---|
 | Start of a session | `maths` says what is next, what follows, and which checks are open |
 | Studying starts | `maths start [subject]` opens the tutor and the book, and the clock runs. `--minutes <n>` when it began so long ago |
-| Studying ends | `maths stop <subject>`, with `--finish` when the section is done, `--minutes <n>` when the clock is wrong, `--note "..."` |
+| Studying ends | `maths stop <subject>`, with `--finish` when the section is done, `--minutes <n>` when the clock is wrong, `--note "..."`. A session over midnight belongs to the day it began |
 | It was not started with `maths start` | `maths log <subject> <minutes> [--finish] [--kind tutor] [--day YYYY-MM-DD]`; `maths log review <minutes>` for review |
 | Recorded by mistake | `maths undo <subject>` takes back the last session, its finished section, the result of its check and its turn. With your subject's name, `stop`, `discard` and `undo` never reach a session of another thread |
 | A command was cut off | Look with `maths subject <subject>` before repeating it. `start`, `stop` and `log` refuse to record the same sitting twice; `undo`, `log review` and `--again` do it once more |
@@ -36,7 +36,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 | Agree the order of courses | `maths order <subject> <subject>:tutor ...` is one round; `maths order` shows it |
 | Study days, blocks on each | `maths pace 3 3 3 3 0 0 0` from Monday to Sunday; `maths ease <date>` for one block a day in the first week, two in the next; `maths ease off` |
 | The whole path and its books | `maths courses`, `maths course <id>` |
-| Anything else | `maths add\|set\|remove <kind> ...`, described by `maths help edit` |
+| Anything else | `maths add\|set\|remove <kind> ...`, described by `maths help edit`. A new section comes after the last one of its chapter |
 | What a section builds on | `maths set section <subject>/<section> needs="<section> <subject>/<section>"` |
 | Something looks wrong with the record | `maths restore` lists the daily copies, `maths restore <day>` puts one back and keeps the present file beside it |
 

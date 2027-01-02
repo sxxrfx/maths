@@ -1066,6 +1066,101 @@ fn a_sitting_asks_for_one_video() {
     assert!(text().contains("7 min Watch Second"), "{}", text());
 }
 
+/// It ended today and is taken back today, but the evening is where it belongs, with its video.
+#[test]
+fn a_session_over_midnight_ends_like_any_other() {
+    let trial = Trial::new();
+    trial.ok("add video subject=geo title=First url=https://example.org/1 minutes=9");
+    trial.ok("add video subject=geo title=Second url=https://example.org/2 minutes=7");
+    let first = trial
+        .record()
+        .videos
+        .iter()
+        .map(|row| row.id)
+        .max()
+        .unwrap()
+        - 1;
+    trial.ok("start geo --minutes 1440 --quiet");
+    trial.ok(&format!("video done {first}\nstop geo --minutes 50"));
+    let ended = shown(&trial, &Page::Today, true, USUAL);
+    assert!(told(&ended).contains("50 min"), "{}", told(&ended));
+    let undo = "Undo the last session";
+    assert!(names(&ended).contains(&undo));
+    assert!(!names(&today(&trial)).contains(&undo));
+    trial.ok("first geo");
+    let text = told(&today(&trial));
+    assert!(text.contains("7 min Watch Second"), "{text}");
+}
+
+/// What is still planned is counted in blocks, as in the calendar, however short the sessions were.
+#[test]
+fn the_week_plans_what_the_calendar_plans() {
+    let trial = Trial::new();
+    trial.ok("ease off\npace 0 0 0 0 3 0 0\nlog geo 45");
+    let text = || told(&today(&trial));
+    assert!(text().contains("2 h 30 min still planned"), "{}", text());
+    trial.ok("log num 45\nlog geo 45 --again");
+    assert!(text().contains("Done for today"), "{}", text());
+    assert!(!text().contains("still planned"), "{}", text());
+}
+
+#[test]
+fn a_course_without_turns_says_so() {
+    let trial = Trial::new();
+    let courses = || told(&page(&trial, &Page::Courses));
+    let own = || told(&page(&trial, &of("geo")));
+    assert!(courses().contains("At A Points") || courses().contains("Now A Points"));
+    let way = "The Planning tutor can give it turns.";
+    assert!(!own().contains(way));
+    trial.ok("set subject geo status=queued");
+    assert!(courses().contains("Not started") && !courses().contains("A Points"));
+    assert!(own().contains(&format!("Not started. {way}")), "{}", own());
+    trial.ok("set subject geo status=active\nlog geo 50\nset subject geo status=queued");
+    assert!(courses().contains("Put aside"), "{}", courses());
+    assert!(own().contains(&format!("Put aside. {way}")), "{}", own());
+    // Studied, but left out of the order.
+    trial.ok("set subject geo status=active");
+    assert!(!own().contains(way) && !courses().contains("Put aside"));
+    let agreed = trial.ok("order num");
+    assert!(
+        agreed.to_string().contains("has no turn in it."),
+        "{agreed}"
+    );
+    assert!(own().contains(&format!("Put aside. {way}")), "{}", own());
+    trial.ok("first geo");
+    assert!(!own().contains(way) && !courses().contains("Put aside"));
+}
+
+#[test]
+fn a_note_of_several_lines_is_shown_in_one() {
+    let trial = Trial::new();
+    let note = "One.\n\nTwo: $x^2$\nthree";
+    trial.run(&["log", "geo", "50", "--note", note]).unwrap();
+    assert_eq!(trial.record().sessions.last().unwrap().note, note);
+    for at in [Page::Day(trial.today().date), of("geo/A")] {
+        let text = told(&page(&trial, &at));
+        assert!(text.contains("One. Two: $x^2$ three"), "{text}");
+    }
+}
+
+/// A tutor reads at the start of a session which checks are open, also far from their turn.
+#[test]
+fn an_open_check_is_named_once() {
+    let trial = Trial::new();
+    let count = || trial.today().text().matches("1 Whole numbers").count();
+    trial.ok("unit done num 1.2");
+    trial.later(3);
+    assert_eq!(count(), 1, "in its turn: {}", trial.today().text());
+    trial.ok("add section subject=geo label=C title=Planes\nadd section subject=geo label=D title=Solids");
+    trial.ok("order geo geo geo geo geo num");
+    let text = trial.today().text();
+    assert!(
+        text.contains("Check of Numbers not taken: 1 Whole numbers"),
+        "{text}"
+    );
+    assert_eq!(count(), 1);
+}
+
 #[test]
 fn chapters_of_a_book_have_its_cover() {
     let trial = Trial::new();
