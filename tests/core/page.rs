@@ -677,6 +677,13 @@ fn a_check_can_be_taken_once_it_is_open() {
         !offered && said.contains("Opens 3 days after 2 more sections"),
         "{said}"
     );
+    // A later chapter waits for the sections before it as well.
+    trial.ok("add section subject=geo label=Z title=Arcs chapter=Circles");
+    let said = names(&page(&trial, &of("check:geo/Circles"))).join("\n");
+    assert!(
+        said.contains("Opens 3 days after 3 more sections"),
+        "{said}"
+    );
     trial.ok("unit done geo A\nunit done geo B");
     assert!(!take(&trial).0);
     trial.later(3);

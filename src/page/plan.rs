@@ -370,9 +370,11 @@ impl<'a> Plan<'a> {
             .rfind(|exam| exam.status != "upcoming");
         let passed = last.filter(|exam| exam.status == "passed");
         let today = self.today.date;
-        let sections = own.sections.iter();
-        let left = sections.filter(|row| row.chapter == chapter && !row.done);
-        let left = left.count();
+        // The sections before the chapter come first, so they count too.
+        let mut sections = own.sections.iter();
+        let until = sections.rposition(|row| row.chapter == chapter && !row.done);
+        let ahead = own.sections.iter().take(until.map_or(0, |last| last + 1));
+        let left = ahead.filter(|row| !row.done).count();
         let (words, open) = match (passed, own.check_opens(chapter)) {
             (Some(exam), _) => (
                 exam.score
