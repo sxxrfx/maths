@@ -85,6 +85,7 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
     let studied: Vec<(usize, Book)> = plan
         .in_turn()
         .into_iter()
+        .filter(|&at| plan.subjects()[at].status != "done")
         .filter_map(|at| Some((at, plan.own_book(at)?)))
         .collect();
     if !studied.is_empty() {
@@ -112,7 +113,9 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
         if books.is_empty() {
             continue;
         }
-        sheet.y += GAP;
+        if shown > 0 {
+            sheet.y += GAP;
+        }
         sheet.heading(&format!("{number}. {}", phase(number)));
         sheet.grid(&books, 104.0, (20.0, 20.0), |sheet, (course, book)| {
             let name = Piece::Name {

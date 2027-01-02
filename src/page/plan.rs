@@ -395,6 +395,14 @@ impl<'a> Plan<'a> {
         }
     }
 
+    /// The day a finished course was finished, and the assessment that did it.
+    pub fn finished(&self, subject: usize) -> Option<(Day, &Exam)> {
+        let own = &self.subjects()[subject];
+        let mut exams = own.exams.iter().filter(|_| own.status == "done");
+        let exam = exams.rfind(|exam| exam.kind == "final" && exam.status == "passed")?;
+        Some((exam.taken_on?, exam))
+    }
+
     /// How long the clock has run, when that is longer than anyone sits: it was forgotten.
     pub fn forgotten(&self) -> Option<i64> {
         let clock = self.today.clock.as_ref()?;

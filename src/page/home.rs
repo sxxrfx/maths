@@ -3,6 +3,7 @@
 
 use super::{
     Act, Font, Ground, Ink, Kind, Mark, Page, Picture, Rect, Shape,
+    courses::course_entry,
     plan::{self, Plan, called, cover, plural},
     run,
     section::{exam_title, result as score},
@@ -21,17 +22,7 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
         result(sheet, plan);
     }
     let Some(lead) = &today.next else {
-        sheet.title(
-            "No courses in the order",
-            "No courses in the order",
-            42,
-            None,
-        );
-        sheet.y += 8.0;
-        let text = "Agree one with the Planning tutor, or with `maths order proofs la calc`.";
-        sheet.paragraph(text, Font::Body, Ink::Soft);
-        sheet.y += GAP;
-        week(sheet, plan);
+        nothing(sheet, plan);
         return;
     };
     if today.finished() {
@@ -62,6 +53,44 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
             week(sheet, plan);
         }
     });
+}
+
+/// The page when no course has a turn: all are finished, or none was put in the order.
+fn nothing(sheet: &mut Sheet, plan: &Plan) {
+    let courses = plan.subjects();
+    let all = !courses.is_empty() && courses.iter().all(|row| row.status == "done");
+    let (title, text) = if all {
+        ("Every course is finished", "Agree the next one")
+    } else {
+        ("No course is in the order", "Agree the order")
+    };
+    sheet.title(title, title, 42, None);
+    sheet.y += 8.0;
+    let text = format!("{text} with the Planning tutor.");
+    sheet.paragraph(&text, Font::Body, Ink::Soft);
+    if plan.today.planning.is_some() {
+        sheet.y += 14.0;
+        let act = run(&["open", "planning"]);
+        sheet.button(sheet.x, "Open the Planning tutor", true, act);
+        sheet.y += 38.0;
+    }
+    let path = plan.record.courses.iter();
+    let path: Vec<_> = path.filter(|row| row.status == "next").collect();
+    if !path.is_empty() {
+        sheet.y += GAP;
+        sheet.heading("Next on the path");
+        sheet.grid(&path, 290.0, (24.0, 0.0), |sheet, row| {
+            let entry = course_entry(plan, row);
+            // The heading has said it.
+            let right = String::new();
+            sheet.list(vec![Entry { right, ..entry }]);
+        });
+    }
+    let monday = plan.today.date.monday();
+    if plan.record.sessions.iter().any(|row| row.day >= monday) {
+        sheet.y += GAP;
+        week(sheet, plan);
+    }
 }
 
 /// What the last session brought to an end, and how: a section ` is done`, a check `: passed, 4/5`.
@@ -884,7 +913,7 @@ fn week(sheet: &mut Sheet, plan: &Plan) {
         .map(|index| {
             let day = Day(monday.0 + index);
             let minutes = plan.sessions(day).map(|session| session.minutes).sum();
-            let planned = if day < today.date {
+            let planned = if day < today.date || today.next.is_none() {
                 0
             } else {
                 crate::plan::target(plan.record, day) * BLOCK

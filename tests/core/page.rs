@@ -876,3 +876,39 @@ fn a_clock_left_running_overnight_counts_as_one_block() {
         trial.files.replace(before);
     }
 }
+
+/// With every course finished, Today says so and shows the way on, and nobody reads on in a
+/// finished book.
+#[test]
+fn the_end_of_every_course_leads_to_the_next_one() {
+    let trial = full();
+    trial.ok("discard");
+    let reading = |trial: &Trial| told(&page(trial, &Page::Books)).contains("What you read now");
+    assert!(reading(&trial));
+    for id in ["geo", "num"] {
+        assert!(!told(&page(&trial, &of(id))).contains("Finished"));
+        trial.ok(&format!(
+            "add exam subject={id} \"title=Final of {id}\" kind=final"
+        ));
+        let exams = trial.record().exams;
+        let exam = exams.iter().rfind(|exam| exam.kind == "final").unwrap();
+        trial.ok(&format!("check {} passed --score 9/10", exam.id));
+        let items = page(&trial, &of(id));
+        let text = told(&items);
+        let says = format!("Finished today . Final of {id} : passed, 9/10.");
+        assert!(text.contains(&says), "{text}");
+        assert!(names(&items).contains(&&*format!("Final of {id}")));
+    }
+    assert!(!reading(&trial));
+    let courses = told(&page(&trial, &Page::Courses));
+    assert_eq!(courses.matches("Finished today").count(), 2, "{courses}");
+    let items = today(&trial);
+    let text = told(&items);
+    assert!(text.contains("Every course is finished"), "{text}");
+    assert!(text.contains("Next on the path"), "{text}");
+    assert!(names(&items).contains(&"Open the Planning tutor"));
+    walk(&trial, USUAL);
+    // A course that waits has no turn either, but it is not finished.
+    trial.ok("set subject geo status=queued");
+    assert!(told(&today(&trial)).contains("No course is in the order"));
+}

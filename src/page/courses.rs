@@ -3,13 +3,13 @@
 use super::{
     Act, Font, Grade, Ground, Ink, Page, Rect, Shape, books, charts,
     home::{contents, go},
-    plan::{self, Course, Plan, called, cover, plural},
-    section::{check_entry, exam_entry, section_entry},
+    plan::{self, Course, Plan, called, cover, plural, small},
+    section::{check_entry, exam_entry, result, section_entry},
     sheet::{Entry, GAP, Piece, Sheet, words},
     videos,
 };
 use crate::{
-    day::duration,
+    day::{Day, duration},
     plan::{Section, Step, Subject},
     record,
     shelf::Book,
@@ -138,6 +138,7 @@ fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
         sheet.text(sheet.x, sheet.y, sheet.w, &text, Font::Body, Ink::Soft);
         sheet.y += 26.0;
         let here = match subject.step(plan.today.date, 0) {
+            _ if subject.status == "done" => None,
             Step::Check(chapter) => Some((" the check of", plan.check_name(at, &chapter))),
             _ => subject.now().map(|now| ("", plan.section_name((at, now)))),
         };
@@ -146,6 +147,9 @@ fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
             let first = first.is_some_and(|lead| lead.subject == at);
             let here = if first { "Now" } else { "At" };
             sheet.flow(vec![words(format!("{here}{what}")), name], Font::Body);
+        }
+        if let Some((day, _)) = plan.finished(at) {
+            sheet.flow(vec![words("Finished"), day_name(plan, day)], Font::Body);
         }
         sheet.y += 10.0;
         let strip = plan.strip(at);
@@ -236,8 +240,26 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
             let (x, w, y) = (sheet.x, sheet.w, sheet.y);
             if let Some(line) = where_at(plan, at) {
                 sheet.flow(line, Font::Body);
+            } else if let Some((day, exam)) = plan.finished(at) {
+                let result = result(exam).to_lowercase();
+                let line = vec![
+                    words("Finished"),
+                    day_name(plan, day),
+                    words("."),
+                    Piece::Name {
+                        text: exam.title.clone(),
+                        name: exam.title.clone(),
+                        act: Act::Go(plan.check_page(exam)),
+                    },
+                    words(format!(": {result}.")),
+                ];
+                sheet.flow(line, Font::Body);
             } else if !subject.sections.is_empty() {
-                sheet.paragraph("Every section is done.", Font::Body, Ink::Soft);
+                let next = match subject.status.as_str() {
+                    "done" => "Finished.",
+                    _ => "Every section is done. The final assessment comes next.",
+                };
+                sheet.paragraph(next, Font::Body, Ink::Soft);
             }
             sheet.y = (sheet.y + 14.0).max(y + 34.0);
             let (done, all) = (subject.done(), subject.sections.len());
@@ -252,9 +274,20 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
     });
 }
 
+fn day_name(plan: &Plan, day: Day) -> Piece {
+    Piece::Name {
+        text: small(&day.near(plan.today.date)),
+        name: day.long(),
+        act: Act::Go(Page::Day(day)),
+    }
+}
+
 /// The check or the section a course has come to; none at its end.
 fn where_at(plan: &Plan, at: usize) -> Option<Vec<Piece>> {
     let subject = &plan.subjects()[at];
+    if subject.status == "done" {
+        return None;
+    }
     if let Step::Check(chapter) = subject.step(plan.today.date, 0) {
         let check = plan.check_name(at, &chapter);
         return Some(vec![words("You are at the check of"), check]);
