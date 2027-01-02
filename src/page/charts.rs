@@ -109,7 +109,7 @@ pub fn weeks(sheet: &mut Sheet, today: &Today, subject: usize) {
             words: format!(
                 "{}, {}",
                 said(minutes),
-                Day(start + 7 * index as i64).week()
+                Day(start + 7 * index as i64).week(today.date)
             ),
         }
     });
@@ -145,6 +145,7 @@ pub fn days(sheet: &mut Sheet, today: &Today) {
         }
     }
     let (at, top) = most(&minutes);
+    let most = top.max(1);
     let step = ((sheet.w + SPACE) / WEEKS as f64).min(MOST);
     let w = step * WEEKS as f64 - SPACE;
     let parts = minutes.iter().enumerate().map(|(index, &minutes)| {
@@ -156,7 +157,7 @@ pub fn days(sheet: &mut Sheet, today: &Today) {
                 w: step - SPACE,
                 h: step - SPACE,
             },
-            step: u8::try_from((minutes * 4 + top - 1) / top.max(1)).unwrap_or(4),
+            step: u8::try_from((minutes * 4 + most - 1) / most).unwrap_or(4),
             words: format!("{}, {} {}", said(minutes), day.weekday_name(), day.short()),
         }
     });

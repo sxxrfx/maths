@@ -39,7 +39,7 @@ How an exercise went is a shape as well: full is unaided, half full with a hint,
 
 A book's cover and a video's picture are fetched once, from the link kept with it, in the small size that is shown. They are kept in `pictures` beside the study data and never in this repository. A page does not wait for them. Until one is there, and when there is none, the app draws a cover of its own.
 
-The link of a book's cover is set with `maths set book <number> cover=<link>`, or `maths set subject la cover=<link>` for the book of a course.
+The link of a book's cover is set with `maths set book <number> cover=<link>`, or `maths set subject la cover=<link>` for the book of a course. A course that is given a book takes the cover the reading list has for it.
 
 ## What the rewrite had left out
 

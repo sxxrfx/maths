@@ -44,6 +44,18 @@ impl Book {
         short(&self.title)
     }
 
+    /// The first author's family name.
+    pub fn family(&self) -> &str {
+        let first = self.author.split([',', '&']).next().unwrap_or_default();
+        first.split(" and ").next().unwrap_or_default().trim()
+    }
+
+    /// Whether a course means this book, or chapters of it, by `Axler, Linear Algebra Done Right`.
+    pub fn goes_by(&self, text: &str) -> bool {
+        text.starts_with(self.family())
+            && whole(text).ends_with(&format!(", {}", whole(&self.title)))
+    }
+
     /// `3rd edition, 2019`.
     pub fn edition(&self) -> String {
         let ends = ["st", "nd", "rd", "th"];
@@ -61,6 +73,12 @@ pub fn short(title: &str) -> &str {
     title.split_once(": ").map_or(title, |(title, _)| title)
 }
 
+/// The name of a book without its second half, its edition and the chapters that are read.
+fn whole(title: &str) -> &str {
+    let cut = [": ", " (", ", chapters "].map(|end| title.find(end));
+    &title[..cut.into_iter().flatten().min().unwrap_or(title.len())]
+}
+
 /// A studied course's book as its course names it: `Axler, Linear Algebra Done Right (4th ed.)`.
 pub fn named(text: &str) -> Book {
     let (text, edition) = match text.rsplit_once(" (") {
@@ -70,7 +88,13 @@ pub fn named(text: &str) -> Book {
         }
         _ => (text, ""),
     };
-    let (author, title) = text.split_once(", ").unwrap_or(("", text));
+    let (mut author, mut title) = text.split_once(", ").unwrap_or(("", text));
+    // Three authors have a comma of their own: `Niven, Zuckerman and Montgomery, An Introduction`.
+    if let Some((others, rest)) = title.split_once(", ")
+        && let [_, "and" | "&", _] = others.split(' ').collect::<Vec<_>>()[..]
+    {
+        (author, title) = (&text[..text.len() - rest.len() - 2], rest);
+    }
     Book {
         author: author.into(),
         title: title.into(),
@@ -131,6 +155,16 @@ pub fn load(record: &Record) -> Result<Vec<Book>> {
     Ok(shelf)
 }
 
+/// The cover the reading list knows for a book that is named as a course names it.
+pub fn cover(record: &Record, text: &str) -> Result<Option<String>> {
+    let list = books::load(record)?;
+    let mut books = list.values().filter_map(Value::as_array).flatten();
+    Ok(books.find_map(|book| {
+        let book = read("", book);
+        book.cover.clone().filter(|_| book.goes_by(text))
+    }))
+}
+
 fn read(course: &str, book: &Value) -> Book {
     let word = |key: &str| book[key].as_str().unwrap_or_default().to_owned();
     let some = |key: &str| Some(word(key)).filter(|text| !text.is_empty());
@@ -171,6 +205,17 @@ mod tests {
             (&*book.author, &*book.title, &*book.edition()),
             ("Axler", "Linear Algebra Done Right", "4th edition")
         );
+        let book = named("Niven, Zuckerman and Montgomery, Theory of Numbers (5th ed.)");
+        assert_eq!(
+            (&*book.author, &*book.title, book.family()),
+            (
+                "Niven, Zuckerman and Montgomery",
+                "Theory of Numbers",
+                "Niven"
+            )
+        );
+        let book = named("Axler, Measure, Integration & Real Analysis");
+        assert_eq!(book.title, "Measure, Integration & Real Analysis");
         let book = named("Author Two, Shapes");
         assert_eq!((&*book.title, book.edition()), ("Shapes", String::new()));
     }

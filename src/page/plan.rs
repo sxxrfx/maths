@@ -478,16 +478,9 @@ pub fn cover(book: &Book) -> Picture {
     Picture {
         link: book.cover.clone(),
         title: book.short().into(),
-        author: family(&book.author),
+        author: book.family().into(),
         kind: Kind::Cover,
     }
-}
-
-/// The first author's family name.
-pub fn family(author: &str) -> String {
-    let first = author.split([',', '&']).next().unwrap_or_default();
-    let first = first.split(" and ").next().unwrap_or_default();
-    first.trim().into()
 }
 
 pub fn still(video: &Video) -> Picture {
