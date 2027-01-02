@@ -1177,6 +1177,32 @@ fn chapters_of_a_book_have_its_cover() {
     assert_eq!(covers, [Some("https://example.org/c.jpg"), None]);
 }
 
+/// The Planning tutor names a book; its picture is known from the reading list.
+#[test]
+fn a_new_course_has_the_cover_of_its_book() {
+    const KNOWN: Option<&str> = Some("https://example.org/c.jpg");
+    let trial = Trial::new();
+    let cover = || {
+        let record = trial.record();
+        let subject = record.subjects.into_iter().find(|row| row.id == "later");
+        subject.unwrap().cover
+    };
+    let chapters = "\"title=Shapes (chapters 7 to 12)\" cover=https://example.org/c.jpg";
+    trial.ok(&format!(
+        "add book course=later \"author=Two, Three & Four\" {chapters}"
+    ));
+    trial.ok("add subject id=later name=Later \"book=Two, Three and Four, Shapes (3rd ed.)\"");
+    assert_eq!(cover().as_deref(), KNOWN);
+    // Another author's book of the same name has its own picture, and here none is known.
+    trial.ok("set subject later \"book=Five, Shapes\"");
+    assert_eq!(cover(), None);
+    trial.ok("set subject later cover=https://example.org/own.jpg");
+    trial.ok("set subject later \"book=Five, Shapes (2nd ed.)\"");
+    assert_eq!(cover().as_deref(), Some("https://example.org/own.jpg"));
+    trial.ok("set subject later \"book=Two, Shapes: A First Course\"");
+    assert_eq!(cover().as_deref(), KNOWN);
+}
+
 /// Before the first course has begun there is no week to tell of.
 #[test]
 fn a_week_without_study_or_a_plan_is_left_out() {

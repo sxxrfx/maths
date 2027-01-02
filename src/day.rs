@@ -104,13 +104,20 @@ impl Day {
         format!("{} {year}", MONTHS[month - 1])
     }
 
-    /// How it is called from another day: `today`, `tomorrow`, `Friday` within a week, or its date.
+    /// Whether its date alone could be taken for another year's.
+    fn far(self, today: Self) -> bool {
+        (self.0 - today.0).abs() > 180
+    }
+
+    /// How it is called from another day: `today`, `tomorrow`, `Friday` within a week, or its date,
+    /// with the year when that is far away.
     pub fn near(self, today: Self) -> String {
         match self.0 - today.0 {
             0 => "Today".into(),
             1 => "Tomorrow".into(),
             -1 => "Yesterday".into(),
             2..=6 => self.weekday_name().into(),
+            _ if self.far(today) => format!("{} {}", self.short(), self.civil().0),
             _ => format!("{} {}", &self.weekday_name()[..3], self.short()),
         }
     }
@@ -127,14 +134,18 @@ impl Day {
     }
 
     /// The week that starts on this day: `21 to 27 Dec`, `28 Dec to 3 Jan`.
-    pub fn week(self) -> String {
+    pub fn week(self, today: Self) -> String {
         let last = Self(self.0 + 6);
-        let ((_, month, day), (_, other, _)) = (self.civil(), last.civil());
-        if month == other {
+        let ((_, month, day), (year, other, _)) = (self.civil(), last.civil());
+        let mut week = if month == other {
             format!("{day} to {}", last.short())
         } else {
             format!("{} to {}", self.short(), last.short())
+        };
+        if last.far(today) {
+            week += &format!(" {year}");
         }
+        week
     }
 
     /// `Friday 25 December`.
@@ -185,9 +196,9 @@ mod tests {
     #[test]
     fn a_week_is_named_by_its_ends() {
         let friday = Day::parse("2026-12-25").unwrap();
-        assert_eq!(friday.monday().week(), "21 to 27 Dec");
+        assert_eq!(friday.monday().week(friday), "21 to 27 Dec");
         assert_eq!(friday.monday().monday(), friday.monday());
-        assert_eq!(Day(friday.monday().0 + 7).week(), "28 Dec to 3 Jan");
+        assert_eq!(Day(friday.monday().0 + 7).week(friday), "28 Dec to 3 Jan");
     }
 
     #[test]
@@ -209,6 +220,11 @@ mod tests {
             names,
             ["Yesterday", "Today", "Tomorrow", "Monday", "Fri 1 Jan"]
         );
+        // Years of study: a date alone could be any year's.
+        let names = [-180, -181, 400].map(|later| Day(friday.0 + later).near(friday));
+        assert_eq!(names, ["Sun 28 Jun", "27 Jun 2026", "29 Jan 2028"]);
+        let week = Day(friday.monday().0 - 7 * 52).week(friday);
+        assert_eq!(week, "22 to 28 Dec 2025");
     }
 
     #[test]

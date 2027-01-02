@@ -109,7 +109,7 @@ pub fn weeks(sheet: &mut Sheet, today: &Today, subject: usize) {
             words: format!(
                 "{}, {}",
                 said(minutes),
-                Day(start + 7 * index as i64).week()
+                Day(start + 7 * index as i64).week(today.date)
             ),
         }
     });

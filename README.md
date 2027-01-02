@@ -19,7 +19,7 @@ Your courses are a list, not a calendar. Miss a day, or a month, and the next se
 - One reminder in the morning, if you ask for it.
 - A small square in the menu bar, if you ask for it. Without it nothing runs while the page is closed.
 
-It is one file of about 1 MB, it needs no account, and it listens on no network port. It asks the internet for covers and for the pictures of videos, once each, and works without them. Your study data is one text file on your Mac, copied once a day before the first change.
+It is one app of about 1.3 MB, it needs no account, and it listens on no network port. It asks the internet for covers and for the pictures of videos, once each, and works without them. Your study data is one text file on your Mac, copied once a day before the first change.
 
 ## Build it
 

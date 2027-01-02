@@ -8,6 +8,7 @@ use crate::{
     day::Day,
     launch,
     record::{Exercise, Record, Row, next},
+    shelf,
     store::{Result, refuse},
 };
 
@@ -191,7 +192,9 @@ pub fn set(record: &mut Record, name: &str, key: &str, words: &[String]) -> Resu
         return Ok(format!("Changed book {key}."));
     }
     let mut marks = find(record, kind, key)?;
-    for (field, mut value) in fields(kind, words)? {
+    let mut fields = fields(kind, words)?;
+    with_cover(record, Some(key), kind, &mut fields)?;
+    for (field, mut value) in fields {
         match (kind.name, field) {
             ("video", "section") if !value.is_empty() => {
                 let videos = &mut record.videos.iter();
@@ -251,6 +254,7 @@ pub fn add(record: &mut Record, name: &str, words: &[String]) -> Result<String> 
     if kind.name == "book" {
         return Ok(format!("Added book {}.", books::add(record, fields)?));
     }
+    with_cover(record, None, kind, &mut fields)?;
     let given = |wanted: &str| fields.iter().find(|(name, _)| *name == wanted);
     let own = given("subject").map_or_else(String::new, |(_, subject)| subject.clone());
     if let ("section", Some((_, needs))) = (kind.name, given("needs")) {
@@ -284,6 +288,27 @@ pub fn add(record: &mut Record, name: &str, words: &[String]) -> Result<String> 
         Some((_, id)) if numbered && kind.name != "section" => format!("Added {} {id}.", kind.name),
         _ => format!("Added a {}.", kind.name),
     })
+}
+
+/// A course that is given a book gets the cover the reading list has for it, and never keeps that
+/// of another book.
+fn with_cover(
+    record: &Record,
+    key: Option<&str>,
+    kind: &Kind,
+    fields: &mut Vec<(&'static str, String)>,
+) -> Result<()> {
+    let given = |wanted: &str| fields.iter().find(|(name, _)| *name == wanted);
+    let ("subject", Some((_, book)), None) = (kind.name, given("book"), given("cover")) else {
+        return Ok(());
+    };
+    let subject = key.and_then(|key| record.subjects.iter().find(|row| row.id == key));
+    if subject.is_some_and(|row| row.cover.is_some() && shelf::named(book).goes_by(&row.book)) {
+        return Ok(());
+    }
+    let cover = shelf::cover(record, book)?;
+    fields.push(("cover", cover.unwrap_or_default()));
+    Ok(())
 }
 
 /// The position after the last section of a chapter, with the sections behind it moved up by one.
