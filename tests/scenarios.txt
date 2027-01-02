@@ -347,6 +347,14 @@ next num num num num
 ! order nobody
 order /round = ["num","num:tutor"]
 
+== nothing is next once every course is finished
+set subject geo status=done
+set subject num status=queued
+! start :: No course is in the order
+set subject num status=done
+! start :: Every course is finished
+today /next = null
+
 == easing in adds a block a week
 pace 3 3 3 3 3 3 3
 ease 2026-12-23

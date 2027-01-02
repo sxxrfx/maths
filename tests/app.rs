@@ -815,7 +815,7 @@ fn start_and_finish(t: &Trial) {
     fs::rename(&book, t.home.join("away")).unwrap();
     let (done, said) = t.typed("start num");
     fs::rename(t.home.join("away"), &book).unwrap();
-    assert!(done && said.contains("The book is not at"), "{said}");
+    assert!(done && said.contains("set subject num file="), "{said}");
     assert_eq!(t.opened()[2..], ["t3code://threads/env/num"]);
     t.ok("discard");
 

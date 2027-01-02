@@ -57,13 +57,7 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
 
 /// The page when no course has a turn: all are finished, or none was put in the order.
 fn nothing(sheet: &mut Sheet, plan: &Plan) {
-    let courses = plan.subjects();
-    let all = !courses.is_empty() && courses.iter().all(|row| row.status == "done");
-    let (title, text) = if all {
-        ("Every course is finished", "Agree the next one")
-    } else {
-        ("No course is in the order", "Agree the order")
-    };
+    let (title, text) = plan.today.nothing();
     sheet.title(title, title, 42, None);
     sheet.y += 8.0;
     let text = format!("{text} with the Planning tutor.");

@@ -483,10 +483,11 @@ fn open(store: &Store, id: &str, what: Option<&str>, label: Option<&str>) -> Res
     let tutor = today
         .thread(index)
         .map(|link| launch::Target::Thread(link.to_owned()));
-    let book = subject
-        .file
-        .clone()
-        .map(|file| launch::Target::Book { file, page });
+    let book = subject.file.clone().map(|file| launch::Target::Book {
+        course: id.to_owned(),
+        file,
+        page,
+    });
     // One that was watched is opened again only for a section that is named.
     let video = match section {
         Some(section) if label.is_some() => plan::video(&store.record, id, section.id),
@@ -848,7 +849,10 @@ fn start(store: &mut Store, id: Option<&str>, quiet: bool) -> Result<Output> {
         }
         (None, Some(next)) => (next.subject, next.step.clone()),
         (None, None) => {
-            return refuse("The order is empty. Agree one with `maths order <subject> ...`.");
+            let (why, what) = today.nothing();
+            return refuse(format!(
+                "{why}. {what} with the Planning tutor, or name a course to study: `maths start <subject>`."
+            ));
         }
     };
     let subject = &today.subjects[index];
@@ -858,6 +862,7 @@ fn start(store: &mut Store, id: Option<&str>, quiet: bool) -> Result<Output> {
         // The tutor comes last, so it is the window in front.
         if let (Some(file), Step::Section(section)) = (&subject.file, &step) {
             output.open.push(launch::Target::Book {
+                course: subject.id.clone(),
                 file: file.clone(),
                 page: subject.sections[*section].page,
             });
