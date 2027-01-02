@@ -356,7 +356,7 @@ fn snap(at: f64, scale: f64) -> f64 {
 }
 
 /// A picture in memory that the screen shows as it is, without a copy.
-fn surface(size: NSSize, scale: f64, draw: impl FnOnce(&CGContext)) -> Retained<AnyObject> {
+pub fn surface(size: NSSize, scale: f64, draw: impl FnOnce(&CGContext)) -> Retained<AnyObject> {
     const BGRA: u32 = u32::from_be_bytes(*b"BGRA");
     #[expect(
         clippy::cast_possible_truncation,

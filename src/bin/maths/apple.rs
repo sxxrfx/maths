@@ -134,6 +134,7 @@ functions! {
     fn CGPathAddRoundedRect(path: &CGMutablePath, turn: Turn, at: NSRect, wide: f64, tall: f64);
     fn CGPathMoveToPoint(path: &CGMutablePath, turn: Turn, x: f64, y: f64);
     fn CGPathAddLineToPoint(path: &CGMutablePath, turn: Turn, x: f64, y: f64);
+    fn CGContextDrawImage(context: &CGContext, at: NSRect, image: &CGImage) -> ();
     fn CGImageGetWidth(image: &CGImage) -> usize;
     fn CGImageGetHeight(image: &CGImage) -> usize;
     fn CGImageSourceCreateWithURL(place: &NSURL, wanted: *const Object) -> *mut Object;

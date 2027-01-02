@@ -898,9 +898,12 @@ pub fn turn(plan: &Plan, lead: &Lead, today: Day) -> Entry {
 
 fn after(sheet: &mut Sheet, plan: &Plan) {
     let today = plan.today;
-    // Until every course has begun, the check that says where to begin comes first.
+    // Until every course has begun, the check that says where to begin comes first. Once one is
+    // finished, what begins is the next one on the path.
+    let has = |status: &str| plan.subjects().iter().any(|row| row.status == status);
     let mut active = plan.subjects().iter().filter(|row| row.status == "active");
-    let first = !today.open_checks.is_empty() && active.any(|row| row.done() == 0);
+    let new = !has("done") && active.any(|row| row.done() == 0);
+    let first = new && !today.open_checks.is_empty();
     if first {
         sheet.heading("Not taken yet");
         checks(sheet, plan, true);

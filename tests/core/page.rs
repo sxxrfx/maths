@@ -912,6 +912,10 @@ fn the_placement_check_comes_first_until_every_course_has_begun() {
     assert!(before("Placement", "After this"));
     trial.ok("unit done geo A");
     assert!(before("After this", "Placement"));
+    // A new course on the path is not where one begins.
+    trial.ok("unit done geo B\ncheck geo passed");
+    trial.ok("add subject id=later \"name=Something later\" \"book=Two, Shapes\"\nadd section subject=later label=1 title=One\norder num later num");
+    assert!(before("After this", "Placement"));
 }
 
 #[test]

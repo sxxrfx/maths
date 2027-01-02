@@ -70,14 +70,14 @@ These are for a launch to today's page and nothing more. Measured again on the s
 | | Memory |
 |---|---|
 | Kept in the menu bar since login, page not opened yet | 14 MB |
-| Today | 32 to 38 MB |
-| A course, a section, a book, the calendar | 28 to 50 MB |
-| Videos | 56 MB |
-| Books | 66 MB |
-| At its highest, from Books to Videos | 92 to 97 MB |
-| Page closed again, kept in the menu bar | 25 to 37 MB |
+| Today | 31 to 36 MB |
+| A course, a section, a book, the calendar | 32 to 49 MB |
+| Videos | 43 to 50 MB |
+| Books | 50 to 56 MB |
+| At its highest, from Books to Videos | 65 to 72 MB |
+| Page closed again, kept in the menu bar | 29 to 36 MB |
 
-So with the pictures the app takes more at its highest than the old one did, 60 MB without any. Half of it is the copy that macOS makes of each picture to draw it. A page keeps only its own pictures. Opening and closing them all six times over ends at the same 37 MB, so nothing adds up.
+So with the pictures the app takes a little more at its highest than the old one, which had none and took 60 MB. It was 92 to 97 until each picture was drawn into memory that the screen shows as it is; before, macOS made a copy of every one. A page keeps only its own pictures. Opening and closing them all six times over ends where the first time did, so nothing adds up. Launch is as fast as without that, 64 and 65 ms in 40 launches each.
 
 ## Beyond that
 

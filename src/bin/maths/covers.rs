@@ -22,12 +22,12 @@ use objc2_quartz_core::CALayer;
 
 use crate::{
     apple::{self, name},
-    draw::{Path, Words, flat, measure, outline, rect},
+    draw::{Path, Words, flat, measure, outline, rect, surface},
 };
 
 /// A picture as it is shown, and how wide it is for its height.
 #[derive(Clone)]
-struct Image(Retained<CGImage>, f64);
+struct Image(Retained<AnyObject>, f64);
 
 // SAFETY: an image never changes, and Apple allows using one on several threads.
 unsafe impl Send for Image {}
@@ -119,15 +119,23 @@ fn decode(file: &std::path::Path, size: usize) -> Option<Image> {
             name(c"kCGImageSourceThumbnailMaxPixelSize"),
         ];
         let wanted = NSDictionary::from_slices(&keys, &[&*yes, &*yes, &*size]);
-        let image = Retained::from_raw(apple::CGImageSourceCreateThumbnailAtIndex(
-            &source, 0, &wanted,
-        ))?;
+        let image: Retained<CGImage> = Retained::from_raw(
+            apple::CGImageSourceCreateThumbnailAtIndex(&source, 0, &wanted),
+        )?;
         #[expect(clippy::cast_precision_loss, reason = "a picture is small")]
         let (wide, tall) = (
             apple::CGImageGetWidth(&image) as f64,
             apple::CGImageGetHeight(&image) as f64,
         );
-        (wide > 0.0 && tall > 0.0).then(|| Image(image, wide / tall))
+        // macOS would make a copy of an image to show it, and keep both.
+        (wide > 0.0 && tall > 0.0).then(|| {
+            let size = NSSize::new(wide, tall);
+            let whole = NSRect::new(NSPoint::ZERO, size);
+            let picture = surface(size, 1.0, |context| {
+                apple::CGContextDrawImage(context, whole, &image);
+            });
+            Image(picture, wide / tall)
+        })
     }
 }
 
@@ -187,9 +195,8 @@ pub fn layers(
                 let corner = NSPoint::new((1.0 - w) / 2.0, (1.0 - h) / 2.0);
                 layer.setContentsRect(NSRect::new(corner, NSSize::new(w, h)));
             }
-            let content: &AnyObject = (*image).as_ref();
-            // SAFETY: an image is one of the things a layer can show.
-            unsafe { layer.setContents(Some(content)) };
+            // SAFETY: a surface is one of the things a layer can show.
+            unsafe { layer.setContents(Some(&image)) };
             vec![layer, outline(at, colours.line, 1.0, radius)]
         }
         None => drawn(at, picture, radius, texts),
