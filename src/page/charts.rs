@@ -1,7 +1,7 @@
 //! Time as charts: the weeks of a course, and the days of half a year. Each part says its exact
 //! value under the pointer.
 
-use super::{Act, CAPTION, Chart, Grade, Page, Part, Rect, Shape, Time, sheet::Sheet};
+use super::{Act, CAPTION, Chart, Font, Grade, Ink, Page, Part, Rect, Shape, Time, sheet::Sheet};
 use crate::{
     day::{Day, duration},
     today::Today,
@@ -166,6 +166,19 @@ pub fn days(sheet: &mut Sheet, today: &Today) {
         at,
         lead: if top > 0 { "Most: " } else { "" },
     };
+    // Each month over the week its first day is in, if it has room there.
+    let mut month = Day(start).month(1);
+    while month <= today.date {
+        let x = ((month.0 - start) / 7) as f64 * step;
+        let name = month.short();
+        let name = name.trim_start_matches("1 ");
+        let w_name = sheet.wide(name, Font::Small);
+        if x + w_name <= w {
+            sheet.text(sheet.x + x, sheet.y, w_name, name, Font::Small, Ink::Soft);
+        }
+        month = month.month(1);
+    }
+    sheet.y += 20.0;
     let h = 7.0 * step - SPACE;
     let reach = |part: &Rect| Rect {
         w: step.min(w - part.x),

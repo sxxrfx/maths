@@ -20,9 +20,9 @@ pub fn day(sheet: &mut Sheet, plan: &Plan, day: Day) {
     let last = Day(day.month(1).0 + 6);
     let leads = leads(plan, last);
     let on = |day: Day| leads.iter().filter(move |lead| lead.day == Some(day));
-    // The day first when one is under the other: that is what was asked for.
-    let gap = if sheet.narrow() { 24.0 } else { 32.0 };
-    sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| match index {
+    // A month without the names of its courses needs less room, so that its day stays beside it.
+    let parts = [if sheet.w > 900.0 { 2.2 } else { 1.3 }, 1.0];
+    sheet.columns(&parts, 28.0, 240.0, |sheet, index| match index {
         0 => month(sheet, plan, day, &|day| on(day).collect()),
         _ => {
             one(sheet, plan, day, &on(day).collect::<Vec<_>>());
@@ -87,7 +87,7 @@ fn month<'l>(sheet: &mut Sheet, plan: &Plan, shown: Day, on: &dyn Fn(Day) -> Vec
     sheet.y += 20.0;
     // Names of courses, or a square for each where there is no room for names.
     let names = step > 90.0;
-    let h = if names { 92.0 } else { 52.0 };
+    let h = if names { 92.0 } else { 46.0 };
     let (start, end) = (first.monday(), first.month(1));
     let weeks = (end.0 - start.0 + 6) / 7;
     for index in 0..weeks * 7 {
@@ -125,13 +125,13 @@ fn month<'l>(sheet: &mut Sheet, plan: &Plan, shown: Day, on: &dyn Fn(Day) -> Vec
             in_words(
                 sheet,
                 plan,
-                (x + 4.0, y + 29.0, step - SPACE - 8.0),
+                (x + 3.0, y + 29.0, step - SPACE - 6.0),
                 &blocks,
             );
         } else {
             for (index, (_, done)) in blocks.iter().take(4).enumerate() {
                 let x = x + 8.0 + index as f64 * 10.0;
-                sheet.put(x, y + 34.0, 8.0, 8.0, Shape::Block(*done));
+                sheet.put(x, y + 31.0, 8.0, 8.0, Shape::Block(*done));
             }
         }
         if day == shown {
@@ -161,7 +161,7 @@ fn in_words(
         }
         let name = subject.map_or("Review", |at| &plan.subjects()[at].name);
         let ink = if *done { Ink::Ink } else { Ink::Soft };
-        let item = sheet.text(x + 3.0, y + 1.0, w - 5.0, name, Font::Small, ink);
+        let item = sheet.text(x + 4.0, y + 1.0, w - 8.0, name, Font::Small, ink);
         if let Some(at) = subject {
             item.name = name.into();
             item.act = Some(Act::Go(Page::Course(plan.subjects()[*at].id.clone())));
@@ -171,7 +171,7 @@ fn in_words(
     if all > shown {
         let more = format!("{} more", all - shown);
         let y = y + shown as f64 * 19.0 + 1.0;
-        sheet.text(x + 3.0, y, w - 5.0, &more, Font::Small, Ink::Soft);
+        sheet.text(x + 4.0, y, w - 8.0, &more, Font::Small, Ink::Soft);
     }
 }
 
@@ -233,14 +233,11 @@ fn one(sheet: &mut Sheet, plan: &Plan, day: Day, turns: &[&Lead]) {
         sheet.paragraph(text, Font::Body, Ink::Soft);
         return;
     }
-    let (mut x, y) = (sheet.x, sheet.y);
-    for (minutes, word) in [(studied, "studied"), (planned, "planned")] {
-        if minutes > 0 {
-            sheet.y = y;
-            let most = if studied > 0 && planned > 0 { 28 } else { 44 };
-            x += sheet.number(x, &duration(minutes), word, most, sheet.x + w - x) + 28.0;
-        }
-    }
+    let times = [(studied, "studied"), (planned, "planned")];
+    let times = times.into_iter().filter(|(minutes, _)| *minutes > 0);
+    let times: Vec<_> = times.map(|(time, word)| (duration(time), word)).collect();
+    let times: Vec<_> = times.iter().map(|(time, word)| (&**time, *word)).collect();
+    sheet.numbers(&times, 44);
     sheet.y += 16.0;
     let studied = sessions.iter().map(|session| sitting(plan, session));
     let planned = turns.iter().map(|lead| {

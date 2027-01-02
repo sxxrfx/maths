@@ -214,8 +214,8 @@ fn ribbon(at: NSRect, hex: u32) -> Retained<CALayer> {
 
 /// Cloth, and the ink on it.
 const CLOTHS: [(u32, u32); 6] = [
-    (0x12476b, 0x9bdcfa),
-    (0x77492a, 0xffd9a6),
+    (0x0e2f4a, 0x9bdcfa),
+    (0x8f5a34, 0xffd9a6),
     (0x1d2f45, 0x6cc4ea),
     (0x5a3216, 0xf0b47a),
     (0x1f6a97, 0xe6f6ff),

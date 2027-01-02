@@ -5,7 +5,7 @@ use super::{
     home::go,
     plan::{Plan, called, cover, plural},
     run,
-    sheet::{Entry, GAP, Sheet, words},
+    sheet::{Entry, GAP, Piece, Sheet, words},
     videos,
 };
 use crate::{
@@ -106,23 +106,21 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
         line.push(plan.name(place.0));
         sheet.flow(line, Font::Body);
         sheet.y += 14.0;
-        let (x, w, y) = (sheet.x, sheet.w, sheet.y);
-        let mut at = x;
         let pages = match (section.page, subject.last_page(place.1)) {
             (Some(first), Some(last)) => Some((format!("{first} to {last}"), "pages")),
             (Some(first), None) => Some((first.to_string(), "first page")),
             (None, _) => None,
         };
-        if let Some((pages, caption)) = &pages {
-            at += sheet.number(at, pages, caption, 44, w) + 40.0;
-            sheet.y = y;
-        }
-        if section.set > 0 {
-            let caption = format!("of {} solved unaided", section.set);
-            let room = (x + w - at).max(40.0);
-            sheet.number(at, &section.unaided.to_string(), &caption, 44, room);
-        } else if pages.is_some() {
-            sheet.y = y + Font::Big(44).line() + 20.0;
+        let solved = (section.set > 0).then(|| {
+            let set = usize::try_from(section.set).unwrap_or(0);
+            let caption = format!("of {} unaided", plural(set, "exercise"));
+            (section.unaided.to_string(), caption)
+        });
+        let pages = pages.iter().map(|(text, of)| (&**text, *of));
+        let solved = solved.iter().map(|(text, of)| (&**text, &**of));
+        let numbers: Vec<_> = pages.chain(solved).collect();
+        if !numbers.is_empty() {
+            sheet.numbers(&numbers, 44);
         }
         sheet.y += 14.0;
         let (text, what) = if section.done {
@@ -227,8 +225,41 @@ fn grade(exercise: &Exercise) -> (Grade, &'static str) {
     }
 }
 
-/// The exercises of a section, each in a cell with how it went.
-fn cells(sheet: &mut Sheet, (id, label): (&str, &str), own: &[&Exercise], here: Option<&str>) {
+/// The exercises of a section, the easy ones first, each in a cell with how it went. The first
+/// that is still to do is marked as what to do now.
+fn cells(sheet: &mut Sheet, ids: (&str, &str), own: &[&Exercise], here: Option<&str>) {
+    let level = |exercise: &Exercise| match exercise.difficulty.as_str() {
+        "hard" => "Hard",
+        "medium" => "Medium",
+        _ => "Routine",
+    };
+    let groups = ["Routine", "Medium", "Hard"].map(|name| {
+        let own = own.iter().filter(|exercise| level(exercise) == name);
+        (name, own.copied().collect::<Vec<_>>())
+    });
+    let mut all = groups.iter().flat_map(|(_, own)| own);
+    let now = all.find(|exercise| grade(exercise).0 == Grade::ToDo);
+    let now = now.map(|exercise| &*exercise.label);
+    let several = groups.iter().filter(|(_, own)| !own.is_empty()).count() > 1;
+    let mut first = true;
+    for (name, own) in groups.iter().filter(|(_, own)| !own.is_empty()) {
+        if !std::mem::take(&mut first) {
+            sheet.y += 14.0;
+        }
+        if several {
+            sheet.paragraph(name, Font::Small, Ink::Soft);
+            sheet.y += 4.0;
+        }
+        row(sheet, ids, own, (here, now));
+    }
+}
+
+fn row(
+    sheet: &mut Sheet,
+    (id, label): (&str, &str),
+    own: &[&Exercise],
+    (here, now): (Option<&str>, Option<&str>),
+) {
     sheet.grid(own, 64.0, (6.0, 6.0), |sheet, exercise| {
         let (x, y, w) = (sheet.x, sheet.y, sheet.w);
         let (grade, state) = grade(exercise);
@@ -242,7 +273,12 @@ fn cells(sheet: &mut Sheet, (id, label): (&str, &str), own: &[&Exercise], here: 
             state.to_lowercase()
         );
         item.act = Some(Act::Go(page));
-        sheet.put(x + 10.0, y + 13.5, 11.0, 11.0, Shape::Grade(grade));
+        let shape = if now == Some(&*exercise.label) {
+            Shape::Square(Mark::Now)
+        } else {
+            Shape::Grade(grade)
+        };
+        sheet.put(x + 10.0, y + 13.5, 11.0, 11.0, shape);
         let ink = if grade == Grade::ToDo {
             Ink::Ink
         } else {
@@ -344,12 +380,28 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
     let (state, open) = match chapter {
         Some((at, chapter)) => {
             let state = plan.state(at, chapter);
-            (state.words, state.open)
+            let sections = plural(state.left, "more section");
+            let words = match state.left {
+                0 => state.words,
+                _ if state.passed => state.words,
+                _ => format!("Opens 3 days after {sections}"),
+            };
+            (words, state.open)
         }
         None => exam.map_or((String::new(), false), |exam| {
             (result(exam), exam.status == "upcoming")
         }),
     };
+    let taken: Vec<&&Exam> = exams
+        .iter()
+        .filter(|exam| exam.status != "upcoming")
+        .collect();
+    // The one result is the large one already. Only its day is missing.
+    let told = matches!(taken[..], [exam] if result(exam) == state);
+    let once = taken
+        .first()
+        .filter(|_| told)
+        .and_then(|exam| exam.taken_on);
     sheet.header(Ground::Blue, picture, |sheet| {
         sheet.title(&title, &title, 36, None);
         sheet.y += 8.0;
@@ -377,6 +429,15 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
         sheet.y += sheet.wrapped(sheet.x, sheet.y, sheet.w, &state, font, Ink::Ink);
         let item = sheet.items.last_mut().expect("how it stands");
         item.name.clone_from(&state);
+        if let Some(day) = once {
+            let day = Piece::Name {
+                text: day.near(plan.today.date),
+                name: day.long(),
+                act: Act::Go(Page::Day(day)),
+            };
+            sheet.y += 6.0;
+            sheet.flow(vec![words("Taken"), day], Font::Body);
+        }
         let tutor = match subject {
             Some(at) => plan.tutor(at),
             None => plan.today.planning.as_ref().map(|_| {
@@ -384,19 +445,15 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
                 ("Open the Planning tutor".to_owned(), act)
             }),
         };
-        if let Some((name, act)) = tutor {
+        if let Some((name, act)) = tutor.filter(|_| open) {
             sheet.y += 18.0;
-            sheet.button(sheet.x, "Take it with your tutor", open, act);
+            sheet.button(sheet.x, "Take it with your tutor", true, act);
             let item = sheet.items.last_mut().expect("the button");
             item.name = name;
             sheet.y += 38.0;
         }
     });
-    let taken: Vec<&&Exam> = exams
-        .iter()
-        .filter(|exam| exam.status != "upcoming")
-        .collect();
-    if !taken.is_empty() {
+    if !taken.is_empty() && !told {
         sheet.heading(&plural(taken.len(), "attempt"));
         let entries = taken.iter().map(|exam| {
             let day = exam.taken_on;

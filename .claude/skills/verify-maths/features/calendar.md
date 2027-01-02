@@ -8,6 +8,7 @@ A month with each day's courses, and beside it what was studied on one day or is
 - Studied courses stand on blue, planned ones are plain.
 - Every course, section, chapter and book on a day opens its page.
 - A day with nothing names the next one that has something.
+- From 800 wide the day stands beside the month. Going to another day keeps the place on the page, and Back leaves the calendar at once.
 
 ## How to get to it (user POV)
 

@@ -45,31 +45,8 @@ pub fn phases<'c>(courses: &[&'c record::Course]) -> Vec<(i64, Vec<&'c record::C
 // ---- All of them -------------------------------------------------------------
 
 pub fn all(sheet: &mut Sheet, plan: &Plan) {
-    let today = plan.today;
-    let count = |of: fn(&Subject) -> usize| plan.subjects().iter().map(of).sum::<usize>();
-    let (done, sections) = (
-        count(Subject::done),
-        count(|subject| subject.sections.len()),
-    );
-    let minutes: i64 = today.sittings.iter().map(|sitting| sitting.minutes).sum();
-    let gap = if sheet.narrow() { 24.0 } else { 44.0 };
-    sheet.columns(&[1.0, 1.0], gap, 260.0, |sheet, index| {
-        if index > 0 {
-            charts::days(sheet, today);
-            return;
-        }
-        let (x, y) = (sheet.x, sheet.y);
-        let caption = format!("of {sections} sections done");
-        let w = sheet.number(x, &done.to_string(), &caption, 56, sheet.w);
-        sheet.y = y;
-        let at = x + w + 40.0;
-        let room = (x + sheet.w - at).max(60.0);
-        sheet.number(at, &duration(minutes), "studied so far", 56, room);
-    });
-    sheet.y += 20.0;
-    let studied: Vec<usize> = (0..plan.subjects().len()).collect();
-    sheet.grid(&studied, 400.0, (12.0, 12.0), |sheet, &subject| {
-        progress(sheet, plan, subject);
+    sheet.grid(&plan.in_turn(), 400.0, (12.0, 12.0), |sheet, &subject| {
+        progress(sheet, plan, subject)
     });
     let studied = |row: &&record::Course| match plan.page_of(&row.id) {
         Page::Course(id) => !plan.subjects().iter().any(|subject| subject.id == id),
@@ -84,6 +61,33 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
             sheet.list(vec![entry.clone()]);
         });
     }
+    sheet.y += GAP;
+    so_far(sheet, plan);
+}
+
+/// Everything that was studied, and the last half year day by day.
+fn so_far(sheet: &mut Sheet, plan: &Plan) {
+    let today = plan.today;
+    let count = |of: fn(&Subject) -> usize| plan.subjects().iter().map(of).sum::<usize>();
+    let (done, sections) = (
+        count(Subject::done),
+        count(|subject| subject.sections.len()),
+    );
+    let minutes: i64 = today.sittings.iter().map(|sitting| sitting.minutes).sum();
+    let gap = if sheet.narrow() { 24.0 } else { 44.0 };
+    sheet.heading("So far");
+    sheet.columns(&[1.0, 1.0], gap, 260.0, |sheet, index| {
+        if index > 0 {
+            charts::days(sheet, today);
+            return;
+        }
+        let caption = format!("of {sections} sections done");
+        let all = [
+            (&*done.to_string(), &*caption),
+            (&*duration(minutes), "studied"),
+        ];
+        sheet.numbers(&all, 44);
+    });
 }
 
 /// A course that is not studied yet, as a line.
@@ -134,7 +138,10 @@ fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
         sheet.text(sheet.x, sheet.y, sheet.w, &text, Font::Body, Ink::Soft);
         sheet.y += 26.0;
         if let Some(now) = subject.now() {
-            sheet.flow(vec![words("Now"), plan.section_name((at, now))], Font::Body);
+            let first = plan.today.next.as_ref();
+            let first = first.is_some_and(|lead| lead.subject == at);
+            let here = words(if first { "Now" } else { "At" });
+            sheet.flow(vec![here, plan.section_name((at, now))], Font::Body);
         }
         sheet.y += 10.0;
         let strip = plan.strip(at);
@@ -423,19 +430,17 @@ pub fn chapter(sheet: &mut Sheet, plan: &Plan, id: &str, name: &str) {
         line.push(plan.name(at));
         sheet.flow(line, Font::Body);
         sheet.y += 14.0;
-        let (x, w, y) = (sheet.x, sheet.w, sheet.y);
-        let mut at = x;
-        if !pages.is_empty() {
-            let caption = if pages.contains(' ') {
-                "pages"
-            } else {
-                "first page"
-            };
-            at += sheet.number(at, &pages, caption, 44, w) + 40.0;
-            sheet.y = y;
-        }
-        let caption = format!("of {} done", plural(sections.len(), "section"));
-        sheet.number(at, &done.to_string(), &caption, 44, (x + w - at).max(40.0));
+        let (done, caption) = (
+            done.to_string(),
+            format!("of {} done", plural(sections.len(), "section")),
+        );
+        let of = match pages.contains(' ') {
+            true => "pages",
+            false => "first page",
+        };
+        let mut numbers = vec![(&*pages, of), (&*done, &*caption)];
+        numbers.retain(|(number, _)| !number.is_empty());
+        sheet.numbers(&numbers, 44);
     });
     let gap = if sheet.narrow() { 24.0 } else { 44.0 };
     sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| {

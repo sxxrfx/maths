@@ -36,6 +36,8 @@ pub struct State {
     pub words: String,
     pub open: bool,
     pub passed: bool,
+    /// So many sections are still to be done before it has a day.
+    pub left: usize,
 }
 
 impl<'a> Plan<'a> {
@@ -107,6 +109,42 @@ impl<'a> Plan<'a> {
             name: subject.name.clone(),
             act: Act::Go(Page::Course(subject.id.clone())),
         }
+    }
+
+    /// The studied courses, the one that comes first at the front.
+    pub fn in_turn(&self) -> Vec<usize> {
+        let today = self.today;
+        let leads: Vec<usize> = today
+            .next
+            .iter()
+            .chain(&today.then)
+            .map(|lead| lead.subject)
+            .collect();
+        let mut all: Vec<usize> = (0..self.subjects().len()).collect();
+        all.sort_by_key(|at| {
+            leads
+                .iter()
+                .position(|lead| lead == at)
+                .unwrap_or(usize::MAX)
+        });
+        all
+    }
+
+    /// The session that is under way, in many words and in few.
+    pub fn under_way(&self) -> Option<Vec<String>> {
+        let (clock, lead) = (self.today.clock.as_ref()?, self.today.next.as_ref()?);
+        let time = duration(clock.minutes(self.today.now));
+        let course = &self.subjects()[lead.subject].name;
+        let few = if lead.label.is_empty() {
+            course
+        } else {
+            &lead.label
+        };
+        Some(
+            [&lead.line(), few]
+                .map(|name| format!("{name}, {time}"))
+                .into(),
+        )
     }
 
     // ---- Chapters and sections -----------------------------------------------
@@ -316,6 +354,9 @@ impl<'a> Plan<'a> {
             .rfind(|exam| exam.status != "upcoming");
         let passed = last.filter(|exam| exam.status == "passed");
         let today = self.today.date;
+        let sections = own.sections.iter();
+        let left = sections.filter(|row| row.chapter == chapter && !row.done);
+        let left = left.count();
         let (words, open) = match (passed, own.check_opens(chapter)) {
             (Some(exam), _) => (
                 exam.score
@@ -326,9 +367,6 @@ impl<'a> Plan<'a> {
             (None, Some(day)) if day <= today => ("Open now".into(), true),
             (None, Some(day)) => (format!("Opens {}", small(&day.near(today))), false),
             (None, None) => {
-                let sections = own.sections.iter();
-                let left = sections.filter(|row| row.chapter == chapter && !row.done);
-                let left = left.count();
                 let s = if left == 1 { "" } else { "s" };
                 (format!("After {left} more section{s}"), false)
             }
@@ -337,6 +375,7 @@ impl<'a> Plan<'a> {
             words,
             open,
             passed: passed.is_some(),
+            left,
         }
     }
 

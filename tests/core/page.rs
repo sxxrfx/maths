@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use super::{Chance, Trial, words};
 use crate::{
     day::Day,
-    page::{Act, Content, Font, Ground, Item, Laid, NARROW, Page, Shape, has, lay_out},
+    page::{Act, Content, Font, Ground, Ink, Item, Laid, NARROW, Page, Shape, has, lay_out},
     shelf,
 };
 
@@ -537,7 +537,7 @@ fn charts_hold_with_nothing_one_session_many_and_a_long_break() {
 }
 
 #[test]
-fn a_long_name_is_never_cut_off_in_large_letters_or_on_a_tile() {
+fn a_long_name_is_never_cut_off_in_large_letters_or_as_a_link() {
     let trial = Trial::new();
     let long = "Introduction to Commutative Algebra and Algebraic Geometry for Beginners";
     trial.ok(&format!("set subject geo \"name={long}\""));
@@ -548,12 +548,16 @@ fn a_long_name_is_never_cut_off_in_large_letters_or_on_a_tile() {
         for (own, (_, items)) in walk(&trial, width) {
             for item in items {
                 let Shape::Text {
-                    text, font, wrap, ..
+                    text,
+                    font,
+                    wrap,
+                    ink,
+                    ..
                 } = &item.shape
                 else {
                     continue;
                 };
-                if !matches!(font, Font::Big(_) | Font::Serif(_)) {
+                if !matches!(font, Font::Big(_) | Font::Serif(_)) && *ink != Ink::Pen {
                     continue;
                 }
                 let (w, h) = measure(text, *font, if *wrap { item.at.w } else { 1e4 });
@@ -576,10 +580,15 @@ fn the_end_of_a_session_is_told_with_its_time_and_its_section() {
         blue.map(|item| item.name.clone()).collect::<Vec<_>>()
     };
     let words = told(true);
-    for name in ["50 min", "1.2 Adding, Numbers", "Undo the last session"] {
+    for name in [
+        "50 min of",
+        "Numbers",
+        "1.2 Adding, Numbers",
+        "Undo the last session",
+    ] {
         assert!(words.iter().any(|word| word == name), "{name}: {words:?}");
     }
-    assert!(!told(false).contains(&"50 min".to_owned()));
+    assert!(!told(false).contains(&"50 min of".to_owned()));
 }
 
 #[test]
@@ -608,4 +617,68 @@ fn a_month_shows_what_was_studied_and_what_is_planned() {
             .any(|item| matches!(item.shape, Shape::Block(true)))
     );
     const { assert!(440.0 < NARROW) };
+}
+
+/// A running session is in reach from everywhere, and the page it is on does not say it twice.
+#[test]
+fn a_running_session_is_told_on_every_other_page() {
+    let trial = full();
+    for width in WIDTHS {
+        for (own, (page, items)) in walk(&trial, width) {
+            let told = |item: &&Item| item.name.starts_with("Under way: A ");
+            let told: Vec<&Item> = items.iter().filter(told).collect();
+            if page == Page::Today {
+                assert!(told.is_empty(), "{width}");
+                continue;
+            }
+            assert_eq!(told.len(), 1, "{own} at {width}");
+            assert_eq!(told[0].act, Some(Act::Go(Page::Today)));
+        }
+    }
+    trial.ok("stop geo");
+    let items = page(&trial, &Page::Courses);
+    assert!(!names(&items).iter().any(|name| name.starts_with("Under")));
+}
+
+/// What starts a section stands under its pages, where the way to end it appears.
+#[test]
+fn start_and_finish_stand_in_one_place() {
+    let trial = Trial::new();
+    for width in WIDTHS {
+        let button = || {
+            let items = shown(&trial, &Page::Today, false, width);
+            let main = |item: &&Item| matches!(item.shape, Shape::Button { main: true, .. });
+            let item = items.iter().find(main).expect("a button to press first");
+            (item.at.x, item.at.y, item.name.clone())
+        };
+        let start = button();
+        trial.ok("start --quiet");
+        let finish = button();
+        trial.ok("discard");
+        assert_eq!(start.2, "Start");
+        assert!(finish.2.starts_with("Finish "), "{finish:?}");
+        assert_eq!((start.0, start.1), (finish.0, finish.1), "{width}");
+    }
+}
+
+#[test]
+fn a_check_can_be_taken_once_it_is_open() {
+    let trial = Trial::new();
+    trial.ok("set section geo/A \"chapter=Shapes\"\nset section geo/B \"chapter=Shapes\"");
+    trial.ok("set subject geo thread=t3code://threads/env/geo");
+    let take = |trial: &Trial| {
+        let items = page(trial, &of("check:geo/Shapes"));
+        let button = |item: &Item| matches!(item.shape, Shape::Button { .. });
+        let said = names(&items).join("\n");
+        (items.iter().any(button), said)
+    };
+    let (offered, said) = take(&trial);
+    assert!(
+        !offered && said.contains("Opens 3 days after 2 more sections"),
+        "{said}"
+    );
+    trial.ok("unit done geo A\nunit done geo B");
+    assert!(!take(&trial).0);
+    trial.later(3);
+    assert!(take(&trial).0);
 }

@@ -517,8 +517,13 @@ fn calendar(t: &Trial) {
     t.on("geo/A");
     t.press("Back");
     t.on("2026-12-28");
+    // From day to day is one page that turns, so one step leads out of it.
+    t.press("Day after");
+    t.on("2026-12-29");
     t.press("Month before");
     t.shows(&["November 2026"]);
+    t.press("Back");
+    t.on("today");
     t.app("show 2026-12-09");
     t.shows(&["1 h 10 min", "studied", "Review"]);
     t.press("Numbers");
@@ -567,6 +572,8 @@ fn window(t: &Trial) {
         controls.retain(|name| !name.contains(" by "));
         // What comes next moves before the contents in a narrow one.
         controls.sort_unstable();
+        // Their names are on the shelf and in the list below it.
+        controls.dedup();
         controls
     };
     // On a small screen it opens smaller than this.
