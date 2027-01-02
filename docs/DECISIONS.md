@@ -38,7 +38,7 @@ The ground is nearly black, with blues, one brown and a yellow that means now, a
 
 Titles are in STIX Two, the serif that macOS has for mathematics. Everything else is in the Mac's own letters.
 
-Today's page is a shelf: the book being read stands in front with its ribbon, and the other courses' books beside it. Under it the sitting is a row of parts, each as wide as its minutes. A yellow line fills them while the clock runs.
+Today's page is a shelf: the book being read stands in front with a ribbon at its top, and the other courses' books beside it. Under it the sitting is a row of parts, each as wide as its minutes. A yellow line fills them while the clock runs.
 
 `docs/PAGES.md` says what each page shows, in which order, and what each colour means.
 

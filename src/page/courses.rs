@@ -5,12 +5,12 @@ use super::{
     home::{contents, go},
     plan::{self, Course, Plan, called, cover, plural},
     section::{check_entry, exam_entry, section_entry},
-    sheet::{Entry, GAP, Sheet, words},
+    sheet::{Entry, GAP, Piece, Sheet, words},
     videos,
 };
 use crate::{
     day::duration,
-    plan::{Section, Subject},
+    plan::{Section, Step, Subject},
     record,
     shelf::Book,
 };
@@ -137,11 +137,15 @@ fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
         let text = format!("{done} of {} done", plural(all, "section"));
         sheet.text(sheet.x, sheet.y, sheet.w, &text, Font::Body, Ink::Soft);
         sheet.y += 26.0;
-        if let Some(now) = subject.now() {
+        let here = match subject.step(plan.today.date, 0) {
+            Step::Check(chapter) => Some((" the check of", plan.check_name(at, &chapter))),
+            _ => subject.now().map(|now| ("", plan.section_name((at, now)))),
+        };
+        if let Some((what, name)) = here {
             let first = plan.today.next.as_ref();
             let first = first.is_some_and(|lead| lead.subject == at);
-            let here = words(if first { "Now" } else { "At" });
-            sheet.flow(vec![here, plan.section_name((at, now))], Font::Body);
+            let here = if first { "Now" } else { "At" };
+            sheet.flow(vec![words(format!("{here}{what}")), name], Font::Body);
         }
         sheet.y += 10.0;
         let strip = plan.strip(at);
@@ -230,13 +234,7 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
         if let Some(at) = course.subject {
             let subject = &plan.subjects()[at];
             let (x, w, y) = (sheet.x, sheet.w, sheet.y);
-            if let Some(now) = subject.now() {
-                let mut line = vec![words("You are at"), plan.section_name((at, now))];
-                let pages = plan.pages((at, now));
-                if !pages.is_empty() {
-                    line.push(words(". "));
-                    line.extend(pages);
-                }
+            if let Some(line) = where_at(plan, at) {
                 sheet.flow(line, Font::Body);
             } else if !subject.sections.is_empty() {
                 sheet.paragraph("Every section is done.", Font::Body, Ink::Soft);
@@ -252,6 +250,23 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
             about(sheet, row, course.subject.is_some());
         }
     });
+}
+
+/// The check or the section a course has come to; none at its end.
+fn where_at(plan: &Plan, at: usize) -> Option<Vec<Piece>> {
+    let subject = &plan.subjects()[at];
+    if let Step::Check(chapter) = subject.step(plan.today.date, 0) {
+        let check = plan.check_name(at, &chapter);
+        return Some(vec![words("You are at the check of"), check]);
+    }
+    let now = subject.now()?;
+    let mut line = vec![words("You are at"), plan.section_name((at, now))];
+    let pages = plan.pages((at, now));
+    if !pages.is_empty() {
+        line.push(words(". "));
+        line.extend(pages);
+    }
+    Some(line)
 }
 
 /// Where a course belongs, and what there is to know about it.

@@ -345,6 +345,22 @@ impl<'a> Plan<'a> {
         )
     }
 
+    /// The check a session was for.
+    pub fn exam_of(&self, session: &Session) -> Option<&'a Exam> {
+        let mut exams = self.record.exams.iter();
+        exams.find(|exam| Some(exam.id) == session.exam)
+    }
+
+    /// The chapter a check is on, as a way to that check.
+    pub fn check_name(&self, subject: usize, chapter: &str) -> Piece {
+        let subject = &self.subjects()[subject];
+        Piece::Name {
+            text: chapter.into(),
+            name: format!("Check: {chapter}, {}", subject.name),
+            act: Act::Go(Page::Check(format!("{}/{chapter}", subject.id))),
+        }
+    }
+
     /// How the check on a chapter stands.
     pub fn state(&self, subject: usize, chapter: &str) -> State {
         let own = &self.subjects()[subject];
@@ -354,9 +370,11 @@ impl<'a> Plan<'a> {
             .rfind(|exam| exam.status != "upcoming");
         let passed = last.filter(|exam| exam.status == "passed");
         let today = self.today.date;
-        let sections = own.sections.iter();
-        let left = sections.filter(|row| row.chapter == chapter && !row.done);
-        let left = left.count();
+        // The sections before the chapter come first, so they count too.
+        let mut sections = own.sections.iter();
+        let until = sections.rposition(|row| row.chapter == chapter && !row.done);
+        let ahead = own.sections.iter().take(until.map_or(0, |last| last + 1));
+        let left = ahead.filter(|row| !row.done).count();
         let (words, open) = match (passed, own.check_opens(chapter)) {
             (Some(exam), _) => (
                 exam.score

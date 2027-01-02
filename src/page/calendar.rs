@@ -4,6 +4,7 @@ use super::{
     Act, Font, Ground, Ink, Mark, Page, Shape,
     home::turn,
     plan::{Plan, cover},
+    section::{exam_title, result},
     sheet::{Entry, Piece, Sheet, words},
 };
 use crate::{
@@ -43,7 +44,7 @@ fn next(sheet: &mut Sheet, shown: Day, mut planned: impl Iterator<Item = Day> + 
             name: day.long(),
             act: Act::Go(Page::Day(day)),
         };
-        sheet.flow(vec![words("The next turn is on"), name], Font::Body);
+        sheet.flow(vec![words("The next block is on"), name], Font::Body);
     }
 }
 
@@ -267,16 +268,13 @@ fn sitting(plan: &Plan, session: &Session) -> Entry {
         };
     };
     let place = session.section.and_then(|id| plan.place_of(id));
-    let exam = session.exam.and_then(|id| {
-        let mut exams = plan.record.exams.iter();
-        exams.find(|exam| exam.id == id)
-    });
+    let exam = plan.exam_of(session);
     let own = &plan.subjects()[subject];
     let (title, name, act) = match (place.map(|place| plan.section_name(place)), exam) {
         (Some(Piece::Name { text, name, act }), _) => (text, name, act),
         (_, Some(exam)) => (
-            exam.title.clone(),
-            exam.title.clone(),
+            exam_title(exam),
+            exam_title(exam),
             Act::Go(plan.check_page(exam)),
         ),
         _ => (
@@ -293,6 +291,9 @@ fn sitting(plan: &Plan, session: &Session) -> Entry {
     if let Some(place) = place {
         under.push(words(". "));
         under.extend(plan.pages(place));
+    }
+    if let Some(exam) = exam {
+        under.push(words(format!(". {}", result(exam))));
     }
     under.extend(note(session));
     Entry {

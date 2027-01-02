@@ -10,8 +10,8 @@ use super::{
 };
 use crate::{
     day::duration,
-    plan::{self, Place},
-    record::{Exam, Exercise},
+    plan::{self, Place, Step},
+    record::{Exam, Exercise, Video},
 };
 
 /// A section as a line: how it stands, its name and its page.
@@ -63,8 +63,14 @@ pub fn exam_entry(plan: &Plan, exam: &Exam) -> Entry {
     }
 }
 
+/// What a check is called: by its chapter, whatever its own title is.
+pub fn exam_title(exam: &Exam) -> String {
+    let chapter = exam.chapter.as_ref().filter(|_| exam.kind == "chapter");
+    chapter.map_or_else(|| exam.title.clone(), |chapter| format!("Check: {chapter}"))
+}
+
 /// `Passed, 4/5`.
-fn result(exam: &Exam) -> String {
+pub fn result(exam: &Exam) -> String {
     let word = match exam.status.as_str() {
         "passed" => "Passed",
         "failed" => "Not passed",
@@ -129,12 +135,15 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
             ("Mark as done", "done")
         };
         let more = run(&["unit", what, id, label]);
-        go(sheet, plan, place.0, Some(place.1), Some((text, more)));
+        let step = Step::Section(place.1);
+        go(sheet, plan, place.0, Some(&step), Some((text, more)));
     });
     let gap = if sheet.narrow() { 24.0 } else { 44.0 };
     let own: Vec<_> = own(plan, section.id);
+    // The next one of the course is for what is still to be read.
+    let wanted = |video: &&Video| !section.done || video.section == Some(section.id);
     let video = |sheet: &mut Sheet| {
-        let Some(video) = plan.video_for(place) else {
+        let Some(video) = plan.video_for(place).filter(wanted) else {
             return;
         };
         sheet.heading(if video.section == Some(section.id) {
@@ -163,7 +172,7 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
                 };
                 sheet.paragraph(text, Font::Body, Ink::Soft);
             }
-            cells(sheet, (id, label), &own, None);
+            cells(sheet, (id, label), &own, None, section.done);
             sittings(sheet, plan, section.id);
             return;
         }
@@ -226,8 +235,8 @@ fn grade(exercise: &Exercise) -> (Grade, &'static str) {
 }
 
 /// The exercises of a section, the easy ones first, each in a cell with how it went. The first
-/// that is still to do is marked as what to do now.
-fn cells(sheet: &mut Sheet, ids: (&str, &str), own: &[&Exercise], here: Option<&str>) {
+/// that is still to do is marked as what to do now, unless the section is `done`.
+fn cells(sheet: &mut Sheet, ids: (&str, &str), own: &[&Exercise], here: Option<&str>, done: bool) {
     let level = |exercise: &Exercise| match exercise.difficulty.as_str() {
         "hard" => "Hard",
         "medium" => "Medium",
@@ -238,7 +247,7 @@ fn cells(sheet: &mut Sheet, ids: (&str, &str), own: &[&Exercise], here: Option<&
         (name, own.copied().collect::<Vec<_>>())
     });
     let mut all = groups.iter().flat_map(|(_, own)| own);
-    let now = all.find(|exercise| grade(exercise).0 == Grade::ToDo);
+    let now = all.find(|exercise| !done && grade(exercise).0 == Grade::ToDo);
     let now = now.map(|exercise| &*exercise.label);
     let several = groups.iter().filter(|(_, own)| !own.is_empty()).count() > 1;
     let mut first = true;
@@ -251,6 +260,30 @@ fn cells(sheet: &mut Sheet, ids: (&str, &str), own: &[&Exercise], here: Option<&
             sheet.y += 4.0;
         }
         row(sheet, ids, own, (here, now));
+    }
+    legend(sheet, own);
+}
+
+/// What the shapes say that are neither solved nor still to do.
+fn legend(sheet: &mut Sheet, own: &[&Exercise]) {
+    let (x, mut next) = (sheet.x, sheet.x);
+    for (shape, word) in [
+        (Grade::Hint, "Solved with a hint"),
+        (Grade::Unsolved, "Not solved"),
+    ] {
+        if !own.iter().any(|exercise| grade(exercise).0 == shape) {
+            continue;
+        }
+        let y = sheet.y + 14.0;
+        sheet.put(next, y + 3.5, 11.0, 11.0, Shape::Grade(shape));
+        let w = sheet.wide(word, Font::Small);
+        sheet
+            .text(next + 19.0, y, w, word, Font::Small, Ink::Soft)
+            .name = word.into();
+        next += 19.0 + w + 20.0;
+    }
+    if next > x {
+        sheet.y += 14.0 + Font::Small.line();
     }
 }
 
@@ -354,7 +387,8 @@ pub fn exercise(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str, exercise:
         sheet.y += 38.0;
     });
     sheet.heading("Exercises of the section");
-    cells(sheet, (id, label), &own, Some(exercise));
+    let done = subject.sections[place.1].done;
+    cells(sheet, (id, label), &own, Some(exercise), done);
 }
 
 // ---- A check -----------------------------------------------------------------
@@ -437,6 +471,19 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
             };
             sheet.y += 6.0;
             sheet.flow(vec![words("Taken"), day], Font::Body);
+        }
+        // Where it is the next turn of its course, it starts and ends as a section does.
+        if let Some((at, chapter)) = chapter {
+            let own = &plan.subjects()[at];
+            let step = Step::Check(chapter.into());
+            let clock = plan.today.clock.as_ref();
+            let running = clock.is_some_and(|clock| clock.subject == own.id && clock.step == step);
+            let next = own.status == "active" && own.step(plan.today.date, 0) == step;
+            if running || open && next {
+                sheet.y += 18.0;
+                go(sheet, plan, at, Some(&step), None);
+                return;
+            }
         }
         let tutor = match subject {
             Some(at) => plan.tutor(at),
