@@ -1,0 +1,721 @@
+//! Today: the book to open now, its section and pages, and the time it takes. Then what follows,
+//! and how the week is going.
+
+use super::{
+    Act, Font, Ground, Ink, Kind, Mark, Page, Picture, Rect, Shape,
+    plan::{self, Plan, called, cover, plural},
+    run,
+    sheet::{Entry, GAP, Piece, Sheet, words},
+};
+use crate::{
+    ahead::BLOCK,
+    day::{Day, duration},
+    plan::{Place, Step},
+    today::Lead,
+};
+
+pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
+    let today = plan.today;
+    if today.finished() || ended && today.last.is_some() {
+        result(sheet, plan);
+    }
+    let Some(lead) = &today.next else {
+        sheet.title(
+            "No courses in the order",
+            "No courses in the order",
+            42,
+            None,
+        );
+        sheet.y += 8.0;
+        let text = "Agree one with the Planning tutor, or with `maths order proofs la calc`.";
+        sheet.paragraph(text, Font::Body, Ink::Soft);
+        sheet.y += GAP;
+        week(sheet, plan);
+        return;
+    };
+    shelf(sheet, plan, lead);
+    sheet.y += 16.0;
+    sitting(sheet, plan, lead);
+    if let (false, None, false, Some(last)) = (today.finished(), &today.clock, ended, &today.last) {
+        sheet.y += 12.0;
+        undo(sheet, plan, &last.id, "Just now:".into());
+    }
+    sheet.y += 24.0;
+    let gap = if sheet.narrow() { 24.0 } else { 44.0 };
+    sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| match index {
+        0 => contents(sheet, plan, lead.subject),
+        _ => {
+            after(sheet, plan);
+            week(sheet, plan);
+        }
+    });
+}
+
+/// What the last session came to.
+fn result(sheet: &mut Sheet, plan: &Plan) {
+    let today = plan.today;
+    sheet.tile(Ground::Blue, |sheet| {
+        let (big, mut text) = if today.finished() {
+            sheet.title("Done for today", "Done for today", 42, None);
+            sheet.y += 4.0;
+            (None, format!("{} today.", duration(today.minutes)))
+        } else {
+            (today.last.as_ref().map(|last| last.minutes), String::new())
+        };
+        if let Some(minutes) = big {
+            let line = Font::Big(44);
+            let time = duration(minutes);
+            sheet
+                .text(sheet.x, sheet.y, sheet.w, &time, line, Ink::Ink)
+                .name = time.clone();
+            sheet.y += line.line() + 4.0;
+        }
+        if let Some(last) = &today.last {
+            undo(sheet, plan, &last.id, std::mem::take(&mut text));
+        }
+    });
+    sheet.y += 24.0;
+}
+
+/// What the last session was, and the way to take it back.
+fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: String) {
+    let mut line = vec![words(before)];
+    let last = plan.record.sessions.last();
+    let minutes = last.map_or(0, |last| last.minutes);
+    match plan.subjects().iter().position(|row| row.id == id) {
+        Some(at) => line.push(plan.name(at)),
+        None => line.push(words("Review")),
+    }
+    let section = last
+        .filter(|last| last.finished)
+        .and_then(|last| last.section);
+    match section.and_then(|id| plan.place_of(id)) {
+        Some(place) => line.extend([words(":"), plan.section_name(place), words("is done.")]),
+        None => line.push(words(format!(", {}.", duration(minutes)))),
+    }
+    line.push(Piece::Name {
+        text: "Undo".into(),
+        name: "Undo the last session".into(),
+        act: run(&["undo", id]),
+    });
+    line.retain(|piece| !matches!(piece, Piece::Words(words) if words.is_empty()));
+    sheet.flow(line, Font::Body);
+}
+
+// ---- The shelf ---------------------------------------------------------------
+
+/// The book being read stands in front with its ribbon, and the other courses' beside it.
+fn shelf(sheet: &mut Sheet, plan: &Plan, lead: &Lead) {
+    #![expect(clippy::cast_precision_loss, reason = "a few books")]
+    const OTHER: (f64, f64) = (66.0, 99.0);
+    const BETWEEN: f64 = 14.0;
+    let (x, w, top) = (sheet.x, sheet.w, sheet.y);
+    let narrow = sheet.narrow();
+    let front = if narrow {
+        (112.0, 168.0)
+    } else {
+        (172.0, 258.0)
+    };
+    let books: Vec<_> = (0..plan.subjects().len())
+        .filter(|&at| at != lead.subject && plan.subjects()[at].status == "active")
+        .filter_map(|at| Some((at, plan.own_book(at)?)))
+        .collect();
+    let beside = if sheet.w < 900.0 {
+        0
+    } else {
+        books.len().min(4)
+    };
+    let taken = match beside {
+        0 => 0.0,
+        count => 28.0 + count as f64 * (OTHER.0 + BETWEEN) - BETWEEN,
+    };
+    let book = plan.own_book(lead.subject);
+    if book.is_some() {
+        sheet.x += front.0 + if narrow { 16.0 } else { 28.0 };
+        sheet.w = x + w - taken - sheet.x;
+    }
+    say(sheet, plan, lead, top + front.1);
+    let floor = (sheet.y + 18.0).max(top + front.1);
+    (sheet.x, sheet.w) = (x, w);
+    if let Some(book) = book {
+        let at = Rect {
+            x,
+            y: floor - front.1,
+            w: front.0,
+            h: front.1,
+        };
+        let kind = Kind::Standing { ribbon: true };
+        stand(sheet, at, &book, kind);
+    }
+    for (index, (at, book)) in books.iter().take(beside).enumerate() {
+        let at_x = x + w - OTHER.0 - (beside - 1 - index) as f64 * (OTHER.0 + BETWEEN);
+        let y = floor - OTHER.1;
+        let subject = &plan.subjects()[*at];
+        if let Some(page) = subject.now().and_then(|now| subject.sections[now].page) {
+            let text = format!("p. {page}");
+            sheet.text(at_x, y - 22.0, OTHER.0, &text, Font::Small, Ink::Soft);
+        }
+        let place = Rect {
+            x: at_x,
+            y,
+            w: OTHER.0,
+            h: OTHER.1,
+        };
+        stand(sheet, place, book, Kind::Standing { ribbon: false });
+    }
+    // From edge to edge, as a shelf goes on behind its frame.
+    sheet.put(0.0, floor, sheet.width, 4.0, Shape::Shelf);
+    sheet.y = floor + 4.0;
+}
+
+fn stand(sheet: &mut Sheet, at: Rect, book: &crate::shelf::Book, kind: Kind) {
+    let picture = Picture {
+        kind,
+        ..cover(book)
+    };
+    let act = Act::Go(Page::Book(book.key.clone()));
+    sheet.picture(at, picture, called(book), Some(act));
+}
+
+/// What to do now, from which pages and for how long. The numbers stand at the foot.
+fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
+    let today = plan.today;
+    let narrow = sheet.narrow();
+    let subject = &plan.subjects()[lead.subject];
+    let id = subject.id.as_str();
+    let mut course = vec![plan.name(lead.subject)];
+    if lead.tutor {
+        course.push(Piece::Words(", with your tutor".into()));
+    }
+    sheet.flow(course, Font::Body);
+    sheet.y += 2.0;
+    if let Piece::Name { text, name, act } = plan.lead_name(lead) {
+        sheet.title(&text, &name, if narrow { 30 } else { 50 }, Some(act));
+    }
+    let size = if narrow { 28 } else { 44 };
+    let tall = Font::Big(size).line() + 20.0;
+    let buttons = if narrow { 50.0 } else { 0.0 };
+    let clock = today.clock.as_ref();
+    let more = if clock.is_some() { 64.0 } else { 0.0 };
+    sheet.y = (sheet.y + 14.0).max(foot - 18.0 - tall - buttons - more);
+    let (x, y) = (sheet.x, sheet.y);
+    let pages = today.place_of(lead).map(|(at, index)| {
+        let subject = &plan.subjects()[at];
+        (subject.sections[index].page, subject.last_page(index))
+    });
+    let mut at = x;
+    let room = sheet.w;
+    let (pages, caption) = match pages {
+        Some((Some(first), Some(last))) => (format!("{first} to {last}"), "pages"),
+        Some((Some(first), None)) => (first.to_string(), "first page"),
+        _ => (String::new(), ""),
+    };
+    if !pages.is_empty() {
+        at += sheet.number(at, &pages, caption, size, room) + if narrow { 20.0 } else { 36.0 };
+        sheet.y = y;
+    }
+    if let Some(clock) = clock {
+        let minutes = clock.minutes(today.now);
+        let text = minutes.to_string();
+        let caption = format!("of {BLOCK} minutes");
+        sheet.number(at, &text, &caption, size, x + room - at);
+        sheet.y = y + tall + 12.0;
+        running(sheet, plan, lead, id);
+        return;
+    }
+    let minutes = BLOCK.to_string();
+    at += sheet.number(at, &minutes, "minutes", size, x + room - at);
+    let (text, main) = if today.finished() {
+        ("Do one more", false)
+    } else {
+        ("Start", true)
+    };
+    let start = run(&["start"]);
+    let w = sheet.wide(text, Font::Strong) + 64.0;
+    if !narrow && at + 24.0 + w <= x + room {
+        sheet.y = y + tall - 48.0;
+        sheet.button_of(x + room - w, text, main, 48.0, start);
+        sheet.y = y + tall;
+    } else {
+        sheet.y = y + tall + 10.0;
+        sheet.button_of(x, text, main, 44.0, start);
+        sheet.y += 44.0;
+    }
+}
+
+/// The ways to start a course from its own page or from a section's, or to end the session that
+/// is under way there. `more` is a button that stands beside them.
+pub fn go(
+    sheet: &mut Sheet,
+    plan: &Plan,
+    subject: usize,
+    section: Option<usize>,
+    more: Option<(&str, Act)>,
+) {
+    let today = plan.today;
+    let own = &plan.subjects()[subject];
+    let id = own.id.as_str();
+    let here = |step: &Step| section.is_none_or(|section| *step == Step::Section(section));
+    let x = sheet.x;
+    if let (Some(clock), Some(lead)) = (&today.clock, &today.next)
+        && clock.subject == own.id
+        && here(&clock.step)
+    {
+        running(sheet, plan, lead, id);
+        return;
+    }
+    let mut next = x;
+    let now = own.status == "active" && here(&own.step(today.date, 0));
+    if now && today.clock.is_none() {
+        next = sheet.button(next, "Start", true, run(&["start", id]));
+    }
+    if now
+        && today
+            .next
+            .as_ref()
+            .is_some_and(|lead| lead.subject != subject)
+    {
+        next = sheet.button(next, "Do this next", false, run(&["first", id]));
+    }
+    if let Some((text, act)) = more {
+        next = sheet.button(next, text, false, act);
+    }
+    let label = section.map(|section| own.sections[section].label.as_str());
+    let mut y = sheet.y + 9.0;
+    if next > x {
+        sheet.y += 38.0;
+        next += 6.0;
+    } else {
+        y = sheet.y;
+        sheet.y += 20.0;
+    }
+    for (text, name, act) in openers(plan, subject, label) {
+        if next + sheet.wide(text, Font::Body) > x + sheet.w {
+            (next, y) = (x, sheet.y + 8.0);
+            sheet.y += 28.0;
+        }
+        next = sheet.link(next, y, text, &name, act);
+    }
+}
+
+/// What a course or a section opens outside the app.
+fn openers(plan: &Plan, subject: usize, label: Option<&str>) -> Vec<(&'static str, String, Act)> {
+    let mut links = Vec::new();
+    if let Some((name, act)) = plan.tutor(subject) {
+        links.push(("Tutor", name, act));
+    }
+    let subject = &plan.subjects()[subject];
+    if subject.file.is_some() {
+        let mut open = vec!["open", &subject.id, "book"];
+        open.extend(label);
+        links.push((
+            "Open the book",
+            format!("Open {}", subject.book),
+            run(&open),
+        ));
+    }
+    links
+}
+
+/// The ways to end a session, and what it is done with.
+fn running(sheet: &mut Sheet, plan: &Plan, lead: &Lead, id: &str) {
+    let x = sheet.x;
+    let step = plan.today.clock.as_ref().map(|clock| &clock.step);
+    let x = match step {
+        Some(Step::Section(_)) => {
+            let text = format!("Finish {}", lead.label);
+            sheet.button(x, &text, true, run(&["stop", id, "--finish"]))
+        }
+        _ => {
+            let x = sheet.button(x, "Passed", true, run(&["stop", id, "--passed"]));
+            sheet.button(x, "Not passed", false, run(&["stop", id, "--failed"]))
+        }
+    };
+    let mut x = sheet.button(x, "Stop here for now", false, run(&["stop", id])) + 6.0;
+    let mut links = openers(plan, lead.subject, None);
+    let discard = run(&["discard", id]);
+    links.push(("Discard", "Discard this session".into(), discard));
+    let wide: f64 = links
+        .iter()
+        .map(|(text, ..)| sheet.wide(text, Font::Body) + 18.0)
+        .sum();
+    let mut y = sheet.y + 9.0;
+    sheet.y += 38.0;
+    if x + wide > sheet.x + sheet.w + 18.0 {
+        (x, y) = (sheet.x, sheet.y + 8.0);
+        sheet.y += 28.0;
+    }
+    for (text, name, act) in links {
+        x = sheet.link(x, y, text, &name, act);
+    }
+}
+
+// ---- The sitting -------------------------------------------------------------
+
+/// One part of a sitting.
+struct Part {
+    minutes: i64,
+    title: &'static str,
+    under: String,
+    name: String,
+    on: Ground,
+    act: Act,
+}
+
+/// The sitting as its parts, each as wide as it is long. They fill as the clock runs.
+fn sitting(sheet: &mut Sheet, plan: &Plan, lead: &Lead) {
+    #![expect(clippy::cast_precision_loss, reason = "a few minutes")]
+    const SPACE: f64 = 4.0;
+    let today = plan.today;
+    let parts = match today.place_of(lead) {
+        Some(place) if !lead.tutor => parts(plan, place),
+        _ => {
+            let subject = &plan.subjects()[lead.subject];
+            let act = plan.tutor(lead.subject).map(|(_, act)| act);
+            let course = Act::Go(Page::Course(subject.id.clone()));
+            vec![Part {
+                minutes: BLOCK,
+                title: "With your tutor",
+                under: String::new(),
+                name: format!("Meet the {} tutor", subject.name),
+                on: Ground::Blue,
+                act: act.unwrap_or(course),
+            }]
+        }
+    };
+    let spent = today.clock.as_ref().map(|clock| clock.minutes(today.now));
+    let mut left = spent.unwrap_or(0) as f64;
+    let narrow = sheet.narrow();
+    let (x, w, below) = (sheet.x, sheet.w, sheet.on);
+    // A part too short for its words still shows them, unless they are long.
+    let needs = |sheet: &Sheet, part: &Part| {
+        let number = sheet.wide(&part.minutes.to_string(), Font::Big(28));
+        let title = sheet.wide(part.title, Font::Strong);
+        let words = title.max(sheet.wide(&part.under, Font::Small));
+        (14.0 + number + 12.0 + words + 14.0).min(w * 0.24)
+    };
+    let least: Vec<f64> = parts.iter().map(|part| needs(sheet, part)).collect();
+    let all: f64 = parts.iter().map(|part| part.minutes as f64).sum();
+    let free = w - SPACE * (parts.len() as f64 - 1.0);
+    let share = |minutes: i64| minutes as f64 / all * free;
+    // What the short ones get comes from the long ones.
+    let over = |(part, least): (&Part, &f64)| share(part.minutes) - least;
+    let over: Vec<f64> = parts.iter().zip(&least).map(over).collect();
+    let short: f64 = over.iter().map(|over| (-over).max(0.0)).sum();
+    let long: f64 = over.iter().map(|over| over.max(0.0)).sum();
+    let h = if narrow { 52.0 } else { 74.0 };
+    let mut at = x;
+    for (part, (least, over)) in parts.into_iter().zip(least.into_iter().zip(over)) {
+        let wide = if narrow {
+            w
+        } else {
+            least + over.max(0.0) * (1.0 - short / long.max(1.0))
+        };
+        let y = sheet.y;
+        sheet.on = part.on;
+        let item = sheet.put(at, y, wide, h, Shape::Tile);
+        (item.name, item.act) = (part.name, Some(part.act));
+        let number = part.minutes.to_string();
+        let font = Font::Big(28);
+        let size = sheet.wide(&number, font);
+        let middle = y + (h - font.line()) / 2.0;
+        sheet.text(at + 14.0, middle, size, &number, font, Ink::Ink);
+        let words = at + 14.0 + size + 12.0;
+        let room = at + wide - 10.0 - words;
+        let lines = if part.under.is_empty() { 20.0 } else { 36.0 };
+        let top = y + (h - lines) / 2.0;
+        sheet.text(words, top, room, part.title, Font::Strong, Ink::Ink);
+        if !part.under.is_empty() {
+            sheet.text(words, top + 20.0, room, &part.under, Font::Small, Ink::Soft);
+        }
+        if spent.is_some() {
+            let done = (left / part.minutes as f64).clamp(0.0, 1.0);
+            sheet.put(at, y + h - 5.0, wide, 5.0, Shape::Bar(done));
+            left -= part.minutes as f64;
+        }
+        if narrow {
+            sheet.y += h + SPACE;
+        } else {
+            at += wide + SPACE;
+        }
+    }
+    sheet.y += if narrow { -SPACE } else { h };
+    sheet.on = below;
+}
+
+/// Watch, read, solve, and say it back: together as long as one block.
+fn parts(plan: &Plan, place: Place) -> Vec<Part> {
+    /// A page of mathematics takes about so long, and a sitting has room for so much of it.
+    const PAGE: i64 = 3;
+    const READ: (i64, i64) = (15, 35);
+    const SAY: i64 = 5;
+    /// What a video without a length is taken to be.
+    const WATCH: i64 = 12;
+    let subject = &plan.subjects()[place.0];
+    let section = &subject.sections[place.1];
+    let here = Act::Go(plan.section_page(place));
+    let mut parts = Vec::new();
+    let video = plan.video_for(place).filter(|video| video.status == "todo");
+    let watch = video.map_or(0, |video| video.minutes.unwrap_or(WATCH).clamp(1, 30));
+    if let Some(video) = video {
+        parts.push(Part {
+            minutes: watch,
+            title: "Watch",
+            under: plan::title(video).into(),
+            name: video.title.clone(),
+            on: Ground::Panel,
+            act: Act::Go(Page::Video(video.id)),
+        });
+    }
+    let pages = match (section.page, subject.last_page(place.1)) {
+        (Some(first), Some(last)) => last - first + 1,
+        (Some(_), None) => 1,
+        _ => 8,
+    };
+    let read = (pages * PAGE).clamp(READ.0, READ.1);
+    let (under, name, act) = match plan.own_book(place.0) {
+        Some(book) => (
+            book.short().into(),
+            called(&book),
+            Act::Go(Page::Book(book.key.clone())),
+        ),
+        None => (
+            String::new(),
+            format!("Read {}", plan.called(place)),
+            here.clone(),
+        ),
+    };
+    parts.push(Part {
+        minutes: read,
+        title: "Read",
+        under,
+        name,
+        on: Ground::Brown,
+        act,
+    });
+    let under = match section.set {
+        0 => "Your tutor sets them".into(),
+        set => format!(
+            "{} of {} done",
+            section.marked,
+            plural(set.unsigned_abs() as usize, "exercise")
+        ),
+    };
+    parts.push(Part {
+        minutes: BLOCK - watch - read - SAY,
+        title: "Solve",
+        under,
+        name: format!("Exercises of {}", plan.called(place)),
+        on: Ground::Panel,
+        act: here.clone(),
+    });
+    let tutor = plan.tutor(place.0);
+    parts.push(Part {
+        minutes: SAY,
+        title: "Say it",
+        under: String::new(),
+        name: "Say it back to your tutor".into(),
+        on: Ground::Blue,
+        act: tutor.map_or(here, |(_, act)| act),
+    });
+    parts
+}
+
+// ---- Below the shelf ---------------------------------------------------------
+
+/// The contents of a course's book, as it has them: chapters in columns, a square for each
+/// section, and its page.
+pub fn contents(sheet: &mut Sheet, plan: &Plan, subject: usize) {
+    const SPACE: f64 = 28.0;
+    const LEAST: f64 = 200.0;
+    let chapters = plan.chapters(subject);
+    let count = (1..=3)
+        .rev()
+        .find(|count| f64::from(*count) * (LEAST + SPACE) - SPACE <= sheet.w)
+        .unwrap_or(1);
+    let (x, whole, top) = (sheet.x, sheet.w, sheet.y);
+    sheet.w = ((whole + SPACE) / f64::from(count) - SPACE).floor();
+    // Each is put once to see how tall it is.
+    let back = sheet.items.len();
+    let tall: Vec<f64> = chapters
+        .iter()
+        .map(|chapter| {
+            sheet.y = top;
+            self::chapter(sheet, plan, subject, chapter);
+            sheet.items.truncate(back);
+            sheet.y - top + BETWEEN
+        })
+        .collect();
+    let [first, second] = cuts(&tall, count);
+    let mut bottom = top;
+    sheet.y = top;
+    for (index, chapter) in chapters.iter().enumerate() {
+        if index > 0 && (index == first || index == second) {
+            sheet.x += sheet.w + SPACE;
+            sheet.y = top;
+        }
+        if sheet.y > top {
+            sheet.y += BETWEEN;
+        }
+        self::chapter(sheet, plan, subject, chapter);
+        bottom = bottom.max(sheet.y);
+    }
+    (sheet.x, sheet.w, sheet.y) = (x, whole, bottom);
+}
+
+/// Between two chapters in one column.
+const BETWEEN: f64 = 20.0;
+
+/// Where the second and the third column start, so that the longest is as short as it can be.
+fn cuts(tall: &[f64], count: i32) -> [usize; 2] {
+    let end = tall.len();
+    let sum = |from: usize, to: usize| tall[from..to].iter().sum::<f64>();
+    let one = [(end, end)].into_iter();
+    let more = (1..end).flat_map(|first| (first + 1..=end).map(move |second| (first, second)));
+    let all = one.chain(more.filter(|(_, second)| match count {
+        1 => false,
+        2 => *second == end,
+        _ => true,
+    }));
+    let longest = |(first, second): (usize, usize)| {
+        sum(0, first).max(sum(first, second)).max(sum(second, end))
+    };
+    let best = all.min_by(|one, other| longest(*one).total_cmp(&longest(*other)));
+    best.map_or([end, end], |(first, second)| [first, second])
+}
+
+/// A chapter's name and its sections.
+fn chapter(sheet: &mut Sheet, plan: &Plan, subject: usize, (name, sections): &(&str, Vec<usize>)) {
+    if let Piece::Name { text, name, act } = plan.chapter_name(subject, name)
+        && !text.is_empty()
+    {
+        let h = sheet.wrapped(sheet.x, sheet.y, sheet.w, &text, Font::Strong, Ink::Pen);
+        let item = sheet.items.last_mut().expect("the chapter's name");
+        (item.name, item.act) = (name, Some(act));
+        sheet.y += h + 2.0;
+    }
+    for &section in sections {
+        line(sheet, plan, (subject, section));
+    }
+}
+
+fn line(sheet: &mut Sheet, plan: &Plan, place: Place) {
+    let section = &plan.subjects()[place.0].sections[place.1];
+    let mark = plan.mark(place);
+    let font = if mark == Mark::Now {
+        Font::Strong
+    } else {
+        Font::Body
+    };
+    let (x, w, y) = (sheet.x, sheet.w, sheet.y);
+    let index = sheet.items.len();
+    let state = if section.done { ", done" } else { "" };
+    let item = sheet.put(x - 6.0, y, w + 12.0, 0.0, Shape::Row);
+    item.name = format!("{}{state}", plan.called(place));
+    item.act = Some(Act::Go(plan.section_page(place)));
+    sheet.put(x, y + 9.0, 11.0, 11.0, Shape::Square(mark));
+    let page = section.page.map(|page| page.to_string());
+    let taken = page.map_or(0.0, |page| {
+        sheet.right(x + w, y + 6.5, &page, Font::Small, Ink::Soft) + 10.0
+    });
+    let text = format!("{} {}", section.label, section.title);
+    let room = w - 21.0 - taken;
+    let h = sheet.wrapped(x + 21.0, y + 4.5, room, &text, font, Ink::Ink);
+    sheet.items[index].at.h = h + 9.0;
+    sheet.y += h + 9.0;
+}
+
+/// A coming turn as a line of a list.
+pub fn turn(plan: &Plan, lead: &Lead, today: Day) -> Entry {
+    let Piece::Name { name, act, .. } = plan.lead_name(lead) else {
+        return Entry::default();
+    };
+    let tutor = if lead.tutor { ", with your tutor" } else { "" };
+    let mut under = vec![plan.name(lead.subject)];
+    if !tutor.is_empty() {
+        under.push(Piece::Words(tutor.into()));
+    }
+    Entry {
+        picture: plan.own_book(lead.subject).map(|book| cover(&book)),
+        title: lead.line(),
+        under,
+        right: lead.day.map_or_else(String::new, |day| day.near(today)),
+        name,
+        act: Some(act),
+        ..Entry::default()
+    }
+}
+
+fn after(sheet: &mut Sheet, plan: &Plan) {
+    let today = plan.today;
+    if !today.then.is_empty() {
+        sheet.heading("After this");
+        let turns = today.then.iter();
+        let turns = turns.map(|lead| turn(plan, lead, today.date)).collect();
+        sheet.list(turns);
+        sheet.y += 20.0;
+    }
+    if !today.open_checks.is_empty() {
+        let checks = today.open_checks.iter().map(|exam| Entry {
+            mark: Some(Mark::Open),
+            // What it covers is on its page.
+            title: exam.title.split(" (").next().unwrap_or(&exam.title).into(),
+            right: "Not taken".into(),
+            name: format!("{}, not taken", exam.title),
+            act: Some(Act::Go(plan.check_page(exam))),
+            ..Entry::default()
+        });
+        sheet.list(checks.collect());
+        sheet.y += 20.0;
+    }
+}
+
+/// The week so far in one large number, and its days as columns.
+fn week(sheet: &mut Sheet, plan: &Plan) {
+    #![expect(clippy::cast_precision_loss, reason = "a few minutes")]
+    const TALL: f64 = 44.0;
+    let today = plan.today;
+    let monday = today.date.monday();
+    let days: Vec<(i64, i64)> = (0..7)
+        .map(|index| {
+            let day = Day(monday.0 + index);
+            let minutes = plan.sessions(day).map(|session| session.minutes).sum();
+            let planned = if day < today.date {
+                0
+            } else {
+                crate::plan::target(plan.record, day) * BLOCK
+            };
+            (minutes, planned)
+        })
+        .collect();
+    let minutes: i64 = days.iter().map(|(minutes, _)| minutes).sum();
+    let most = days.iter().map(|(minutes, planned)| minutes.max(planned));
+    let most = most.max().copied().unwrap_or(1).max(1) as f64;
+    let tile = sheet.tile(Ground::Blue, |sheet| {
+        let (x, w, y) = (sheet.x, sheet.w, sheet.y);
+        let bars = 7.0 * 16.0 - 4.0;
+        let time = duration(minutes);
+        let beside = sheet.wide(&time, Font::Big(28)) <= w - bars - 12.0;
+        let room = if beside { w - bars - 12.0 } else { w };
+        sheet.number(x, &time, "studied this week", 34, room);
+        let y = if beside { y } else { sheet.y };
+        for (index, (minutes, planned)) in days.iter().enumerate() {
+            let at = x + w - bars + index as f64 * 16.0;
+            let column = |sheet: &mut Sheet, minutes: i64, there: bool| {
+                let h = (minutes as f64 / most * TALL).max(3.0).round();
+                let y = y + 10.0 + TALL - h;
+                sheet.put(at, y, 12.0, h, Shape::Block(there));
+            };
+            if planned > minutes || *minutes == 0 {
+                column(sheet, *planned, false);
+            }
+            if *minutes > 0 {
+                column(sheet, *minutes, true);
+            }
+        }
+        sheet.y = sheet.y.max(y + 10.0 + TALL);
+    });
+    let item = &mut sheet.items[tile];
+    item.name = "This week in the calendar".into();
+    item.act = Some(Act::Go(Page::Day(today.date)));
+}

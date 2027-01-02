@@ -1,8 +1,9 @@
-//! The app: the panel, the square in the menu bar for those who keep it there, and the answers
+//! The app: the window, the square in the menu bar for those who keep it there, and the answers
 //! it gives agents. Unless it is kept, it ends when its panel closes.
 
 use std::{
     cell::{Cell, OnceCell, RefCell},
+    collections::HashSet,
     os::unix::net::UnixListener,
     path::{Path, PathBuf},
     ptr::{self, NonNull},
@@ -17,8 +18,8 @@ use maths::{
     args::Args,
     colours::colours,
     command, launch,
-    page::{self, Act, Content, Item, Page, WIDTH},
-    plan,
+    page::{self, Act, Content, Item, LEAST, Laid, Page, Shape, USUAL},
+    pictures, plan,
     record::Record,
     socket,
     store::{self, Error, Result, Store, refuse},
@@ -46,8 +47,8 @@ use serde_json::{Value, json};
 
 use crate::{
     apple::{self, name},
-    cli, draw, system,
-    view::{Drawn, PageView, Panel},
+    cli, covers, draw, system,
+    view::{BarView, Drawn, PageView, Panel},
 };
 
 /// How long the app waits for an agent's next question before it ends.
@@ -55,6 +56,10 @@ const PATIENCE: Duration = Duration::from_secs(600);
 
 /// Far to the left of every screen. There macOS draws a panel for `maths drive`, and nobody sees it.
 const NOWHERE: f64 = -30_000.0;
+
+/// What the window's size is kept under.
+const WIDE: &str = "width";
+const TALL: &str = "height";
 
 thread_local! {
     static APP: OnceCell<Retained<App>> = const { OnceCell::new() };
@@ -102,6 +107,7 @@ pub fn press(act: &Act) {
 struct Window {
     panel: Retained<Panel>,
     view: Retained<PageView>,
+    bar: Retained<BarView>,
     /// Keeps the running clock right while the panel is open.
     tick: Retained<NSTimer>,
 }
@@ -128,8 +134,12 @@ impl Square {
 pub struct State {
     home: PathBuf,
     page: RefCell<Page>,
-    /// The chapter or course that was picked on the page.
-    picked: RefCell<Option<String>>,
+    /// The pages before this one, and how far each was scrolled.
+    before: RefCell<Vec<(Page, f64)>>,
+    /// Where the page is to be scrolled to when it is drawn next.
+    scroll: Cell<Option<f64>>,
+    /// Pictures that are on their way.
+    fetching: RefCell<HashSet<String>>,
     /// The last thing that went wrong, until the next press.
     notice: RefCell<Option<String>>,
     window: RefCell<Option<Window>>,
@@ -205,6 +215,21 @@ define_class!(
             }
         }
 
+        #[unsafe(method(resized:))]
+        fn resized(&self, _note: Option<&NSNotification>) {
+            self.refresh();
+        }
+
+        #[unsafe(method(sizeChosen:))]
+        fn size_chosen(&self, _note: Option<&NSNotification>) {
+            if let Some(Window { panel, .. }) = &*self.ivars().window.borrow() {
+                let size = panel.frame().size;
+                let place = NSUserDefaults::standardUserDefaults();
+                place.setDouble_forKey(size.width, &NSString::from_str(WIDE));
+                place.setDouble_forKey(size.height, &NSString::from_str(TALL));
+            }
+        }
+
         /// macOS gives the square its place a moment after it is made, and moves it for others.
         #[unsafe(method(squareMoved:))]
         fn square_moved(&self, _note: Option<&NSNotification>) {
@@ -237,7 +262,15 @@ impl First {
         let kept = read.as_ref().is_ok_and(|(store, _)| kept(&store.record));
         let page = (!quiet && listener.is_ok()).then(|| {
             apple::load(apple::APP_KIT);
-            let page = lay_out(home, &Page::Today, false, None, None, &read);
+            let page = lay_out(
+                home,
+                &Page::Today,
+                false,
+                false,
+                None,
+                kept_size().width,
+                &read,
+            );
             // Both are looked at again once the app can say what is true.
             Drawn::new(page, system::dark(), 2.0, false)
         });
@@ -272,7 +305,9 @@ impl App {
         let this = Self::alloc(mtm).set_ivars(State {
             home,
             page: RefCell::new(Page::Today),
-            picked: RefCell::default(),
+            before: RefCell::default(),
+            scroll: Cell::new(None),
+            fetching: RefCell::default(),
             notice: RefCell::default(),
             window: RefCell::default(),
             first: RefCell::default(),
@@ -351,6 +386,9 @@ impl App {
                 let read = read(&app.ivars().home);
                 app.mark(&read);
                 app.watch(&read);
+                if app.ivars().window.borrow().is_some() {
+                    app.fetch(&app.page(&read).items);
+                }
             });
         });
     }
@@ -437,38 +475,104 @@ impl App {
         }
     }
 
-    /// Lays the current page out.
-    fn page(&self, read: &Result<(Store, Today)>) -> (Vec<Item>, f64) {
+    /// Lays the current page out, as wide as the window is or would be.
+    fn page(&self, read: &Result<(Store, Today)>) -> Laid {
+        let window = self.ivars().window.borrow();
+        let open = window.as_ref().map(|window| window.panel.frame().size);
+        drop(window);
+        self.page_as_wide_as(open.unwrap_or_else(|| self.size()).width, read)
+    }
+
+    fn page_as_wide_as(&self, width: f64, read: &Result<(Store, Today)>) -> Laid {
         let state = self.ivars();
         lay_out(
             &state.home,
             &state.page.borrow(),
             state.ended.get(),
-            state.picked.borrow().as_deref(),
+            !state.before.borrow().is_empty(),
             state.notice.borrow().as_deref(),
+            width,
             read,
         )
     }
 
     fn refresh(&self) {
+        self.draw(false);
+    }
+
+    /// Draws the page if it is not what the window shows, or if its pictures are new.
+    fn draw(&self, pictures: bool) {
         let read = read(&self.ivars().home);
         self.mark(&read);
         if self.ivars().window.borrow().is_none() {
             return;
         }
         let result = self.watch(&read) && *self.ivars().page.borrow() == Page::Today;
-        let (items, height) = self.page(&read);
+        let laid = self.page(&read);
         let look = self.look();
-        let same =
-            |page: &Drawn| page.items == items && (page.sheet.dark, page.sheet.scale) == look;
+        let same = |page: &Drawn| {
+            page.laid == laid && (page.sheet.dark, page.sheet.scale) == look && !pictures
+        };
         let window = self.ivars().window.borrow();
         let same = window.as_ref().and_then(|window| window.view.with(same));
         drop(window);
         // The clock asks every few seconds, and mostly nothing is new.
         if same != Some(true) {
-            let moving = (self.first_time() || result) && !system::still();
-            self.fit(Drawn::new((items, height), look.0, look.1, moving));
+            let moving = (self.first_time(&laid.items) || result) && !system::still();
+            self.fetch(&laid.items);
+            self.fit(Drawn::new(laid, look.0, look.1, moving));
         }
+        if let Some(top) = self.ivars().scroll.take()
+            && let Some(window) = &*self.ivars().window.borrow()
+        {
+            window.view.scroll_to(top);
+        }
+    }
+
+    /// Has the pictures of a page fetched that are not on the disk yet. The page shows drawn ones
+    /// until they come.
+    fn fetch(&self, items: &[Item]) {
+        const AT_ONCE: usize = 12;
+        let state = self.ivars();
+        let link = |item: &Item| match &item.shape {
+            Shape::Picture(picture) => picture.link.clone(),
+            _ => None,
+        };
+        // One that is tried out asks nobody on the net, unless that is what is tried.
+        let asks = !launch::trying_out() || std::env::var_os("MATHS_ONLINE").is_some();
+        let mut links = pictures::missing(&state.home, items.iter().filter_map(link));
+        let mut fetching = state.fetching.borrow_mut();
+        links.retain(|link| (asks || link.starts_with("file:")) && fetching.insert(link.clone()));
+        if links.is_empty() {
+            return;
+        }
+        // The app stays until they are here, as it does for books that are being opened.
+        state.opening.set(state.opening.get() + 1);
+        let home = state.home.clone();
+        thread::spawn(move || {
+            for links in links.chunks(AT_ONCE) {
+                // Without a net the drawn ones stay.
+                let came = pictures::fetch(&home, links).unwrap_or(0);
+                let links = links.to_vec();
+                DispatchQueue::main().exec_async(move || {
+                    _ = with(|app| {
+                        let mut fetching = app.ivars().fetching.borrow_mut();
+                        fetching.retain(|link| !links.contains(link));
+                        drop(fetching);
+                        if came > 0 {
+                            app.draw(true);
+                        }
+                    });
+                });
+            }
+            DispatchQueue::main().exec_async(|| {
+                _ = with(|app| {
+                    let opening = &app.ivars().opening;
+                    opening.set(opening.get() - 1);
+                    app.rest();
+                });
+            });
+        });
     }
 
     /// Whether a session ended since the last look.
@@ -485,10 +589,11 @@ impl App {
     }
 
     /// Whether this page has charts that nobody has seen yet.
-    fn first_time(&self) -> bool {
+    fn first_time(&self, items: &[Item]) -> bool {
         let page = self.ivars().page.borrow();
         let mut seen = self.ivars().seen.borrow_mut();
-        let first = matches!(*page, Page::Subject(_) | Page::Courses) && !seen.contains(&page);
+        let chart = |item: &Item| matches!(item.shape, Shape::Chart(_));
+        let first = items.iter().any(chart) && !seen.contains(&page);
         if first {
             seen.push(page.clone());
         }
@@ -574,22 +679,46 @@ impl App {
             self.mark(&read);
             self.watch(&read);
             let look = self.look();
-            self.open_panel(Drawn::new(self.page(&read), look.0, look.1, false));
+            let page = self.page(&read);
+            self.fetch(&page.items);
+            self.open_panel(Drawn::new(page, look.0, look.1, false));
         }
         self.to_front(keyboard);
     }
 
     fn open_panel(&self, page: Drawn) {
-        let view = PageView::new(self.mtm());
-        let panel = Panel::new(&view, self.mtm());
+        let (view, bar) = (PageView::new(self.mtm()), BarView::new(self.mtm()));
+        let size = self.size();
+        let panel = Panel::new(&view, &bar, size, self.mtm());
+        let as_wide = page.laid.width == size.width;
         let every = RcBlock::new(|_: NonNull<NSTimer>| refresh());
         // SAFETY: the timer runs on the main run loop, where the block belongs.
         let tick =
             unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(20.0, true, &every) };
-        self.ivars()
-            .window
-            .replace(Some(Window { panel, view, tick }));
+        // SAFETY: the app outlives the window and answers both.
+        unsafe {
+            let centre = NSNotificationCenter::defaultCenter();
+            let hear = |what, name| {
+                centre.addObserver_selector_name_object(self, what, Some(name), Some(&panel));
+            };
+            hear(sel!(resized:), name(c"NSWindowDidResizeNotification"));
+            hear(
+                sel!(sizeChosen:),
+                name(c"NSWindowDidEndLiveResizeNotification"),
+            );
+        }
+        self.ivars().window.replace(Some(Window {
+            panel,
+            view,
+            bar,
+            tick,
+        }));
+        self.hang();
         self.fit(page);
+        // The first page is made before it is known how wide the screen is.
+        if !as_wide {
+            self.refresh();
+        }
     }
 
     fn to_front(&self, keyboard: bool) {
@@ -616,7 +745,9 @@ impl App {
             window.panel.orderOut(None);
             self.ivars().hidden_at.set(Some(Instant::now()));
             self.ivars().page.replace(Page::Today);
-            self.ivars().picked.take();
+            self.ivars().before.take();
+            self.ivars().scroll.take();
+            covers::forget();
             self.ivars().notice.take();
             self.ivars().sessions.take();
             self.ivars().ended.take();
@@ -627,14 +758,24 @@ impl App {
 
     /// Gives the panel its page.
     fn fit(&self, page: Drawn) {
-        if let Some(Window { panel, view, .. }) = &*self.ivars().window.borrow() {
+        if let Some(Window {
+            panel, view, bar, ..
+        }) = &*self.ivars().window.borrow()
+        {
             let paper = colours(page::Ground::Paper, page.sheet.dark).back;
-            let paper = system::colour(paper);
-            let tall = page.sheet.height > self.room().1;
-            view.show(page);
-            panel.scroll(view, tall, &paper);
+            panel.past_the_ends(&system::colour(paper));
+            view.show(page, bar);
         }
-        self.hang();
+    }
+
+    /// How large the window is when it opens: as it was left, but never larger than its screen.
+    fn size(&self) -> NSSize {
+        let (_, screen) = self.room();
+        let kept = kept_size();
+        NSSize::new(
+            kept.width.min(screen.size.width - 16.0).max(LEAST.0),
+            kept.height.min(screen.size.height - 16.0).max(LEAST.1),
+        )
     }
 
     /// The middle of the square in the menu bar and its screen, once macOS has put it there.
@@ -647,46 +788,46 @@ impl App {
             .then(|| (at.origin.x + at.size.width / 2.0, screen.visibleFrame()))
     }
 
-    /// Where the panel's middle goes, how tall it can be, and the part of the screen it has.
-    /// It hangs under the square, or where the square was the last time, or else in the corner.
-    fn room(&self) -> (f64, f64, NSRect) {
+    /// Where the panel's middle goes, and the part of the screen it has. It hangs under the square,
+    /// or where the square was the last time. Without one it is in the middle of the screen.
+    fn room(&self) -> (Option<f64>, NSRect) {
         let place = NSUserDefaults::standardUserDefaults();
         let key = NSString::from_str("square");
         let kept = place.doubleForKey(&key);
-        let square = self.square();
-        if let Some((middle, _)) = square.filter(|(middle, _)| *middle != kept) {
-            place.setDouble_forKey(middle, &key);
+        if let Some((middle, screen)) = self.square() {
+            if middle != kept {
+                place.setDouble_forKey(middle, &key);
+            }
+            return (Some(middle), screen);
         }
-        let (middle, screen) = square.unwrap_or_else(|| {
-            let screen = NSScreen::mainScreen(self.mtm());
-            let screen = screen.map_or(NSRect::ZERO, |screen| screen.visibleFrame());
-            let has = self.ivars().status.borrow().is_some();
-            (if has && kept > 0.0 { kept } else { f64::MAX }, screen)
-        });
-        (middle, screen.size.height - 16.0, screen)
+        let screen = NSScreen::mainScreen(self.mtm());
+        let screen = screen.map_or(NSRect::ZERO, |screen| screen.visibleFrame());
+        let has = self.ivars().status.borrow().is_some();
+        ((has && kept > 0.0).then_some(kept), screen)
     }
 
     fn hang(&self) {
         let window = self.ivars().window.borrow();
-        let Some(Window { panel, view, .. }) = &*window else {
+        let Some(Window { panel, .. }) = &*window else {
             return;
         };
-        let (middle, most, screen) = self.room();
-        let tall = view
-            .with(|page| page.sheet.height)
-            .unwrap_or(most)
-            .min(most);
-        let right = screen.origin.x + screen.size.width - WIDTH - 8.0;
-        let mut x = (middle - WIDTH / 2.0).min(right).max(screen.origin.x + 8.0);
+        let (square, screen) = self.room();
+        let NSSize { width, height } = panel.frame().size;
+        let (left, foot) = (screen.origin.x, screen.origin.y);
+        let (right, top) = (left + screen.size.width, foot + screen.size.height);
+        let middle = square.unwrap_or(f64::midpoint(left, right));
+        let mut x = (middle - width / 2.0)
+            .min(right - width - 8.0)
+            .max(left + 8.0)
+            .round();
         if launch::trying_out() {
             x = NOWHERE;
         }
-        let y = screen.origin.y + screen.size.height - 6.0 - tall;
-        let at = NSRect::new(NSPoint::new(x, y), NSSize::new(WIDTH, tall));
-        if panel.frame() != at {
-            panel.setFrame_display(at, false);
-            panel.invalidateShadow();
-        }
+        let y = match square {
+            Some(_) => top - 6.0 - height,
+            None => (foot + (screen.size.height - height) / 2.0).round(),
+        };
+        panel.setFrameOrigin(NSPoint::new(x, y));
     }
 
     // ---- What a press does ---------------------------------------------------
@@ -695,15 +836,24 @@ impl App {
         match act {
             Act::Run(words) => self.run(words),
             Act::Go(page) => {
-                self.ivars().page.replace(page.clone());
-                self.ivars().picked.take();
+                let state = self.ivars();
+                let left = state.page.replace(page.clone());
+                if left != *page {
+                    let window = state.window.borrow();
+                    let top = window.as_ref().map_or(0.0, |window| window.view.top());
+                    state.before.borrow_mut().push((left, top));
+                }
+                state.scroll.set(Some(0.0));
                 Ok("Opened.".into())
             }
-            Act::Pick(name) => {
-                // Picking the same one again puts it away.
-                let mut picked = self.ivars().picked.borrow_mut();
-                *picked = Some(name.clone()).filter(|name| picked.as_ref() != Some(name));
-                Ok("Done.".into())
+            Act::Back => {
+                let before = self.ivars().before.borrow_mut().pop();
+                let Some((page, top)) = before else {
+                    return Ok("There is no page before this one.".into());
+                };
+                self.ivars().page.replace(page);
+                self.ivars().scroll.set(Some(top));
+                Ok("Back.".into())
             }
             Act::Web(link) => {
                 self.open(vec![launch::Target::Web(link.clone())], None, false);
@@ -836,9 +986,11 @@ impl App {
             .as_ref()
             .map(|window| window.view.clone());
         if let Some(view) = window {
+            let under = view.place_of("Settings").unwrap_or(NSRect::ZERO);
+            let foot = under.origin.y + under.size.height + 6.0;
             menu.popUpMenuPositioningItem_atLocation_inView(
                 None,
-                NSPoint::new(WIDTH - 180.0, 48.0),
+                NSPoint::new(under.origin.x, foot),
                 Some(&view),
             );
         } else if let Some(button) = self
@@ -1045,25 +1197,23 @@ impl App {
                 said("Done.")
             }
             "show" => {
-                let page = match args.take().as_deref() {
-                    None | Some("today") => Page::Today,
-                    Some("courses") => Page::Courses,
-                    Some(name) => {
-                        let subjects = plan::subjects(&Store::open(&self.ivars().home)?.record);
-                        match name.split_once('/') {
-                            Some((id, label)) if plan::place(&subjects, id, label).is_some() => {
-                                Page::Section(id.into(), label.into())
-                            }
-                            None if subjects.iter().any(|subject| subject.id == name) => {
-                                Page::Subject(name.into())
-                            }
-                            _ => {
-                                return refuse(format!(
-                                    "There is no page {name}. Show today, courses, a subject or a section such as la/1A."
-                                ));
-                            }
-                        }
+                let wanted = args.rest().join(" ");
+                let wanted = if wanted.is_empty() { "today" } else { &wanted };
+                let page = match read(&self.ivars().home) {
+                    Ok((store, today)) => {
+                        let page = Page::read(wanted, today.date);
+                        let page = page.filter(|page| page::has(&store.record, &today, page));
+                        let Some(page) = page else {
+                            return refuse(format!(
+                                "There is no page {wanted}. Show today, calendar, courses, books, videos, a course such as la, a section such as la/1A, or a day such as {}.",
+                                today.date
+                            ));
+                        };
+                        page
                     }
+                    // Without data the first page says what can be done.
+                    Err(_) if wanted == "today" => Page::Today,
+                    Err(error) => return Err(error),
                 };
                 args.finish()?;
                 self.show(false);
@@ -1109,7 +1259,7 @@ impl App {
             "press" => {
                 let name = args.rest().join(" ");
                 args.finish()?;
-                let act = find(&self.page(&read(&self.ivars().home)).0, &name)?;
+                let act = find(&self.page(&read(&self.ivars().home)).items, &name)?;
                 if act == Act::Menu {
                     return refuse(
                         "`maths menu` lists the menu's choices, and `maths menu \"<choice>\"` takes one.",
@@ -1136,10 +1286,16 @@ impl App {
                 } else {
                     args.flag("dark") || self.look().0
                 };
+                let width = args.number("width")?;
                 args.finish()?;
-                let page = self.page(&read(&self.ivars().home));
+                let read = read(&self.ivars().home);
+                #[expect(clippy::cast_precision_loss, reason = "a screen is not that wide")]
+                let page = match width {
+                    Some(width) => self.page_as_wide_as((width as f64).max(LEAST.0), &read),
+                    None => self.page(&read),
+                };
                 save(
-                    &Drawn::new(page, dark, 2.0, false).sheet.picture(),
+                    &Drawn::new(page, dark, 2.0, false).picture(),
                     Path::new(&file),
                 )?;
                 said(&format!("Saved {file}"))
@@ -1159,7 +1315,7 @@ impl App {
 
     /// Everything the page says and offers, whether or not the panel is open.
     fn state(&self) -> Value {
-        let (items, height) = self.page(&read(&self.ivars().home));
+        let Laid { items, height, .. } = self.page(&read(&self.ivars().home));
         let window = self.ivars().window.borrow();
         let named = |pressable: bool| -> Vec<&str> {
             let wanted = items
@@ -1173,12 +1329,7 @@ impl App {
             "open": window.is_some(),
             "kept": self.ivars().status.borrow().is_some(),
             "window": window.as_ref().map(|window| window.panel.windowNumber()),
-            "page": match &*self.ivars().page.borrow() {
-                Page::Today => "today".to_owned(),
-                Page::Courses => "courses".to_owned(),
-                Page::Subject(id) => id.clone(),
-                Page::Section(id, label) => format!("{id}/{label}"),
-            },
+            "page": self.ivars().page.borrow().to_string(),
             "height": height,
             "focus": window.as_ref().and_then(|window| window.view.focused()),
             "text": named(false),
@@ -1188,8 +1339,8 @@ impl App {
 }
 
 /// Types, points or listens on a page that is tried out, which never has the keyboard or the
-/// pointer: `key <code> [shift]`, `click <x> <y>`, `move <x> <y>`, `wheel <points>` and
-/// `voice <name>`. Each reaches the page the way macOS brings it. Says what VoiceOver finds.
+/// pointer: `key <code> [shift|command]`, `click <x> <y>`, `move <x> <y>`, `wheel <points>`,
+/// `size <width> <height>` and `voice <name>`. Each reaches the page the way macOS brings it. Says what VoiceOver finds.
 fn take_input(panel: &Panel, view: &PageView, args: &mut Args) -> Result<Value> {
     let kind = args.take().unwrap_or_default();
     let words = args.rest();
@@ -1212,6 +1363,10 @@ fn take_input(panel: &Panel, view: &PageView, args: &mut Args) -> Result<Value> 
             let event = mouse(NSEventType::MouseMoved, x, y);
             event.inspect(|event| view.mouseMoved(event)).is_some()
         }
+        ("size", Some(width), Some(height)) => {
+            panel.setContentSize(NSSize::new(width, height));
+            true
+        }
         ("wheel", Some(points), _) => {
             #[expect(clippy::cast_possible_truncation, reason = "a wheel turns a little")]
             let turn = -points as i32;
@@ -1231,11 +1386,10 @@ fn take_input(panel: &Panel, view: &PageView, args: &mut Args) -> Result<Value> 
             event.inspect(|event| view.scrollWheel(event)).is_some()
         }
         ("key", Some(_), _) => {
-            let shift = words.get(1).is_some_and(|word| word == "shift");
-            let flags = if shift {
-                NSEventModifierFlags::Shift
-            } else {
-                NSEventModifierFlags::empty()
+            let flags = match words.get(1).map(String::as_str) {
+                Some("shift") => NSEventModifierFlags::Shift,
+                Some("command") => NSEventModifierFlags::Command,
+                _ => NSEventModifierFlags::empty(),
             };
             let none = NSString::new();
             let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
@@ -1287,53 +1441,52 @@ fn read(home: &PathBuf) -> Result<(Store, Today)> {
     Ok((store, today))
 }
 
+/// The size the window was left with.
+fn kept_size() -> NSSize {
+    // One that is tried out always opens the same.
+    let place = (!launch::trying_out()).then(NSUserDefaults::standardUserDefaults);
+    let kept = |key: &str, usual: f64| {
+        let kept = place
+            .as_ref()
+            .map(|place| place.doubleForKey(&NSString::from_str(key)));
+        kept.filter(|kept| *kept > 0.0).unwrap_or(usual)
+    };
+    NSSize::new(kept(WIDE, USUAL.0), kept(TALL, USUAL.1))
+}
+
 fn lay_out(
     home: &PathBuf,
     page: &Page,
     ended: bool,
-    picked: Option<&str>,
+    back: bool,
     notice: Option<&str>,
+    width: f64,
     read: &Result<(Store, Today)>,
-) -> (Vec<Item>, f64) {
-    let lay = |content: &Content| page::lay_out(content, notice, picked, &draw::measure);
-    let run = |words: &[&str]| {
-        let words: Vec<String> = words.iter().map(ToString::to_string).collect();
-        command::run(home, &words, true).map(|output| output.json)
-    };
-    let (store, today) = match read {
-        Ok(read) => read,
+) -> Laid {
+    let lay = |content: &Content| page::lay_out(content, notice, width, &draw::measure);
+    match read {
+        Ok((store, today)) => lay(&Content::Plan {
+            record: &store.record,
+            today,
+            page,
+            ended,
+            back,
+        }),
         Err(Error::Missing(_)) => {
             let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
-            let old = Some(home.join("maths/data/maths.db")).filter(|old| old.is_file());
-            return lay(&Content::Missing(old));
+            let old = home.join("maths/data/maths.db");
+            lay(&Content::Missing(Some(old).filter(|old| old.is_file())))
         }
         Err(error) => {
-            let copies = run(&["restore"]).ok();
-            let copies =
-                copies.and_then(|copies| serde_json::from_value(copies["copies"].clone()).ok());
-            return lay(&Content::Damaged(
+            let copies = command::run(home, &["restore".to_owned()], true).ok();
+            let copies = copies
+                .and_then(|copies| serde_json::from_value(copies.json["copies"].clone()).ok());
+            lay(&Content::Damaged(
                 error.to_string(),
                 copies.unwrap_or_default(),
-            ));
+            ))
         }
-    };
-    // What a page is about may have been removed while it was open.
-    let found = match page {
-        Page::Today if ended => Some(lay(&Content::Ended(today))),
-        Page::Today => None,
-        Page::Subject(id) => {
-            let subject = today.subjects.iter().find(|subject| subject.id == *id);
-            subject.map(|subject| lay(&Content::Subject(today, subject)))
-        }
-        Page::Section(id, label) => plan::place(&today.subjects, id, label)
-            .map(|place| lay(&Content::Section(today, place, &store.record.exercises))),
-        Page::Courses => {
-            let open = picked.and_then(|id| run(&["course", id]).ok());
-            let courses = run(&["courses"]).ok();
-            courses.map(|courses| lay(&Content::Courses(today, &courses, open.as_ref())))
-        }
-    };
-    found.unwrap_or_else(|| lay(&Content::Today(today)))
+    }
 }
 
 /// Answers agents from now on. The thread ends with the process.

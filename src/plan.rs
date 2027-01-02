@@ -23,6 +23,8 @@ pub struct Subject {
     pub book: String,
     pub file: Option<String>,
     pub thread: Option<String>,
+    /// Where the picture of its book is to be had.
+    pub cover: Option<String>,
     pub status: String,
     pub sections: Vec<Section>,
     pub exams: Vec<Exam>,
@@ -249,6 +251,7 @@ pub fn subjects(record: &Record) -> Vec<Subject> {
                 book: subject.book.clone(),
                 file: subject.file.clone(),
                 thread: subject.thread.clone(),
+                cover: subject.cover.clone(),
                 status: subject.status.clone(),
                 sections: sections
                     .map(|row| {

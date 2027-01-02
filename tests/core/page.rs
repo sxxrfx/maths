@@ -1,17 +1,25 @@
 //! What every page must hold to, whatever is on it.
 
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
 use super::{Chance, Trial, words};
 use crate::{
-    page::{Act, Content, Font, Ground, Item, Page, Shape, WIDTH, lay_out},
-    plan,
+    day::Day,
+    page::{Act, Content, Font, Ground, Item, Laid, NARROW, Page, Shape, has, lay_out},
+    shelf,
 };
+
+/// From the narrowest window to a wide one.
+const WIDTHS: [f64; 6] = [440.0, 560.0, 720.0, 920.0, 1120.0, 1600.0];
+const USUAL: f64 = 1120.0;
 
 /// Letters of one width stand in for real fonts.
 fn measure(text: &str, font: Font, width: f64) -> (f64, f64) {
     let letter = match font {
         Font::Big(size) => f64::from(size) * 0.55,
-        Font::Row => 7.0,
-        Font::Body | Font::Strong => 6.6,
+        Font::Serif(size) => f64::from(size) * 0.5,
+        Font::Small => 6.2,
+        Font::Body | Font::Strong => 7.0,
     };
     let whole = text.chars().count() as f64 * letter;
     (
@@ -20,37 +28,66 @@ fn measure(text: &str, font: Font, width: f64) -> (f64, f64) {
     )
 }
 
-fn page(content: &Content) -> Vec<Item> {
-    let picked = Some("2 Fractions");
-    let (items, height) = lay_out(content, Some("Something went wrong."), picked, &measure);
+fn laid(content: &Content, width: f64) -> Vec<Item> {
+    let notice = Some("Something went wrong.");
+    let Laid {
+        items, height, bar, ..
+    } = lay_out(content, notice, width, &measure);
     for item in &items {
         assert!(!item.name.contains("  "), "{item:?} has a gap in its name");
         assert!(
-            item.at.x >= 0.0 && item.at.x + item.at.w <= WIDTH,
-            "{item:?} is wider than the page"
+            item.at.x >= 0.0 && item.at.x + item.at.w <= width + 0.01,
+            "{item:?} is wider than {width}"
         );
         assert!(
             item.at.y >= 0.0 && item.at.y + item.at.h <= height,
-            "{item:?} is past the end"
+            "{item:?} is past the end, {height}"
         );
         assert!(
             item.act.is_none() || !item.name.is_empty(),
             "{item:?} does something but has no name"
         );
     }
+    assert!(bar <= items.len());
     let words: Vec<&Item> = items
         .iter()
-        .filter(|item| matches!(item.shape, Shape::Text { .. } | Shape::Button { .. }))
+        .filter(|item| {
+            let words = matches!(
+                item.shape,
+                Shape::Text { .. } | Shape::Button { .. } | Shape::Picture(_)
+            );
+            words && item.at.w > 0.0
+        })
         .collect();
     for (index, one) in words.iter().enumerate() {
         for other in &words[index + 1..] {
             let (a, b) = (one.at, other.at);
             let apart =
                 a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
-            assert!(apart, "{one:?}\ncovers\n{other:?}");
+            assert!(apart, "at {width}: {one:?}\ncovers\n{other:?}");
         }
     }
     items
+}
+
+fn shown(trial: &Trial, page: &Page, ended: bool, width: f64) -> Vec<Item> {
+    let (record, today) = (trial.record(), trial.today());
+    let content = Content::Plan {
+        record: &record,
+        today: &today,
+        page,
+        ended,
+        back: true,
+    };
+    laid(&content, width)
+}
+
+fn page(trial: &Trial, page: &Page) -> Vec<Item> {
+    shown(trial, page, false, USUAL)
+}
+
+fn of(text: &str) -> Page {
+    Page::read(text, Day(0)).unwrap_or_else(|| panic!("{text} is no page"))
 }
 
 fn names(items: &[Item]) -> Vec<&str> {
@@ -62,26 +99,30 @@ fn names(items: &[Item]) -> Vec<&str> {
 }
 
 fn today(trial: &Trial) -> Vec<Item> {
-    page(&Content::Today(&trial.today()))
+    page(trial, &Page::Today)
 }
 
-/// Every page there is at this moment.
-fn pages(trial: &Trial) -> Vec<Vec<Item>> {
-    let (today, exercises) = (trial.today(), trial.record().exercises);
-    let courses = trial.ok("courses");
-    let book = trial.ok("course num");
-    let mut pages = vec![
-        page(&Content::Today(&today)),
-        page(&Content::Ended(&today)),
-        page(&Content::Courses(&today, &courses, None)),
-        page(&Content::Courses(&today, &courses, Some(&book))),
-    ];
-    for (at, subject) in today.subjects.iter().enumerate() {
-        pages.push(page(&Content::Subject(&today, subject)));
-        let sections = 0..subject.sections.len();
-        pages.extend(
-            sections.map(|section| page(&Content::Section(&today, (at, section), &exercises))),
-        );
+/// Every page that a press leads to from the first one, with how it was reached. Days go on for
+/// ever, so only those near today are followed.
+fn walk(trial: &Trial, width: f64) -> BTreeMap<String, (Page, Vec<Item>)> {
+    let today = trial.today().date;
+    let mut pages = BTreeMap::new();
+    let mut left = VecDeque::from([Page::Today]);
+    while let Some(page) = left.pop_front() {
+        let far = matches!(page, Page::Day(day) if (day.0 - today.0).abs() > 40);
+        if far || pages.contains_key(&page.to_string()) {
+            continue;
+        }
+        let (record, now) = (trial.record(), trial.today());
+        assert!(has(&record, &now, &page), "{page} is a dead end");
+        assert_eq!(Page::read(&page.to_string(), today).as_ref(), Some(&page));
+        let items = shown(trial, &page, false, width);
+        for item in &items {
+            if let Some(Act::Go(next)) = &item.act {
+                left.push_back(next.clone());
+            }
+        }
+        pages.insert(page.to_string(), (page, items));
     }
     pages
 }
@@ -108,8 +149,8 @@ fn every_page_holds_and_every_control_works_at_any_moment() {
         "skill set geo Seeing 4",
         "pace 1 1 1 1 1 1 1",
     ];
-    let mut pressed = 0;
-    for seed in 1..=8 {
+    let moments = |seed: u64| {
+        let mut pressed = 0;
         let mut chance = Chance(seed * 0x9e37_79b9);
         let trial = Trial::new();
         let mut said = Vec::new();
@@ -120,12 +161,15 @@ fn every_page_holds_and_every_control_works_at_any_moment() {
             }
             said.push(line);
             trial.later(chance.below(3) as i64);
-            for items in pages(&trial) {
+            let width = *chance.of(&WIDTHS);
+            let mut pages: Vec<_> = walk(&trial, width).into_values().collect();
+            pages.push((Page::Today, shown(&trial, &Page::Today, true, width)));
+            for (page, items) in pages {
                 let mut names: Vec<_> = items.iter().filter(|item| item.act.is_some()).collect();
                 names.sort_by_key(|item| &item.name);
                 for two in names.windows(2) {
                     let same = two[0].name == two[1].name && two[0].act != two[1].act;
-                    assert!(!same, "seed {seed}: {}: {two:?}", said.join("; "));
+                    assert!(!same, "{page}, seed {seed}: {}: {two:?}", said.join("; "));
                 }
                 for item in items {
                     let Some(Act::Run(words)) = item.act else {
@@ -135,14 +179,24 @@ fn every_page_holds_and_every_control_works_at_any_moment() {
                     let before = trial.files.borrow().clone();
                     let words: Vec<&str> = words.iter().map(String::as_str).collect();
                     if let Err(error) = trial.run(&words) {
-                        panic!("seed {seed}: {}: {words:?}: {error}", said.join("; "));
+                        panic!(
+                            "{page}, seed {seed}: {}: {words:?}: {error}",
+                            said.join("; ")
+                        );
                     }
                     trial.files.replace(before);
                     pressed += 1;
                 }
             }
         }
-    }
+        pressed
+    };
+    let pressed: usize = std::thread::scope(|scope| {
+        let all: Vec<_> = (1..=8)
+            .map(|seed| scope.spawn(move || moments(seed)))
+            .collect();
+        all.into_iter().map(|one| one.join().unwrap()).sum()
+    });
     assert!(pressed > 500, "{pressed}");
 }
 
@@ -193,12 +247,12 @@ fn a_button_that_ends_or_takes_back_a_session_names_its_course() {
 
 #[test]
 fn a_page_without_data_offers_a_way_on() {
-    let missing = page(&Content::Missing(Some("/old/maths.db".into())));
+    let missing = laid(&Content::Missing(Some("/old/maths.db".into())), USUAL);
     let import = |item: &Item| matches!(&item.act, Some(Act::Run(words)) if words[..] == ["import", "/old/maths.db"]);
     assert!(missing.iter().any(import));
-    assert!(!page(&Content::Missing(None)).iter().any(import));
+    assert!(!laid(&Content::Missing(None), USUAL).iter().any(import));
     let days = ["2026-12-24", "2026-12-23"].map(String::from);
-    let damaged = page(&Content::Damaged("Why".into(), days.to_vec()));
+    let damaged = laid(&Content::Damaged("Why".into(), days.to_vec()), USUAL);
     for day in &days {
         let back = |item: &Item| matches!(&item.act, Some(Act::Run(words)) if words[..] == ["restore", day]);
         assert!(damaged.iter().any(back), "{day}");
@@ -211,30 +265,208 @@ fn a_section_links_to_what_it_needs_and_opens() {
     // Two sections with one name, in two books.
     trial.ok("add section subject=geo label=1.1 title=Counting status=done");
     trial.ok("set section num/1.2 \"needs=1.1 geo/A geo/1.1\"");
-    let today = trial.today();
-    let to = |id: &str, label: &str| Some(Act::Go(Page::Section(id.into(), label.into())));
-    let links = |id: &str, label: &str| -> Vec<(String, Option<Act>)> {
-        let place = plan::place(&today.subjects, id, label).unwrap();
-        let items = page(&Content::Section(&today, place, &[]));
-        items
-            .into_iter()
-            .map(|item| (item.name, item.act))
-            .collect()
-    };
-    let name = |id: &str, label: &str, to: Option<Act>| {
-        let links = links(id, label);
-        let link = links.iter().find(|(_, act)| *act == to);
-        link.unwrap_or_else(|| panic!("{id}/{label} has no {to:?}"))
-            .0
+    let name = |from: &str, to: &str| {
+        let links = page(&trial, &of(from));
+        let to = Some(Act::Go(of(to)));
+        let link = links.iter().find(|item| item.act == to);
+        link.unwrap_or_else(|| panic!("{from} has no {to:?}"))
+            .name
             .clone()
     };
-    name("num", "1.2", to("geo", "A"));
-    assert_ne!(
-        name("num", "1.2", to("num", "1.1")),
-        name("num", "1.2", to("geo", "1.1"))
+    name("num/1.2", "geo/A");
+    assert_ne!(name("num/1.2", "num/1.1"), name("num/1.2", "geo/1.1"));
+    name("num/1.1", "num/1.2");
+    name("geo/A", "num/1.2");
+}
+
+// ---- Every mention is a way ----------------------------------------------------
+
+/// A plan with something of every kind: exercises, a video for a section, checks that were
+/// passed and failed, and a course whose books have a page.
+fn full() -> Trial {
+    let trial = Trial::new();
+    trial.ok(
+        "add video subject=geo section=A \"title=Ms B: Points in a plane\" url=https://example.org/p minutes=14
+         add video subject=geo \"title=Lines at last\" url=https://example.org/l
+         set section num/1.2 \"needs=1.1 geo/A\"
+         set section geo/A \"chapter=First shapes\"
+         set section geo/B \"chapter=First shapes\"
+         skill set geo Seeing 4
+         setting planning t3code://threads/env/plan
+         pace 2 1 2 1 1 0 0
+         ease off
+         log num 50 --finish --day 2026-12-15
+         check num failed --score 2/5
+         log num 30 --kind tutor --day 2026-12-22
+         log geo 40 --day 2026-12-23
+         exercise add geo A 1 2 3 --difficulty medium
+         start geo --quiet",
     );
-    name("num", "1.1", to("num", "1.2"));
-    name("geo", "A", to("num", "1.2"));
+    trial
+}
+
+#[test]
+fn from_the_calendar_to_a_page_of_a_book() {
+    let trial = full();
+    let day = page(&trial, &Page::Day(trial.today().date));
+    let go = |items: &[Item], name: &str| -> Page {
+        let find = |item: &&Item| item.name == name && matches!(item.act, Some(Act::Go(_)));
+        match items.iter().find(find).map(|item| item.act.clone()) {
+            Some(Some(Act::Go(page))) => page,
+            _ => panic!("nothing is called {name}: {:?}", names(items)),
+        }
+    };
+    let course = go(&day, "Numbers");
+    assert_eq!(course, Page::Course("num".into()));
+    let book = go(&page(&trial, &course), "A Book of Numbers by One");
+    assert_eq!(book, Page::Book("num".into()));
+    let items = page(&trial, &book);
+    let cover = items.iter().find_map(|item| match &item.shape {
+        Shape::Picture(picture) => Some(picture.clone()),
+        _ => None,
+    });
+    assert_eq!(cover.unwrap().link.unwrap(), "https://example.org/c.jpg");
+    let said = names(&items);
+    for words in ["Clear", "One, 2nd edition", "Uni A Math 1, web page"] {
+        assert!(said.contains(&words), "{words}: {said:?}");
+    }
+    let chapter = go(&items, "1 Whole numbers, chapter");
+    assert_eq!(
+        chapter,
+        Page::Chapter("num".into(), "1 Whole numbers".into())
+    );
+    let says = |text: &str| {
+        let has = |item: &Item| matches!(&item.shape, Shape::Text { text: own, .. } if own == text);
+        items.iter().any(has)
+    };
+    assert!(says("pages 5 to 19"));
+    let section = go(&page(&trial, &chapter), "1.1 Counting, Numbers, done");
+    assert_eq!(section, Page::Section("num".into(), "1.1".into()));
+}
+
+/// Every course, chapter, section, exercise, book, video and check has a page that a press leads
+/// to, and wherever one of them is named, a press on its name goes there.
+#[test]
+fn whatever_is_named_leads_to_its_page() {
+    let trial = full();
+    let (record, today) = (trial.record(), trial.today());
+    let mut things: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut named = |name: &str, page: Page| {
+        let pages = things.entry(name.to_owned()).or_default();
+        pages.insert(page.to_string());
+    };
+    for subject in &today.subjects {
+        named(&subject.name, Page::Course(subject.id.clone()));
+        for section in &subject.sections {
+            let (id, label) = (subject.id.clone(), section.label.clone());
+            named(
+                &format!("{label} {}", section.title),
+                Page::Section(id.clone(), label.clone()),
+            );
+            named(&section.title, Page::Section(id.clone(), label));
+            if !section.chapter.is_empty() {
+                named(
+                    &section.chapter,
+                    Page::Chapter(id.clone(), section.chapter.clone()),
+                );
+                let key = format!("{id}/{}", section.chapter);
+                named(&format!("Check: {}", section.chapter), Page::Check(key));
+            }
+        }
+    }
+    for course in record.courses.iter().filter(|row| row.subject.is_none()) {
+        named(&course.title, Page::Course(course.id.clone()));
+    }
+    for book in shelf::load(&record).unwrap() {
+        named(book.short(), Page::Book(book.key.clone()));
+    }
+    for video in &record.videos {
+        let title = video.title.split_once(": ");
+        let title = title.map_or(&*video.title, |(_, title)| title);
+        named(title, Page::Video(video.id));
+    }
+    for exam in record.exams.iter().filter(|exam| exam.subject.is_none()) {
+        named(&exam.title, Page::Check(exam.id.to_string()));
+    }
+
+    for width in WIDTHS {
+        let pages = walk(&trial, width);
+        for page in things.values().flatten() {
+            assert!(pages.contains_key(page), "nothing leads to {page}");
+        }
+        assert!(pages.contains_key("geo/A/2"), "an exercise has a page");
+        for (own, (_, items)) in &pages {
+            for item in items {
+                let Shape::Text { text, .. } = &item.shape else {
+                    continue;
+                };
+                let Some(wanted) = things.get(text) else {
+                    continue;
+                };
+                let (x, y) = (item.at.x + item.at.w / 2.0, item.at.y + item.at.h / 2.0);
+                let over = items
+                    .iter()
+                    .rfind(|item| item.stops() && item.at.holds(x, y));
+                let goes = match over.and_then(|item| item.act.as_ref()) {
+                    Some(Act::Go(page)) => wanted.contains(&page.to_string()),
+                    _ => wanted.contains(own),
+                };
+                assert!(goes, "{own} at {width}: {text} leads to {over:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_page_whose_thing_is_gone_shows_today() {
+    let trial = full();
+    let today = names(&today(&trial)).join("\n");
+    for gone in [
+        "nothing",
+        "num/9.9",
+        "video:99",
+        "book:99",
+        "check:99",
+        "chapter:num/9",
+    ] {
+        let (record, now) = (trial.record(), trial.today());
+        assert!(!has(&record, &now, &of(gone)), "{gone}");
+        assert_eq!(names(&page(&trial, &of(gone))).join("\n"), today, "{gone}");
+    }
+}
+
+/// What matters most is the largest thing on the page, and nothing else is as large.
+#[test]
+fn one_thing_is_the_largest_on_each_page() {
+    let trial = full();
+    for (own, (_, items)) in walk(&trial, USUAL) {
+        let size = |item: &Item| match &item.shape {
+            Shape::Text {
+                font: Font::Serif(size) | Font::Big(size),
+                ..
+            } => *size,
+            _ => 0,
+        };
+        let most = items.iter().map(size).max().unwrap_or(0);
+        let sentences = items.iter().filter(|item| size(item) == most && most > 0);
+        let fonts: BTreeSet<_> = sentences
+            .map(|item| {
+                matches!(
+                    &item.shape,
+                    Shape::Text {
+                        font: Font::Serif(_),
+                        ..
+                    }
+                )
+            })
+            .collect();
+        assert!(
+            fonts.len() <= 1,
+            "{own}: a name and a number are both {most}"
+        );
+        let main = |item: &&Item| matches!(item.shape, Shape::Button { main: true, .. });
+        assert!(items.iter().filter(main).count() <= 1, "{own}");
+    }
 }
 
 /// The time on each part of the only chart, in the order they are drawn.
@@ -256,12 +488,7 @@ fn parts(items: &[Item]) -> Vec<&str> {
 fn charts_hold_with_nothing_one_session_many_and_a_long_break() {
     let trial = Trial::new();
     trial.ok("add subject id=new name=New");
-    let courses = trial.ok("courses");
-    let subject = |id: &str| {
-        let today = trial.today();
-        let subject = today.subjects.iter().find(|subject| subject.id == id);
-        page(&Content::Subject(&today, subject.unwrap()))
-    };
+    let subject = |id: &str| page(&trial, &Page::Course(id.into()));
     let chart = |item: &Item| matches!(item.shape, Shape::Chart(_));
     assert!(!subject("new").iter().any(chart));
 
@@ -281,10 +508,8 @@ fn charts_hold_with_nothing_one_session_many_and_a_long_break() {
             .unwrap()
             .starts_with("1 min, ")
     );
-    let half = page(&Content::Courses(&trial.today(), &courses, None));
-    if half.iter().any(chart) {
-        assert!(parts(&half).iter().all(|day| day.starts_with("Nothing, ")));
-    }
+    let half = page(&trial, &Page::Courses);
+    assert!(parts(&half).iter().all(|day| day.starts_with("Nothing, ")));
     trial.later(-730);
 
     trial.ok(
@@ -300,15 +525,14 @@ fn charts_hold_with_nothing_one_session_many_and_a_long_break() {
     assert_eq!(parts[parts.len() - 3..], weeks);
     let names = names(&items);
     for name in [
-        "4 h",
-        "and 20 min in 4 sessions",
-        "1 of 2",
+        "4 h 20 min in 4 sessions",
+        "1 of 2 exercises solved unaided",
         "1 unaided",
         "1 with a hint",
     ] {
         assert!(names.contains(&name), "{name}: {names:?}");
     }
-    let half = page(&Content::Courses(&trial.today(), &courses, None));
+    let half = page(&trial, &Page::Courses);
     assert!(super::page::parts(&half).contains(&"1 h 35 min, Wednesday 23 Dec"));
 }
 
@@ -320,18 +544,23 @@ fn a_long_name_is_never_cut_off_in_large_letters_or_on_a_tile() {
     trial.ok(&format!("set section geo/A \"title={long}, Part One\""));
     trial.ok("set subject num name=Donaudampfschifffahrtsgesellschaft");
     trial.ok("start geo --quiet\nstop geo --finish --minutes 754\nlog num 1440");
-    for item in pages(&trial).iter().flatten() {
-        let Shape::Text {
-            text, font, wrap, ..
-        } = &item.shape
-        else {
-            continue;
-        };
-        if !matches!(font, Font::Big(_)) && item.on == Ground::Paper {
-            continue;
+    for width in WIDTHS {
+        for (own, (_, items)) in walk(&trial, width) {
+            for item in items {
+                let Shape::Text {
+                    text, font, wrap, ..
+                } = &item.shape
+                else {
+                    continue;
+                };
+                if !matches!(font, Font::Big(_) | Font::Serif(_)) {
+                    continue;
+                }
+                let (w, h) = measure(text, *font, if *wrap { item.at.w } else { 1e4 });
+                let fits = w <= item.at.w + 0.5 && h <= item.at.h + 0.5;
+                assert!(fits, "{own} at {width}: {item:?}");
+            }
         }
-        let (w, h) = measure(text, *font, if *wrap { item.at.w } else { 1e4 });
-        assert!(w <= item.at.w + 0.5 && h <= item.at.h + 0.5, "{item:?}");
     }
 }
 
@@ -339,18 +568,44 @@ fn a_long_name_is_never_cut_off_in_large_letters_or_on_a_tile() {
 fn the_end_of_a_session_is_told_with_its_time_and_its_section() {
     let trial = Trial::new();
     trial.ok("start num --quiet\nstop num --finish --minutes 50");
-    let today = trial.today();
-    let told = |items: &[Item]| {
-        let mint = items.iter().filter(|item| item.on == Ground::Mint);
-        mint.map(|item| item.name.clone()).collect::<Vec<_>>()
+    let week = "This week in the calendar";
+    let told = |ended: bool| {
+        let items = shown(&trial, &Page::Today, ended, USUAL);
+        let end = items.iter().position(|item| item.name == week).unwrap();
+        let blue = items[..end].iter().filter(|item| item.on == Ground::Blue);
+        blue.map(|item| item.name.clone()).collect::<Vec<_>>()
     };
-    let words = told(&page(&Content::Ended(&today)));
-    for name in [
-        "50 min",
-        "Numbers: 1.2 Adding is done.",
-        "Undo the last session",
-    ] {
+    let words = told(true);
+    for name in ["50 min", "1.2 Adding, Numbers", "Undo the last session"] {
         assert!(words.iter().any(|word| word == name), "{name}: {words:?}");
     }
-    assert!(told(&page(&Content::Today(&today))).is_empty());
+    assert!(!told(false).contains(&"50 min".to_owned()));
+}
+
+#[test]
+fn a_month_shows_what_was_studied_and_what_is_planned() {
+    let trial = full();
+    let calendar = |width: f64| shown(&trial, &of("2026-12-23"), false, width);
+    let items = calendar(USUAL);
+    let said = names(&items);
+    for name in [
+        "Tuesday 15 December, 50 min studied",
+        "Wednesday 23 December, 40 min studied",
+        "Monday 28 December, 2 h 30 min planned",
+        "40 min studied",
+        "Day before",
+        "Month after",
+    ] {
+        assert!(said.contains(&name), "{name}: {said:?}");
+    }
+    let ring = |item: &&Item| matches!(item.shape, Shape::Ring);
+    assert_eq!(items.iter().filter(ring).count(), 1);
+    // A narrow window has a square for each block where there is no room for names.
+    let small = calendar(440.0);
+    assert!(
+        small
+            .iter()
+            .any(|item| matches!(item.shape, Shape::Block(true)))
+    );
+    const { assert!(440.0 < NARROW) };
 }

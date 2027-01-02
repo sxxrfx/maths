@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::{Trial, words};
 use crate::{
-    colours::{HEAT, colours},
+    colours::{colours, heat},
     page::Ground,
 };
 
@@ -152,7 +152,13 @@ fn letters_can_be_read_on_every_ground() {
         let (one, other) = (light(one), light(other));
         (one.max(other) + 0.05) / (one.min(other) + 0.05)
     };
-    for on in [Ground::Paper, Ground::Mint, Ground::Cream, Ground::Lilac] {
+    for on in [
+        Ground::Paper,
+        Ground::Panel,
+        Ground::Blue,
+        Ground::Brown,
+        Ground::Yellow,
+    ] {
         for of in [false, true].map(|dark| colours(on, dark)) {
             let letters = [of.ink, of.soft, of.link];
             let grounds = [of.back, of.hover];
@@ -167,6 +173,7 @@ fn letters_can_be_read_on_every_ground() {
             assert!(contrast(of.accent, of.back) >= 3.0, "{on:?}");
         }
     }
-    // More time is a darker square.
-    assert!(HEAT.is_sorted_by(|less, more| light(*less) > light(*more)));
+    // More time stands out more from the page.
+    assert!(heat(false).is_sorted_by(|less, more| light(*less) > light(*more)));
+    assert!(heat(true).is_sorted_by(|less, more| light(*less) < light(*more)));
 }

@@ -1,0 +1,463 @@
+//! Courses: all of them, one, and one chapter of its book.
+
+use super::{
+    Act, Font, Grade, Ground, Ink, Page, Rect, Shape, books, charts,
+    home::{contents, go},
+    plan::{self, Course, Plan, called, cover, plural},
+    section::{check_entry, exam_entry, section_entry},
+    sheet::{Entry, GAP, Sheet, words},
+    videos,
+};
+use crate::{
+    day::duration,
+    plan::{Section, Subject},
+    record,
+    shelf::Book,
+};
+
+const PHASES: [&str; 5] = [
+    "First proofs",
+    "Undergraduate core",
+    "Upper undergraduate",
+    "Graduate core",
+    "Beyond the core",
+];
+
+pub fn phase(phase: i64) -> &'static str {
+    let index = usize::try_from(phase - 1).ok();
+    let name = index.and_then(|index| PHASES.get(index));
+    name.copied().unwrap_or("More")
+}
+
+/// The phases that these courses are in, each with its own.
+pub fn phases<'c>(courses: &[&'c record::Course]) -> Vec<(i64, Vec<&'c record::Course>)> {
+    let mut phases: Vec<(i64, Vec<&record::Course>)> = Vec::new();
+    for course in courses {
+        match phases.iter_mut().find(|(phase, _)| *phase == course.phase) {
+            Some((_, own)) => own.push(course),
+            None => phases.push((course.phase, vec![course])),
+        }
+    }
+    phases.sort_by_key(|(phase, _)| *phase);
+    phases
+}
+
+// ---- All of them -------------------------------------------------------------
+
+pub fn all(sheet: &mut Sheet, plan: &Plan) {
+    let today = plan.today;
+    let count = |of: fn(&Subject) -> usize| plan.subjects().iter().map(of).sum::<usize>();
+    let (done, sections) = (
+        count(Subject::done),
+        count(|subject| subject.sections.len()),
+    );
+    let minutes: i64 = today.sittings.iter().map(|sitting| sitting.minutes).sum();
+    let gap = if sheet.narrow() { 24.0 } else { 44.0 };
+    sheet.columns(&[1.0, 1.0], gap, 260.0, |sheet, index| {
+        if index > 0 {
+            charts::days(sheet, today);
+            return;
+        }
+        let (x, y) = (sheet.x, sheet.y);
+        let caption = format!("of {sections} sections done");
+        let w = sheet.number(x, &done.to_string(), &caption, 56, sheet.w);
+        sheet.y = y;
+        let at = x + w + 40.0;
+        let room = (x + sheet.w - at).max(60.0);
+        sheet.number(at, &duration(minutes), "studied so far", 56, room);
+    });
+    sheet.y += 20.0;
+    let studied: Vec<usize> = (0..plan.subjects().len()).collect();
+    sheet.grid(&studied, 400.0, (12.0, 12.0), |sheet, &subject| {
+        progress(sheet, plan, subject);
+    });
+    let studied = |row: &&record::Course| match plan.page_of(&row.id) {
+        Page::Course(id) => !plan.subjects().iter().any(|subject| subject.id == id),
+        _ => false,
+    };
+    let later: Vec<_> = plan.record.courses.iter().filter(studied).collect();
+    for (number, courses) in phases(&later) {
+        sheet.y += GAP;
+        sheet.heading(&format!("{number}. {}", phase(number)));
+        let entries: Vec<_> = courses.iter().map(|row| course_entry(plan, row)).collect();
+        sheet.grid(&entries, 290.0, (24.0, 0.0), |sheet, entry| {
+            sheet.list(vec![entry.clone()]);
+        });
+    }
+}
+
+/// A course that is not studied yet, as a line.
+pub fn course_entry(plan: &Plan, row: &record::Course) -> Entry {
+    let book = plan.books().iter();
+    let book = book
+        .filter(|book| book.course == row.id)
+        .find(|book| book.plan);
+    let state = match row.status.as_str() {
+        "next" => "Next",
+        "done" => "Done",
+        _ => "",
+    };
+    Entry {
+        picture: book.map(cover),
+        title: row.title.clone(),
+        under: book.map(plan::book_name).into_iter().collect(),
+        right: state.into(),
+        name: row.title.clone(),
+        act: Some(Act::Go(plan.page_of(&row.id))),
+        ..Entry::default()
+    }
+}
+
+/// A studied course on a tile: its book, where it stands and how far it is.
+fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
+    let subject = &plan.subjects()[at];
+    let go = Act::Go(Page::Course(subject.id.clone()));
+    let index = sheet.tile(Ground::Panel, |sheet| {
+        let (x, w, top) = (sheet.x, sheet.w, sheet.y);
+        let book = plan.own_book(at);
+        if let Some(book) = &book {
+            let place = Rect {
+                x,
+                y: top,
+                w: 66.0,
+                h: 99.0,
+            };
+            let act = Act::Go(Page::Book(book.key.clone()));
+            sheet.picture(place, cover(book), called(book), Some(act));
+            (sheet.x, sheet.w) = (x + 84.0, w - 84.0);
+        }
+        // The tile itself is called by the name.
+        let font = sheet.fit(&subject.name, sheet.w, 26, 1);
+        sheet.y += sheet.wrapped(sheet.x, sheet.y, sheet.w, &subject.name, font, Ink::Ink);
+        let (done, all) = (subject.done(), subject.sections.len());
+        let text = format!("{done} of {} done", plural(all, "section"));
+        sheet.text(sheet.x, sheet.y, sheet.w, &text, Font::Body, Ink::Soft);
+        sheet.y += 26.0;
+        if let Some(now) = subject.now() {
+            sheet.flow(vec![words("Now"), plan.section_name((at, now))], Font::Body);
+        }
+        sheet.y += 10.0;
+        let strip = plan.strip(at);
+        sheet.y += sheet.strip(sheet.x, sheet.y, sheet.w, &strip);
+        (sheet.x, sheet.w) = (x, w);
+        if book.is_some() {
+            sheet.y = sheet.y.max(top + 99.0);
+        }
+    });
+    let item = &mut sheet.items[index];
+    (item.name, item.act) = (subject.name.clone(), Some(go));
+}
+
+// ---- One ---------------------------------------------------------------------
+
+pub fn course(sheet: &mut Sheet, plan: &Plan, id: &str) {
+    let Some(course) = plan.course(id) else {
+        return;
+    };
+    let list = course.row.map_or(id, |row| &row.id);
+    let books: Vec<&Book> = {
+        let books = plan.books().iter();
+        books
+            .filter(|book| book.course == list || course.subject.is_some() && book.key == id)
+            .collect()
+    };
+    head(sheet, plan, &course, &books);
+    let (chosen, more): (Vec<&Book>, Vec<&Book>) =
+        books.into_iter().partition(|book| book.plan || book.chosen);
+    let Some(at) = course.subject else {
+        let heading = if chosen.len() == 1 {
+            "Its book"
+        } else {
+            "Its books"
+        };
+        books::entries(sheet, heading, &chosen);
+        if !chosen.is_empty() && !more.is_empty() {
+            sheet.y += GAP;
+        }
+        books::entries(sheet, "Other books for it", &more);
+        return;
+    };
+    let subject = &plan.subjects()[at];
+    let gap = if sheet.narrow() { 24.0 } else { 44.0 };
+    sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| match index {
+        0 => contents(sheet, plan, at),
+        _ => {
+            if !chosen.is_empty() {
+                sheet.heading(if chosen.len() == 1 { "Book" } else { "Books" });
+                sheet.list(chosen.iter().map(|book| books::entry(book)).collect());
+                sheet.y += 20.0;
+            }
+            checks(sheet, plan, at);
+            skills(sheet, subject);
+        }
+    });
+    results(sheet, plan, at);
+    let videos = plan.videos_of(&subject.id);
+    if !videos.is_empty() {
+        sheet.y += GAP;
+        sheet.heading("Videos");
+        videos::grid(sheet, &videos);
+    }
+    if !more.is_empty() {
+        sheet.y += GAP;
+        books::entries(sheet, "Other books for it", &more);
+    }
+}
+
+/// What a course is about, where the reader is in it, and the way to go on.
+fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
+    let own = course.subject.and_then(|at| plan.own_book(at));
+    let main = || {
+        books
+            .iter()
+            .find(|book| book.plan)
+            .map(|book| (*book).clone())
+    };
+    let picture = own.or_else(main).map(|book| {
+        let act = Act::Go(Page::Book(book.key.clone()));
+        (cover(&book), called(&book), Some(act))
+    });
+    sheet.header(Ground::Blue, picture, |sheet| {
+        sheet.title(course.name, course.name, 50, None);
+        sheet.y += 6.0;
+        if let Some(at) = course.subject {
+            let subject = &plan.subjects()[at];
+            let (x, w, y) = (sheet.x, sheet.w, sheet.y);
+            if let Some(now) = subject.now() {
+                let mut line = vec![words("You are at"), plan.section_name((at, now))];
+                let pages = plan.pages((at, now));
+                if !pages.is_empty() {
+                    line.push(words(". "));
+                    line.extend(pages);
+                }
+                sheet.flow(line, Font::Body);
+            } else if !subject.sections.is_empty() {
+                sheet.paragraph("Every section is done.", Font::Body, Ink::Soft);
+            }
+            sheet.y = (sheet.y + 14.0).max(y + 34.0);
+            let (done, all) = (subject.done(), subject.sections.len());
+            let caption = format!("of {} done", plural(all, "section"));
+            sheet.number(x, &done.to_string(), &caption, 44, w);
+            sheet.y += 14.0;
+            go(sheet, plan, at, None, None);
+        }
+        if let Some(row) = course.row {
+            about(sheet, row, course.subject.is_some());
+        }
+    });
+}
+
+/// Where a course belongs, and what there is to know about it.
+fn about(sheet: &mut Sheet, row: &record::Course, studied: bool) {
+    if studied {
+        sheet.y += 14.0;
+    }
+    if !row.note.is_empty() {
+        sheet.paragraph(&row.note, Font::Body, Ink::Ink);
+        sheet.y += 6.0;
+    }
+    let mut facts = vec![format!(
+        "Phase {}, {}.",
+        row.phase,
+        phase(row.phase).to_lowercase()
+    )];
+    if !row.strand.is_empty() {
+        facts.push(format!("Part of {}.", row.strand.replace('-', " ")));
+    }
+    if !row.harvard.is_empty() {
+        facts.push(format!("At Harvard: {}.", row.harvard));
+    }
+    sheet.paragraph(&facts.join(" "), Font::Body, Ink::Soft);
+}
+
+/// The checks that were taken or can be taken, and the ones with a day.
+fn checks(sheet: &mut Sheet, plan: &Plan, at: usize) {
+    let subject = &plan.subjects()[at];
+    let chapters = plan.chapters(at).into_iter();
+    let chapters = chapters
+        .filter(|(name, _)| !name.is_empty())
+        .filter(|(name, _)| {
+            let taken = subject
+                .exams
+                .iter()
+                .any(|exam| exam.kind == "chapter" && exam.chapter.as_deref() == Some(name));
+            taken || subject.check_opens(name).is_some()
+        });
+    let mut entries: Vec<Entry> = chapters
+        .map(|(name, _)| check_entry(plan, at, name))
+        .collect();
+    let rest = subject.exams.iter();
+    for exam in
+        rest.filter(|exam| matches!(plan.check_page(exam), Page::Check(key) if !key.contains('/')))
+    {
+        entries.push(exam_entry(plan, exam));
+    }
+    if !entries.is_empty() {
+        sheet.heading("Checks");
+        sheet.list(entries);
+        sheet.y += 20.0;
+    }
+}
+
+fn skills(sheet: &mut Sheet, subject: &Subject) {
+    #![expect(clippy::cast_precision_loss, reason = "five steps")]
+    const STEP: f64 = 15.0;
+    if subject.skills.is_empty() {
+        return;
+    }
+    sheet.heading("Skills, as your tutor sees them");
+    for (skill, level) in &subject.skills {
+        let (x, y) = (sheet.x + sheet.w - 5.0 * STEP + 3.0, sheet.y);
+        let room = sheet.w - 5.0 * STEP - 10.0;
+        let h = sheet.wrapped(sheet.x, y + 4.0, room, skill, Font::Body, Ink::Ink);
+        let item = sheet.items.last_mut().expect("the skill was just put down");
+        item.name = format!("{skill}, level {level} of 5");
+        for index in 0..5 {
+            let there = index < *level;
+            let x = x + index as f64 * STEP;
+            sheet.put(x, y + 10.0, STEP - 3.0, 8.0, Shape::Block(there));
+        }
+        sheet.y += h + 8.0;
+    }
+}
+
+/// How long it was studied, week by week, and how its exercises went.
+fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
+    let subject = &plan.subjects()[at];
+    let count = |of: fn(&Section) -> i64| subject.sections.iter().map(of).sum::<i64>();
+    let (set, marked) = (
+        count(|section| section.set),
+        count(|section| section.marked),
+    );
+    let (time, practice) = (subject.sessions > 0, marked > 0);
+    if !time && !practice {
+        return;
+    }
+    sheet.y += GAP;
+    let weeks = |sheet: &mut Sheet| {
+        let caption = format!("in {}", plural(subject.sessions, "session"));
+        sheet.number(sheet.x, &duration(subject.minutes), &caption, 44, sheet.w);
+        sheet.y += 14.0;
+        charts::weeks(sheet, plan.today, at);
+    };
+    let (unaided, hints) = (
+        count(|section| section.unaided),
+        count(|section| section.hints),
+    );
+    let grades = [
+        (Grade::Unaided, unaided, "unaided"),
+        (Grade::Hint, hints, "with a hint"),
+        (Grade::Unsolved, marked - unaided - hints, "unsolved"),
+        (Grade::ToDo, set - marked, "to do"),
+    ];
+    let exercises = |sheet: &mut Sheet| {
+        let caption = format!("of {set} exercises solved unaided");
+        sheet.number(sheet.x, &unaided.to_string(), &caption, 44, sheet.w);
+        sheet.y += 14.0;
+        charts::split(sheet, &grades);
+        sheet.y += 10.0;
+        for (grade, count, word) in grades.iter().filter(|(_, count, _)| *count > 0) {
+            let (x, y) = (sheet.x, sheet.y);
+            sheet.put(x, y + 4.5, 11.0, 11.0, Shape::Grade(*grade));
+            let text = format!("{count} {word}");
+            let w = sheet.w - 19.0;
+            let item = sheet.text(x + 19.0, y, w, &text, Font::Body, Ink::Soft);
+            item.name.clone_from(&text);
+            sheet.y += 22.0;
+        }
+    };
+    let both = time && practice;
+    let parts: &[f64] = if both { &[1.0, 1.0] } else { &[1.0] };
+    let mut tiles = Vec::new();
+    let top = sheet.y;
+    sheet.columns(parts, 12.0, 240.0, |sheet, index| {
+        tiles.push(if time && index == 0 {
+            sheet.tile(Ground::Panel, weeks)
+        } else {
+            sheet.tile(Ground::Panel, exercises)
+        });
+    });
+    // Tiles side by side end together.
+    for tile in tiles {
+        if sheet.items[tile].at.y <= top {
+            let bottom = sheet.y - top;
+            let beside = both && sheet.items[tile].at.w < sheet.w;
+            if beside {
+                sheet.items[tile].at.h = bottom;
+            }
+        }
+    }
+}
+
+// ---- A chapter ---------------------------------------------------------------
+
+pub fn chapter(sheet: &mut Sheet, plan: &Plan, id: &str, name: &str) {
+    let Some((at, sections)) = plan.chapter(id, name) else {
+        return;
+    };
+    let subject = &plan.subjects()[at];
+    let picture = plan.own_book(at).map(|book| {
+        let act = Act::Go(Page::Book(book.key.clone()));
+        (cover(&book), called(&book), Some(act))
+    });
+    let done = sections
+        .iter()
+        .filter(|index| subject.sections[**index].done);
+    let done = done.count();
+    sheet.header(Ground::Blue, picture, |sheet| {
+        sheet.title(name, name, 42, None);
+        sheet.y += 6.0;
+        let pages = plan.span(at, &sections);
+        let mut line = Vec::new();
+        if let Some(book) = plan.book_name(at) {
+            line.push(words(if pages.is_empty() {
+                "From"
+            } else {
+                "A chapter of"
+            }));
+            line.push(book);
+            line.push(words(", for"));
+        } else {
+            line.push(words("A chapter of"));
+        }
+        line.push(plan.name(at));
+        sheet.flow(line, Font::Body);
+        sheet.y += 14.0;
+        let (x, w, y) = (sheet.x, sheet.w, sheet.y);
+        let mut at = x;
+        if !pages.is_empty() {
+            let caption = if pages.contains(' ') {
+                "pages"
+            } else {
+                "first page"
+            };
+            at += sheet.number(at, &pages, caption, 44, w) + 40.0;
+            sheet.y = y;
+        }
+        let caption = format!("of {} done", plural(sections.len(), "section"));
+        sheet.number(at, &done.to_string(), &caption, 44, (x + w - at).max(40.0));
+    });
+    let gap = if sheet.narrow() { 24.0 } else { 44.0 };
+    sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| {
+        if index == 0 {
+            sheet.heading("Sections");
+            let entries = sections.iter();
+            let entries = entries.map(|index| section_entry(plan, (at, *index), false));
+            sheet.list(entries.collect());
+            return;
+        }
+        sheet.heading("Check");
+        sheet.list(vec![check_entry(plan, at, name)]);
+        let own = |video: &&record::Video| {
+            let mut sections = sections.iter();
+            sections.any(|index| video.section == Some(subject.sections[*index].id))
+        };
+        let videos = plan.record.videos.iter().filter(own);
+        let videos: Vec<Entry> = videos.map(videos::entry).collect();
+        if !videos.is_empty() {
+            sheet.y += 20.0;
+            sheet.heading("Videos");
+            sheet.list(videos);
+        }
+    });
+}

@@ -57,7 +57,7 @@ const KINDS: [Kind; 9] = [
     },
     Kind {
         name: "book",
-        fields: "course kind author title edition level role why url file chosen plan position",
+        fields: "course kind author title edition level role why url file cover chosen plan position",
     },
 ];
 

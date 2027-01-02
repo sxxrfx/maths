@@ -1,10 +1,11 @@
 //! Today at a glance: the one thing to do, what comes after, and how far each subject is.
 
-use std::{collections::HashMap, fmt::Write as _};
+use std::fmt::Write as _;
 
 use serde_json::{Value, json};
 
 use crate::{
+    ahead,
     day::{Day, duration},
     plan::{self, Clock, Place, Step, Subject},
     record::Exam,
@@ -45,6 +46,8 @@ pub struct Lead {
     /// `1A`; empty for a check.
     pub label: String,
     pub title: String,
+    /// The day it lands on if every planned block is done; none without study days.
+    pub day: Option<Day>,
 }
 
 impl Lead {
@@ -100,28 +103,17 @@ impl Today {
         let mut sittings: Vec<_> = sittings.collect();
         sittings.sort_by_key(|sitting| sitting.day);
         let clock = plan::clock(record, &subjects);
-        let mut running = clock.as_ref();
-        let mut turns: HashMap<String, usize> = HashMap::new();
-        let first = running.map(|clock| &*clock.subject);
-        let mut leads = plan::upcoming(record, THEN + 1, first)
-            .into_iter()
-            .filter_map(|turn| {
-                let index = own(&turn.subject)?;
-                let ahead = turns.entry(turn.subject).or_default();
-                let step = match running.take() {
-                    Some(clock) => clock.step.clone(),
-                    None => subjects[index].step(store.today, *ahead),
-                };
-                *ahead += 1;
-                Some(lead(&subjects, index, step, turn.kind == "tutor"))
-            });
+        let done = here.clone().count().try_into().unwrap_or(i64::MAX);
+        let day = (store.today, done);
+        let leads = ahead::leads(record, &subjects, day, clock.as_ref(), THEN + 1);
+        let mut leads = leads.into_iter();
         let next = leads.next();
         let then = leads.collect();
         let exams = record.exams.iter();
         Self {
             date: store.today,
             target: plan::target(record, store.today),
-            done: here.clone().count().try_into().unwrap_or(i64::MAX),
+            done,
             minutes: here.map(|row| row.minutes).sum(),
             next,
             then,
@@ -204,6 +196,7 @@ impl Today {
             "step": match lead.step { Step::Section(_) => "section", Step::Check(_) => "check", Step::Final => "final" },
             "label": lead.label,
             "title": lead.title,
+            "day": lead.day.map(|day| day.to_string()),
             "place": self.place(lead),
             "page": section.and_then(|section| section.page),
             "exercises": section.map(|section| json!({ "set": section.set, "marked": section.marked, "unaided": section.unaided })),
@@ -271,7 +264,14 @@ impl Today {
     }
 }
 
-fn lead(subjects: &[Subject], subject: usize, step: Step, tutor: bool) -> Lead {
+/// A turn with the words that say what it is about.
+pub(crate) fn lead(
+    subjects: &[Subject],
+    subject: usize,
+    step: Step,
+    tutor: bool,
+    day: Option<Day>,
+) -> Lead {
     let (label, title) = match &step {
         Step::Section(index) => {
             let section = &subjects[subject].sections[*index];
@@ -289,6 +289,7 @@ fn lead(subjects: &[Subject], subject: usize, step: Step, tutor: bool) -> Lead {
         step,
         label,
         title,
+        day,
     }
 }
 

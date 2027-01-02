@@ -39,7 +39,7 @@ hidden=
 {
     prove "written as agreed" --quick src tests $rust -- \
         sh -c 'cargo fmt --check && cargo clippy -q --all-targets -- -D warnings'
-    prove "the rules" --quick src/*.* tests/core tests/plan tests/scenarios.txt $rust -- \
+    prove "the rules" --quick src/*.* src/page tests/core tests/plan tests/scenarios.txt $rust -- \
         cargo test -q --lib
     prove "the app" --quick src tests/app.rs tests/app tests/plan app $skills/verify-maths/features $rust $macos -- \
         $hidden cargo test -q --test app

@@ -152,6 +152,8 @@ undo num
 next num geo num num
 
 == a chapter's check opens three days after its last section, and comes back when it failed
+ease off
+pace 2 2 2 2 2 2 2
 unit done num 1.2
 days 2
 today /then/0/title = Halves, ½
@@ -170,6 +172,14 @@ subject num /checks/0/status = passed
 days 30
 today /then/0/title = Halves, ½
 ! check num passed
+
+== a turn that lands on a later day is about what there is to do by then
+ease off
+pace 0 0 0 0 1 0 0
+unit done num 1.2
+today /next/day = 2026-12-25
+today /then/0/day = 2027-01-01
+today /then/0/title = Check: 1 Whole numbers
 
 == a subject ends with its final assessment, after the checks of its chapters
 unit done num 1.2

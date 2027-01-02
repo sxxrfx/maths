@@ -155,7 +155,7 @@ pub fn add(record: &mut Record, fields: Vec<(&str, String)>) -> Result<i64> {
     let id = ids.max().unwrap_or(0) + 1;
     let book = json!({
         "id": id, "kind": "book", "author": "", "title": "", "edition": "", "level": null, "role": "alternative",
-        "why": "", "url": null, "file": null, "chosen": false, "plan": false, "cited_by": [],
+        "why": "", "url": null, "file": null, "cover": null, "chosen": false, "plan": false, "cited_by": [],
     });
     put(record, list, String::new(), usize::MAX, book, fields)?;
     Ok(id)
@@ -182,7 +182,7 @@ fn put(
                 continue;
             }
             ("chosen" | "plan", on @ ("0" | "1")) => (on == "1").into(),
-            ("level" | "url" | "file", "") => Value::Null,
+            ("level" | "url" | "file" | "cover", "") => Value::Null,
             ("chosen" | "plan", _) | ("kind" | "title" | "role", "") => {
                 return refuse(format!("That is not a book's {field}."));
             }
