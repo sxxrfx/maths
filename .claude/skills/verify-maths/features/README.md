@@ -17,6 +17,9 @@ One file for each feature. The name is the one that `cargo test --test app --` t
 | [skills](skills.md) | A course's page shows the tutor's levels, 0 to 5. |
 | [checks](checks.md) | A chapter's check opens three days after its last section, and the placement test has a result. |
 | [videos](videos.md) | A video for the next section is offered on today's page until it was watched. |
+| [calendar](calendar.md) | A month with each day's courses, and beside it what was studied on one day or is planned for it. |
+| [books](books.md) | Every book of the plan and the reading list, and a page for each. |
+| [pictures](pictures.md) | Covers of books and pictures of videos are fetched once, and drawn by the app until they are there. |
 | [all-courses](all-courses.md) | The whole path in phases, with the books that each course uses. |
 | [study-days](study-days.md) | Which days are study days, how many blocks each has, and easing in. |
 | [reminder](reminder.md) | macOS reminds the user of the next section on study days, whether or not the app is open. |
@@ -27,6 +30,7 @@ One file for each feature. The name is the one that `cargo test --test app --` t
 | [change-anything](change-anything.md) | Everything in the plan can be added, changed and removed by command. |
 | [keys-and-voiceover](keys-and-voiceover.md) | Everything on a page can be reached and pressed without a mouse, and has a name. |
 | [light-dark-and-tall](light-dark-and-tall.md) | Pages follow the Mac's appearance and scroll when they are longer than the screen. |
+| [window](window.md) | The page fits itself to the width of its window, and the window keeps the size it was given. |
 | [live-update](live-update.md) | A command changes the open page at once. |
 | [agents](agents.md) | A program can look at the app, press its controls and take pictures of it. |
 | [answers-for-programs](answers-for-programs.md) | Every command answers in JSON with `--json`, also when it refuses. |

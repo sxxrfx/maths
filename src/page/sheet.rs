@@ -350,6 +350,14 @@ impl<'a> Sheet<'a> {
         index
     }
 
+    /// Whether these columns have no room beside each other.
+    pub fn stacks(&self, parts: &[f64], gap: f64, least: f64) -> bool {
+        #![expect(clippy::cast_precision_loss, reason = "a few columns")]
+        let free = self.w - gap * (parts.len() as f64 - 1.0);
+        let all: f64 = parts.iter().sum();
+        parts.iter().any(|part| free * part / all < least)
+    }
+
     /// Columns side by side, each so many parts of the width, or one under another when one of
     /// them would be narrower than `least`.
     pub fn columns(
@@ -363,7 +371,7 @@ impl<'a> Sheet<'a> {
         let (x, w, top) = (self.x, self.w, self.y);
         let free = w - gap * (parts.len() as f64 - 1.0);
         let all: f64 = parts.iter().sum();
-        if parts.iter().any(|part| free * part / all < least) {
+        if self.stacks(parts, gap, least) {
             for index in 0..parts.len() {
                 let before = self.y;
                 fill(self, index);

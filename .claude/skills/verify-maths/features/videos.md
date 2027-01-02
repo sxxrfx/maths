@@ -4,13 +4,15 @@ A video for the next section is offered on today's page until it was watched.
 
 ## Sub-features
 
-- `Watch <title>` opens it.
+- A video's page has its picture, its minutes, its section and course, and `Watch`.
+- `Videos` shows all of them, and a course its own.
+- `Mark as watched` and `Not watched after all`.
 - `maths video done <number>`.
 - `maths add video subject=num section=1.2 title=… url=…`.
 
 ## How to get to it (user POV)
 
-On today's page, under the section it belongs to.
+Press `Videos`, or the part `Watch` of today's sitting, or a video on a course's page.
 
 ## How it is checked
 

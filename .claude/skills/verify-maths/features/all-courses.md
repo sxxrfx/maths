@@ -4,13 +4,13 @@ The whole path in phases, with the books that each course uses.
 
 ## Sub-features
 
-- Phases and courses, `Go to` for one that is studied.
-- A course opens its books: title, level, who uses it.
+- The courses being studied with cover and progress, then the whole path in phases.
+- Each course opens its page: what it is for, its books, lectures and notes.
 - `maths courses`, `maths course <id>`.
 
 ## How to get to it (user POV)
 
-`All courses` at the end of today's page, or `maths show courses`.
+Press `Courses`, or `maths show courses`.
 
 ## How it is checked
 

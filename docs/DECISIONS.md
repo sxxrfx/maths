@@ -14,9 +14,9 @@ Study days, blocks a day and easing in only decide how many squares the day has 
 
 ## Kept and cut
 
-Kept: the order, the record, sections, exercises and their marks, tutor skill levels, chapter checks a few days after a chapter ends, videos, the 42 courses and 490 books, tutor thread links, the book opening at its page, one morning reminder.
+Kept: the order, the record, sections, exercises and their marks, tutor skill levels, chapter checks a few days after a chapter ends, videos, the 42 courses and 490 books, tutor thread links, the book opening at its page, one morning reminder. Since January 2027 also covers, pictures of videos, a page for every book and the calendar, which the first build had cut.
 
-Cut: ten layouts, two themes, five book views, the calendar, week grid, streaks and hour targets, homework dates, review tests every third chapter (the chapter check covers the subject so far), the settings window, notifications about tests, `progress.md`, the web site and demo tooling. Rows from old tables with no use here are kept word for word at the end of the file.
+Cut: ten layouts, two themes, five book views, streaks and hour targets, homework dates, review tests every third chapter (the chapter check covers the subject so far), the settings window, notifications about tests, `progress.md`, the web site and demo tooling. Rows from old tables with no use here are kept word for word at the end of the file.
 
 ## Rust, and AppKit drawn directly
 
@@ -34,17 +34,27 @@ Only letters have pixels of their own, packed into one small picture. Squares, l
 
 ## The look
 
-Mint is the colour of Maths: what is done, what can be pressed, and the page's one large tile. Cream with orange is time, lilac is practice, and nothing else has a colour. The tiles are the same by day and by night.
+The ground is nearly black, with blues, one brown and a yellow that means now, as in 3Blue1Brown's videos. The flat tiles, very large numbers and short charts come from Theo's Code Wrapped. Every drawing is our own. By day the same colours stand on paper.
 
-Reading and answering stay quiet: today's page, a section, its exercises and lists are plain text on the page's own ground. Tiles come where something is summed up, which is the head of a course, its time and practice, all courses, the end of a session, a finished day and the first open. Each has one large thing in it, which gets smaller and then takes a second line before it would be cut off.
+Titles are in STIX Two, the serif that macOS has for mathematics. Everything else is in the Mac's own letters.
 
-Two charts, because there are two questions. How much lately: a column for each of the last weeks. How regularly: a square for each day of half a year. The one with the most is lit and has its value under it. Pointing at another, or Left and Right, lights that one instead. A course left alone for a year still shows its own last weeks.
+Today's page is a shelf: the book being read stands in front with its ribbon, and the other courses' books beside it. Under it the sitting is a row of parts, each as wide as its minutes. A yellow line fills them while the clock runs.
+
+`docs/PAGES.md` says what each page shows, in which order, and what each colour means.
+
+Two charts, because there are two questions. How much lately: a column for each of the last weeks. How regularly: a square for each day of half a year. The one with the most is lit and has its value under it. Pointing at another, or Left and Right, lights that one instead.
 
 A mark is never told by colour alone. Unaided is a full square, with a hint half full, unsolved an outline, to do a pale one, and the word stands beside each.
 
-Charts, maps and large numbers move once, the first time their page is opened, and the end of a session as it happens. What is opened many times a day is simply there, and so is everything when macOS is set to reduce motion. macOS moves the shapes on its own, with the real values set from the first moment. Numbers that count up were left out: letters would have to be drawn again for each step.
+Charts and large numbers move once, the first time their page is opened, and the end of a session as it happens. Nothing moves when macOS is set to reduce motion. macOS moves the shapes on its own, with the real values set from the first moment.
 
-The letters are the Mac's own. The serif for section titles went, and with it a font to load.
+## The window
+
+It is 1120 by 720 at first, can be made any size from 440 by 480, and keeps the size it was given. The page is laid out again for each width. The bar with the pages stays while the page under it scrolls. Back, or Command and [, returns to the page before, at the place it was left.
+
+## Pictures never hold up a page
+
+A cover is read from disk and made small on another thread, and drawn when it is ready. What is not on the disk yet is fetched in the background, twelve at a time. Until then, and offline, a drawn cover stands there: a cloth, a figure and the title. One that could not be had is not asked for again until the next day, or for ten minutes when nobody answered.
 
 ## Nothing runs while the page is closed
 
@@ -80,7 +90,7 @@ macOS's `open` starts programs too, and the links come from the study data, whic
 
 ## The reading list is squeezed
 
-490 books and 843 notes of which department uses them were most of the data. They change a few times a year and are read on one page, so they are kept as one compressed piece (LZMA, from macOS) of about 48 KB. The rest stays readable text. Squeezing that too would save 13 KB.
+490 books and 843 notes of which department uses them were most of the data. They change a few times a year, so they are kept as one compressed piece (LZMA, from macOS) of about 48 KB. The rest stays readable text. Squeezing that too would save 13 KB.
 
 ## What a section needs
 
@@ -90,9 +100,26 @@ macOS's `open` starts programs too, and the links come from the study data, whic
 
 The app listens on a socket in its own folder, which only this user can open. `maths state`, `press`, `show` and `screenshot` go through it, open the app if it is closed, and need no permission from macOS. `maths drive` runs the cua-driver already installed on the Mac, and only when it is asked to.
 
-## Ten designs
+## Ten designs, twice
 
-Ten ways to do the next piece of maths were drawn with the same made-up data and scored on steps, whether a stranger would know, empty and crowded data, long names, failures, small screens, keys, and weight. The three kept are One thing (built), The map, and One line. One thing takes three presses from closed to finished and was never the worst at anything. The map's best part, what a section needs and opens, went into it.
+For the first build ten ways to do the next piece of maths were drawn with the same made-up data and scored on steps, whether a stranger would know, empty and crowded data, long names, failures, small screens, keys, and weight. One thing was built. It took three presses from closed to finished, and what a section needs and opens came into it from the map.
+
+On 2 January 2027 ten more were drawn, because the first had lost the covers, the calendar and most of what there is to know about a book. Three judges scored each out of 50, without seeing each other's scores. All three were Claude, since no other company's model was connected.
+
+| | Sum of 150 |
+|---|---|
+| Shelf (built) | 117 |
+| The sitting | 114 |
+| Number line | 109 |
+| Open book | 108 |
+| Desk | 107 |
+| Tiles | 105 |
+| Week board | 95 |
+| Plane | 84 |
+| One box | 81 |
+| Columns | 72 |
+
+The row of parts with their minutes came into the shelf from The sitting, and the contents of the book with its pages from Open book.
 
 ## How the old version was measured (25 December 2026)
 

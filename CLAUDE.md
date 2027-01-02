@@ -32,6 +32,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 | The skill map changed | `maths skill set <subject> "<skill>" <0-5>` |
 | A chapter check or the placement test was taken | `maths check <subject\|number> passed\|failed --score 4/5`. A chapter's check opens three days after its last section |
 | A video was watched | `maths video done <number>` |
+| A cover, or how long a video is | `maths set book <number> cover=<link>`, `maths set subject <subject> cover=<link>`, `maths set video <number> minutes=<n>` |
 | Agree the order of courses | `maths order <subject> <subject>:tutor ...` is one round; `maths order` shows it |
 | Study days, blocks on each | `maths pace 3 3 3 3 0 0 0` from Monday to Sunday; `maths ease <date>` for one block a day in the first week, two in the next; `maths ease off` |
 | The whole path and its books | `maths courses`, `maths course <id>` |
@@ -59,5 +60,5 @@ One program with two names. Opened as `Maths` it is the app, called as `maths` i
 - `MATHS_HOME=<folder>` and `MATHS_TODAY=YYYY-MM-DD` point the program at another record and another day. `MATHS_OPEN=off` keeps its page, menu and square off the screen, writes what it would open to `opened` in that folder, and tells macOS of no reminder. Set all three when trying a change, so that it never touches the real record or the user's windows. Keep the folder's path short: the app's socket lives in it.
 - See a change without touching the pointer: `maths show la`, `maths state`, `maths press "<control>"`, `maths menu "<choice>"`, `maths screenshot page.png --dark`, `maths quit`.
 - `.claude/skills/verify-maths` says how each feature is driven and how to look at it. `.claude/skills/verify-maths-record` checks with TLA+ that nothing recorded is lost or doubled. Read the first before a change to what a user sees, the second before a change to the record.
-- A page is described once, in `src/page.rs`, as text, squares and controls with names. Drawing, clicks, the keyboard, VoiceOver and `maths state` all read that description, so a new control works in all of them.
+- A page is described once, in `src/page/`, as text, pictures and controls with names. Drawing, clicks, the keyboard, VoiceOver and `maths state` all read that description, so a new control works in all of them. `docs/PAGES.md` says what each page shows and in which order. Whatever names a thing that has a page is a link to it.
 - Every control needs a name that says what it does. Keep words on the page short and say each thing once.

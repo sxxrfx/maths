@@ -38,13 +38,17 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
     sitting(sheet, plan, lead);
     if let (false, None, false, Some(last)) = (today.finished(), &today.clock, ended, &today.last) {
         sheet.y += 12.0;
-        undo(sheet, plan, &last.id, "Just now:".into());
+        undo(sheet, plan, &last.id, Some("Just now:".into()));
     }
     sheet.y += 24.0;
     let gap = if sheet.narrow() { 24.0 } else { 44.0 };
-    sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| match index {
-        0 => contents(sheet, plan, lead.subject),
-        _ => {
+    let parts = [1.9, 1.0];
+    // What follows is wanted before a long list: first below, or beside it.
+    let list = usize::from(sheet.stacks(&parts, gap, 260.0));
+    sheet.columns(&parts, gap, 260.0, |sheet, index| {
+        if index == list {
+            contents(sheet, plan, lead.subject);
+        } else {
             after(sheet, plan);
             week(sheet, plan);
         }
@@ -55,50 +59,51 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
 fn result(sheet: &mut Sheet, plan: &Plan) {
     let today = plan.today;
     sheet.tile(Ground::Blue, |sheet| {
-        let (big, mut text) = if today.finished() {
+        let before = if today.finished() {
             sheet.title("Done for today", "Done for today", 42, None);
             sheet.y += 4.0;
-            (None, format!("{} today.", duration(today.minutes)))
+            Some(format!("{} today.", duration(today.minutes)))
         } else {
-            (today.last.as_ref().map(|last| last.minutes), String::new())
-        };
-        if let Some(minutes) = big {
             let line = Font::Big(44);
-            let time = duration(minutes);
+            let time = duration(today.last.as_ref().map_or(0, |last| last.minutes));
             sheet
                 .text(sheet.x, sheet.y, sheet.w, &time, line, Ink::Ink)
                 .name = time.clone();
             sheet.y += line.line() + 4.0;
-        }
+            None
+        };
         if let Some(last) = &today.last {
-            undo(sheet, plan, &last.id, std::mem::take(&mut text));
+            undo(sheet, plan, &last.id, before);
         }
     });
     sheet.y += 24.0;
 }
 
-/// What the last session was, and the way to take it back.
-fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: String) {
-    let mut line = vec![words(before)];
+/// What the last session was, and the way to take it back. Without words before it, it stands
+/// under its minutes.
+fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: Option<String>) {
     let last = plan.record.sessions.last();
-    let minutes = last.map_or(0, |last| last.minutes);
+    let under = before.is_none();
+    let mut line = vec![words(before.unwrap_or_else(|| "of".into()))];
     match plan.subjects().iter().position(|row| row.id == id) {
         Some(at) => line.push(plan.name(at)),
         None => line.push(words("Review")),
     }
-    let section = last
-        .filter(|last| last.finished)
-        .and_then(|last| last.section);
-    match section.and_then(|id| plan.place_of(id)) {
-        Some(place) => line.extend([words(":"), plan.section_name(place), words("is done.")]),
-        None => line.push(words(format!(", {}.", duration(minutes)))),
+    let section = last.and_then(|last| plan.place_of(last.section?));
+    let minutes = duration(last.map_or(0, |last| last.minutes));
+    match section.map(|place| plan.section_name(place)) {
+        Some(name) if last.is_some_and(|last| last.finished) => {
+            line.extend([words(":"), name, words("is done.")]);
+        }
+        Some(name) if under => line.extend([words(","), name, words(".")]),
+        _ if under => line.push(words(".")),
+        _ => line.push(words(format!(", {minutes}."))),
     }
     line.push(Piece::Name {
         text: "Undo".into(),
         name: "Undo the last session".into(),
         act: run(&["undo", id]),
     });
-    line.retain(|piece| !matches!(piece, Piece::Words(words) if words.is_empty()));
     sheet.flow(line, Font::Body);
 }
 

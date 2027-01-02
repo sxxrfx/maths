@@ -6,11 +6,11 @@ Exercises are set for a section and marked after checking.
 
 - `maths exercise add` with a difficulty.
 - `maths exercise mark` unaided, hint, unsolved.
-- The section's page shows each with its mark.
+- The section's page shows each with its mark, and each opens its own page, where it can be marked by hand.
 
 ## How to get to it (user POV)
 
-By command, from a tutor's thread. The section's page shows them.
+Tutors set and mark them by command. Press one on the section's page to see or mark it.
 
 ## How it is checked
 

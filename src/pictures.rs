@@ -15,6 +15,8 @@ use crate::record::{Video, sum};
 
 /// How long a picture that could not be had is left alone.
 const LATER: Duration = Duration::from_secs(24 * 60 * 60);
+/// The same when nobody answered at all, as without the net.
+const SOON: Duration = Duration::from_secs(10 * 60);
 /// Smaller than any real picture. Open Library sends such a dot where it has no cover.
 const LEAST: usize = 600;
 
@@ -105,9 +107,13 @@ pub fn fetch(home: &Path, links: &[String]) -> io::Result<usize> {
     let left = take(home, &first)?;
     let second = left
         .iter()
-        .filter_map(|link| Some((*link, instead(link)?)))
+        .filter_map(|(link, _)| Some((*link, instead(link)?)))
         .collect::<Vec<_>>();
-    take(home, &second)?;
+    let silent: HashSet<_> = take(home, &second)?
+        .into_iter()
+        .chain(left)
+        .filter_map(|(link, answered)| (!answered).then_some(link))
+        .collect();
     let mut came = 0;
     for link in links {
         let file = file(home, link);
@@ -115,14 +121,18 @@ pub fn fetch(home: &Path, links: &[String]) -> io::Result<usize> {
             came += 1;
             _ = fs::remove_file(failed(&file));
         } else {
-            fs::write(failed(&file), "")?;
+            let left_alone = fs::File::create(failed(&file))?;
+            if silent.contains(link) {
+                left_alone.set_modified(SystemTime::now() - (LATER - SOON))?;
+            }
         }
     }
     Ok(came)
 }
 
-/// Asks for each picture at an address, keeps those that came, and gives back the others.
-fn take<'a>(home: &Path, links: &[(&'a String, String)]) -> io::Result<Vec<&'a String>> {
+/// Asks for each picture at an address, keeps those that came, and gives back the others, each
+/// with whether anybody answered.
+fn take<'a>(home: &Path, links: &[(&'a String, String)]) -> io::Result<Vec<(&'a String, bool)>> {
     if links.is_empty() {
         return Ok(Vec::new());
     }
@@ -132,8 +142,9 @@ fn take<'a>(home: &Path, links: &[(&'a String, String)]) -> io::Result<Vec<&'a S
         .args(["--parallel-max", "6", "--connect-timeout", "10"])
         .args(["--max-time", "60", "--max-filesize", "4000000"])
         .args(["--proto", "=https,http,file", "--config", "-"])
+        .args(["--write-out", "%{http_code} %{filename_effective}\n"])
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()?;
     if let Some(mut list) = curl.stdin.take() {
@@ -142,7 +153,8 @@ fn take<'a>(home: &Path, links: &[(&'a String, String)]) -> io::Result<Vec<&'a S
             writeln!(list, "url = \"{address}\"\noutput = \"{}\"", to.display())?;
         }
     }
-    curl.wait()?;
+    let answers = curl.wait_with_output()?.stdout;
+    let answers = String::from_utf8_lossy(&answers);
     let mut left = Vec::new();
     for (link, _) in links {
         let part = part(link);
@@ -151,7 +163,9 @@ fn take<'a>(home: &Path, links: &[(&'a String, String)]) -> io::Result<Vec<&'a S
             fs::rename(&part, file(home, link))?;
         } else {
             _ = fs::remove_file(&part);
-            left.push(*link);
+            let silent = format!("000 {}", part.display());
+            let answered = link.starts_with("file:") || !answers.lines().any(|line| line == silent);
+            left.push((*link, answered));
         }
     }
     Ok(left)
@@ -186,6 +200,23 @@ mod tests {
         assert!(large(small).starts_with("https://covers.openlibrary.org/b/id/7-L.jpg"));
         let other = "https://example.org/a-M.jpg";
         assert_eq!(large(other), other);
+    }
+
+    #[test]
+    fn without_the_net_it_is_tried_again_soon() {
+        let home = std::env::temp_dir().join(format!("maths-net-{}", std::process::id()));
+        let away = "http://127.0.0.1:1/a.jpg".to_owned();
+        let gone = format!("file://{}/nothing.png", home.display());
+        let links = [away.clone(), gone.clone()];
+        assert_eq!(fetch(&home, &links).unwrap(), 0);
+        assert!(missing(&home, links).is_empty(), "both were just asked for");
+        let age = |link: &str| {
+            let at = fs::metadata(failed(&file(&home, link))).unwrap().modified();
+            at.unwrap().elapsed().unwrap()
+        };
+        assert!(age(&away) > LATER - 2 * SOON, "soon");
+        assert!(age(&gone) < SOON, "the day after");
+        fs::remove_dir_all(home).unwrap();
     }
 
     #[test]

@@ -565,6 +565,8 @@ fn window(t: &Trial) {
         let mut controls = t.controls();
         // The other courses' books stand on the shelf only where there is room for them.
         controls.retain(|name| !name.contains(" by "));
+        // What comes next moves before the contents in a narrow one.
+        controls.sort_unstable();
         controls
     };
     let wide = t.picture();

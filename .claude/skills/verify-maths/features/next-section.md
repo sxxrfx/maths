@@ -5,7 +5,7 @@ The page and `maths` name the section to study now, what it needs, what it opens
 ## Sub-features
 
 - The next course and section, its title and place in the book.
-- `Needs` and `Opens` link to other sections, and Back returns.
+- The section's page says what it builds on and leads to, and Back returns.
 - It waits: ten weeks later the same section is still next.
 
 ## How to get to it (user POV)
