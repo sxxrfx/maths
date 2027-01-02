@@ -4,7 +4,8 @@ Start opens the tutor and the book at its page and runs the clock; Finish record
 
 ## Sub-features
 
-- Start, Finish, Stop here for now, Discard.
+- Start, Finish, Stop here for now, Discard. Start and Finish stand in one place, under the pages.
+- The part of the sitting under way is blue, and a yellow line under each part fills with the clock.
 - When a session ends the page says its time and its section, with Undo, until the next one starts.
 - `--minutes`, `--note`, `--finish`; `--quiet` opens nothing.
 - A course without a link still starts. A second start is refused while one runs.

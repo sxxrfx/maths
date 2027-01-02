@@ -6,28 +6,30 @@ Every mention of a thing that has a page opens that page. A test in `tests/core/
 
 | Page | In this order |
 |---|---|
-| Today | The section to study, its course, its pages and its minutes, with Start. While it runs, the clock, Finish and Stop. Then the parts of the sitting: watch, read, solve, say it. Then what comes after it, the week so far, open checks, and the contents of the book |
+| Today | The section to study, its pages and its minutes, and Start under them. While it runs, Finish and Stop stand in the same place. Beside it the books of the other courses, in the order of their turns. Then the parts of the sitting with their minutes: watch, read, solve, say it. Then the contents of the book, what comes after this section, the week so far and open checks |
 | A day in the calendar | The month with each day's courses. Beside it the day, its time studied or planned, and a row for each session or turn with cover, section, course and pages |
 | A course | Its name, where you are, its pages, Start. Then its chapters with their sections and pages, its books, its checks, its time and exercises, the tutor's view of each skill, and its videos |
 | A chapter | Its name, its pages, and how much of it is done. Then its sections, its check and the book |
-| A section | Its name, its pages, Start or Done. Then its exercises and its video, what it builds on, what it leads to, and when it was studied |
+| A section | Its name, its pages, Start or Done. Then its exercises, grouped as routine, medium and hard, with the next one in yellow. Then its video, what it builds on, what it leads to, and when it was studied |
 | An exercise | How it went, its section and its pages, and the marks to give it. Then the others of the section |
 | A book | Cover, title, the page you are on and a button that opens it there. Then why it is on the list, its chapters with pages, and who assigns it |
 | A video | Its picture, its name, its minutes and Watch. Then its section, and the others of the course |
-| A check | What it covers and when it opens, or how it went |
-| Courses | The courses being studied, with cover and progress. Then the whole path in phases, and the last half year day by day |
-| Books | The books being read, then every other one by phase and course |
+| A check | When it opens, or how it went and when. A button only when it can be taken. Then what it covers |
+| Courses | The courses being studied, the next one first, with cover and progress. Then the whole path in phases. Last, the time so far and the last half year day by day |
+| Books | The books being read and the page each is on, then the chosen one of every other course, by phase. The rest are on the pages of their courses, and a line says so |
 | Videos | Each course's videos with their pictures |
 
-In a narrow window the columns go one under the other. Today then puts what comes next before the long contents.
+While a session runs, every other page says so in yellow at the top, with its section and minutes, and that leads back to Today.
+
+In a narrow window the columns go one under the other. Today then puts what comes next before the long contents. The calendar keeps the day beside the month down to 800 wide.
 
 ## Colours
 
 | Colour | What it means |
 |---|---|
-| Yellow | Now: the section you are at, the button to press first, the day it is, the part of the sitting that has passed |
-| Blue | Done, and what can be pressed |
-| Brown | The book, and the time for reading it |
+| Yellow | Now: the section you are at, the button to press first, the day it is, how much of a part of the sitting has passed. As an outline, where another course stands |
+| Blue | Done, what can be pressed, and the part of the sitting under way |
+| Brown | The shelf, and the cloth of some drawn covers |
 | Everything else | The ground: nearly black by night, paper by day |
 
 How an exercise went is a shape as well: full is unaided, half full with a hint, an outline is unsolved, pale is to do.

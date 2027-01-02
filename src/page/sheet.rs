@@ -151,9 +151,10 @@ impl<'a> Sheet<'a> {
     pub fn heading_of(&mut self, piece: Piece) {
         if let Piece::Name { text, name, act } = piece {
             let w = self.wide(&text, Font::Strong).min(self.w);
-            let item = self.text(self.x, self.y, w, &text, Font::Strong, Ink::Pen);
+            let h = self.wrapped(self.x, self.y, w, &text, Font::Strong, Ink::Pen);
+            let item = self.last();
             (item.name, item.act) = (name, Some(act));
-            self.y += Font::Strong.line() + 8.0;
+            self.y += h + 8.0;
         }
     }
 
@@ -179,6 +180,17 @@ impl<'a> Sheet<'a> {
             }
             let whole = self.wide(&words, font);
             let fits = x + whole <= right;
+            if act.is_some() && whole > self.w {
+                // Too long for any line, so it has several to itself.
+                if x > left {
+                    self.y += line + 2.0;
+                }
+                let h = self.wrapped(left, self.y, self.w, &words, font, Ink::Pen);
+                let item = self.last();
+                (item.name, item.act) = (name, act);
+                (x, self.y) = (right, self.y + h - line);
+                continue;
+            }
             if act.is_some() || fits {
                 // A name stays in one piece.
                 if !fits && x > left {

@@ -5,7 +5,7 @@ use super::{
     home::go,
     plan::{Plan, called, cover, plural},
     run,
-    sheet::{Entry, GAP, Sheet, words},
+    sheet::{Entry, GAP, Piece, Sheet, words},
     videos,
 };
 use crate::{
@@ -392,6 +392,16 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
             (result(exam), exam.status == "upcoming")
         }),
     };
+    let taken: Vec<&&Exam> = exams
+        .iter()
+        .filter(|exam| exam.status != "upcoming")
+        .collect();
+    // The one result is the large one already. Only its day is missing.
+    let told = matches!(taken[..], [exam] if result(exam) == state);
+    let once = taken
+        .first()
+        .filter(|_| told)
+        .and_then(|exam| exam.taken_on);
     sheet.header(Ground::Blue, picture, |sheet| {
         sheet.title(&title, &title, 36, None);
         sheet.y += 8.0;
@@ -419,6 +429,15 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
         sheet.y += sheet.wrapped(sheet.x, sheet.y, sheet.w, &state, font, Ink::Ink);
         let item = sheet.items.last_mut().expect("how it stands");
         item.name.clone_from(&state);
+        if let Some(day) = once {
+            let day = Piece::Name {
+                text: day.near(plan.today.date),
+                name: day.long(),
+                act: Act::Go(Page::Day(day)),
+            };
+            sheet.y += 6.0;
+            sheet.flow(vec![words("Taken"), day], Font::Body);
+        }
         let tutor = match subject {
             Some(at) => plan.tutor(at),
             None => plan.today.planning.as_ref().map(|_| {
@@ -434,11 +453,7 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
             sheet.y += 38.0;
         }
     });
-    let taken: Vec<&&Exam> = exams
-        .iter()
-        .filter(|exam| exam.status != "upcoming")
-        .collect();
-    if !taken.is_empty() {
+    if !taken.is_empty() && !told {
         sheet.heading(&plural(taken.len(), "attempt"));
         let entries = taken.iter().map(|exam| {
             let day = exam.taken_on;

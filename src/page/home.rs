@@ -190,11 +190,11 @@ fn shelf(sheet: &mut Sheet, plan: &Plan, lead: &Lead) {
         let at_x = x + w - (beside - index) as f64 * PLACE;
         let y = floor - OTHER.1;
         if let Piece::Name { text, name, act } = plan.name(*at) {
-            // On two lines at most, which end above the book.
+            // On as many lines as there is room for above the book.
             let w = PLACE - 8.0;
             let line = Font::Small.line();
             let h = sheet.tall(&text, Font::Small, w);
-            let h = if h > 2.5 * line { line } else { h };
+            let h = if h > y - 8.0 - top { line } else { h };
             let place = (at_x, y - 8.0 - h, w);
             let item = sheet.text(place.0, place.1, place.2, &text, Font::Small, Ink::Pen);
             (item.at.h, item.name, item.act) = (h, name, Some(act));

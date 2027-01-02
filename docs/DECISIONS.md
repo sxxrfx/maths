@@ -54,11 +54,11 @@ It is 1120 by 720 at first, can be made any size from 440 by 480, and keeps the 
 
 ## Pictures never hold up a page
 
-A cover is read from disk and made small on another thread, and drawn when it is ready. What is not on the disk yet is fetched in the background, twelve at a time. Until then, and offline, a drawn cover stands there: a cloth, a figure and the title. One that could not be had is not asked for again until the next day, or for ten minutes when nobody answered.
+The covers of a page are read from disk and made small by four threads before the page is drawn, so that it does not appear with holes. That takes 11 ms for today's page. What is not on the disk yet is fetched in the background, twelve at a time. Until then, and offline, a drawn cover stands there: a cloth, a figure and the title. One that could not be had is not asked for again until the next day, or for ten minutes when nobody answered.
 
 ## Nothing runs while the page is closed
 
-Two things used to need a program that stays: the square in the menu bar, and the morning reminder. The reminder is handed to macOS, which shows it on its own. For someone who opens the page once a day, a square is not worth 13 MB from morning to night, so the app ends when its page closes and opens in 65 ms from the Dock, Spotlight or a reminder. "Keep in the Menu Bar" in the menu brings the square back, and then the app stays.
+Two things used to need a program that stays: the square in the menu bar, and the morning reminder. The reminder is handed to macOS, which shows it on its own. For someone who opens the page once a day, a square is not worth 13 MB from morning to night, so the app ends when its page closes and opens in about 70 ms from the Dock, Spotlight or a reminder. "Keep in the Menu Bar" in the menu brings the square back, and then the app stays.
 
 What was told to macOS is written beside the data. When a command changes the plan and the app is closed, the program starts itself once more for a moment, tells macOS, and ends.
 
@@ -66,7 +66,7 @@ After `maths state`, `press`, `screenshot` or `drive` the app stays for ten minu
 
 ## The start is macOS's own
 
-An empty window takes as long to appear as today's page. Reading the data, laying out the page and drawing the letters take 25 ms, and they happen on a second thread while macOS starts the app. That thread's neighbour asks for the screen and the graphics chip early, which saves another 9 ms.
+An empty window takes as long to appear as today's page. Reading the data, laying out the page, drawing the letters and the covers happen on other threads while macOS starts the app, and take about as long as that does. Loading the letters earlier and measuring each text only once were tried and made no difference: 73 ms with and without, 36 launches each. So they are not in it. That thread's neighbour asks for the screen and the graphics chip early, which saves another 9 ms.
 
 ## The data is one plain file
 
@@ -120,6 +120,19 @@ On 2 January 2027 ten more were drawn, because the first had lost the covers, th
 | Columns | 72 |
 
 The row of parts with their minutes came into the shelf from The sitting, and the contents of the book with its pages from Open book.
+
+The built app was judged once more, by three new Claude reviewers with 50 points each. They gave 34, 35 and 36, together 105 of 150. What they found was changed after that:
+
+| What was wrong | What it is now |
+|---|---|
+| Start stood at the far right, beside the books of other courses | Under the pages and minutes it is about |
+| The parts of the sitting had three colours that meant nothing | One is blue, the one under way |
+| The small books stood in another order than the list "After this" | Both follow the turns |
+| Courses opened with the totals of half a year | It opens with the courses, and the totals are last |
+| At 800 wide the chosen day was below the month, out of sight | It stays beside it |
+| Back went through every day that was looked at | It leaves the calendar at once |
+| A running session could be seen only on Today | Every page says it |
+| A check that cannot be taken yet had a button | The button comes with the day it opens |
 
 ## How the old version was measured (25 December 2026)
 

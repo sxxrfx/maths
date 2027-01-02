@@ -48,6 +48,21 @@ The tiles, large numbers and charts of 26 December came after the timings above.
 
 The difference in launch is smaller than between two rounds of the same app. Charts are drawn once, as shapes that macOS keeps, and nothing runs when nothing moves: 0.01 seconds of work in 15 seconds with the page open.
 
+## What the pictures and new pages cost
+
+The covers, the calendar and a page for everything came on 2 January 2027. The version before them and this one were timed in turn, 36 launches each, at a load of 6, on a copy of the real data with its covers on the disk.
+
+| | Before | With them |
+|---|---|---|
+| Launch to today's page | 69 ms | 73 ms |
+| `maths today` | 2.4 ms | 2.5 ms |
+| Memory, page open, three seconds later | 10 MB | 18 MB |
+| Memory, page open, at its highest | 19 MB | 30 MB |
+| Installed size | 1.12 MB | 1.32 MB |
+| Lines of code | 14,346 | 18,172 |
+
+Most of the memory is the wider window and the covers in it, each kept in the size it is shown. It goes when the page closes.
+
 ## Beyond that
 
 After the timings the answers were read, and every change was there in the data. Opening and closing the page 40 times left the memory where it was, at 12 MB. The new app has not run for days yet, as the old one had.

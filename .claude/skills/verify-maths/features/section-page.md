@@ -4,6 +4,7 @@ A section's page says what it needs, what it opens, its page in the book and its
 
 ## Sub-features
 
+- Exercises are grouped as routine, medium and hard, and the next one is yellow.
 - `maths unit done|todo` closes and reopens it.
 - The course's count follows.
 

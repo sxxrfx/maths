@@ -7,6 +7,7 @@ The page fits itself to the width of its window, and the window keeps the size i
 - Columns go one under the other when there is no room for them.
 - The bar stays while the page under it scrolls.
 - Back, and Command with [, return to the page before.
+- While a session runs, every page but Today has it in yellow at the top right, and across the page when narrow. Pressing it opens Today.
 
 ## How to get to it (user POV)
 

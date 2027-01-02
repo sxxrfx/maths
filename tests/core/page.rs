@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use super::{Chance, Trial, words};
 use crate::{
     day::Day,
-    page::{Act, Content, Font, Ground, Item, Laid, NARROW, Page, Shape, has, lay_out},
+    page::{Act, Content, Font, Ground, Ink, Item, Laid, NARROW, Page, Shape, has, lay_out},
     shelf,
 };
 
@@ -537,7 +537,7 @@ fn charts_hold_with_nothing_one_session_many_and_a_long_break() {
 }
 
 #[test]
-fn a_long_name_is_never_cut_off_in_large_letters_or_on_a_tile() {
+fn a_long_name_is_never_cut_off_in_large_letters_or_as_a_link() {
     let trial = Trial::new();
     let long = "Introduction to Commutative Algebra and Algebraic Geometry for Beginners";
     trial.ok(&format!("set subject geo \"name={long}\""));
@@ -548,12 +548,16 @@ fn a_long_name_is_never_cut_off_in_large_letters_or_on_a_tile() {
         for (own, (_, items)) in walk(&trial, width) {
             for item in items {
                 let Shape::Text {
-                    text, font, wrap, ..
+                    text,
+                    font,
+                    wrap,
+                    ink,
+                    ..
                 } = &item.shape
                 else {
                     continue;
                 };
-                if !matches!(font, Font::Big(_) | Font::Serif(_)) {
+                if !matches!(font, Font::Big(_) | Font::Serif(_)) && *ink != Ink::Pen {
                     continue;
                 }
                 let (w, h) = measure(text, *font, if *wrap { item.at.w } else { 1e4 });
