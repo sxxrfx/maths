@@ -248,7 +248,7 @@ fn drawn(
         },
     );
     let line = (w.min(h) / 70.0).clamp(1.0, 2.0);
-    let figure = figure(pick(chance / 7, 6), corner, side);
+    let figure = figure(pick(chance >> 20, 6), corner, side);
     if named {
         let pad = (w * 0.1).round();
         let mut wide = w - 2.0 * pad;
@@ -286,10 +286,27 @@ fn drawn(
             ));
         }
     }
+    // Its edge shows on a tile of the same colour.
+    let edge = mix(cloth, ink, 0.3);
     vec![
         flat(at, cloth, radius),
+        outline(at, edge, 1.0, radius),
         figure.layer(None, Some((ink, line))).into_super(),
     ]
+}
+
+/// A colour so much of the way from one to another.
+fn mix(from: u32, to: u32, part: f64) -> u32 {
+    #![expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "between two bytes"
+    )]
+    [16, 8, 0].iter().fold(0, |sum, shift| {
+        let own = |hex: u32| f64::from(hex >> shift & 0xff);
+        let mixed = own(from) + (own(to) - own(from)) * part;
+        sum | (mixed.round() as u32) << shift
+    })
 }
 
 /// One of six figures in a square.
