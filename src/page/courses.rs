@@ -45,7 +45,20 @@ pub fn phases<'c>(courses: &[&'c record::Course]) -> Vec<(i64, Vec<&'c record::C
 // ---- All of them -------------------------------------------------------------
 
 pub fn all(sheet: &mut Sheet, plan: &Plan) {
-    sheet.grid(&plan.in_turn(), 400.0, (12.0, 12.0), |sheet, &subject| {
+    #![expect(clippy::cast_precision_loss, reason = "a few courses")]
+    const LEAST: f64 = 400.0;
+    const SPACE: f64 = 12.0;
+    let courses = plan.in_turn();
+    let wide = |count: usize| (sheet.w + SPACE) / count as f64 - SPACE;
+    let count = (1..=courses.len())
+        .rev()
+        .find(|&count| wide(count) >= LEAST);
+    // Four stand as two and two, not as three and one.
+    let least = match count.unwrap_or(1) {
+        count @ 3.. if courses.len() % count == 1 => wide(count - 1),
+        _ => LEAST,
+    };
+    sheet.grid(&courses, least, (SPACE, SPACE), |sheet, &subject| {
         progress(sheet, plan, subject)
     });
     let studied = |row: &&record::Course| match plan.page_of(&row.id) {

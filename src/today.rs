@@ -78,7 +78,12 @@ pub struct Sitting {
 impl Today {
     pub fn load(store: &Store) -> Self {
         let record = &store.record;
-        let subjects = plan::subjects(record);
+        let mut subjects = plan::subjects(record);
+        for subject in &mut subjects {
+            // One is enough for a sitting, so the next one waits for the next.
+            let watched = plan::watched(record, &subject.id, store.today).is_some();
+            subject.video.take_if(|_| watched);
+        }
         let own = |id: &str| subjects.iter().position(|subject| subject.id == id);
         let here = record.sessions.iter().filter(|row| row.day == store.today);
         let last = record.sessions.last().filter(|row| row.day == store.today);

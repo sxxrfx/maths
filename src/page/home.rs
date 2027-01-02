@@ -179,6 +179,15 @@ fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: Option<String>) {
 fn ways(sheet: &mut Sheet, plan: &Plan, id: &str) {
     sheet.y += 6.0;
     let mut x = sheet.x;
+    let last = plan.record.sessions.last();
+    if let Some(video) = last.and_then(|last| crate::plan::unwatched(plan.record, last)) {
+        let text = "Mark the video as watched";
+        let act = run(&["video", "done", &video.id.to_string()]);
+        x = sheet.link(x, sheet.y, text, &format!("{text}: {}", video.title), act);
+        if sheet.narrow() {
+            (x, sheet.y) = (sheet.x, sheet.y + 26.0);
+        }
+    }
     if let Some((text, name, act)) = other(plan) {
         x = sheet.link(x, sheet.y, text, &name, act);
     }
@@ -646,15 +655,21 @@ fn parts(plan: &Plan, place: Place) -> Vec<Part> {
     let section = &subject.sections[place.1];
     let here = Act::Go(plan.section_page(place));
     let mut parts = Vec::new();
-    let video = plan.video_for(place).filter(|video| video.status == "todo");
+    let watched = crate::plan::watched(plan.record, &subject.id, plan.today.date);
+    let next = || plan.video_for(place).filter(|video| video.status == "todo");
+    let video = watched.or_else(next);
     let long = video.map_or(0, |video| video.minutes.unwrap_or(WATCH).max(1));
     let watch = if long > WHOLE.0 { WHOLE.1 } else { long };
     if let Some(video) = video {
         let title = plan::title(video);
         parts.push(Part {
             minutes: watch,
-            title: "Watch",
-            under: if long > watch {
+            title: if watched.is_some() {
+                "Watched"
+            } else {
+                "Watch"
+            },
+            under: if long > watch && watched.is_none() {
                 format!("Part of {title}")
             } else {
                 title.into()
@@ -910,6 +925,10 @@ fn week(sheet: &mut Sheet, plan: &Plan) {
     let minutes: i64 = days.iter().map(|(minutes, _)| minutes).sum();
     let left = days.iter().map(|(minutes, planned)| planned - minutes);
     let left: i64 = left.filter(|minutes| *minutes > 0).sum();
+    if minutes + left == 0 {
+        // As on the weekend before the first course begins.
+        return;
+    }
     let most = days.iter().map(|(minutes, planned)| minutes.max(planned));
     let most = most.max().copied().unwrap_or(1).max(1) as f64;
     let tile = sheet.tile(Ground::Blue, |sheet| {

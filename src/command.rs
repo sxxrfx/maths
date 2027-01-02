@@ -488,10 +488,10 @@ fn open(store: &Store, id: &str, what: Option<&str>, label: Option<&str>) -> Res
         file,
         page,
     });
-    // One that was watched is opened again only for a section that is named.
+    // One that was watched is opened again only in its own sitting, or for a section that is named.
     let video = match section {
         Some(section) if label.is_some() => plan::video(&store.record, id, section.id),
-        _ => subject.video.as_ref(),
+        _ => plan::watched(&store.record, id, today.date).or(subject.video.as_ref()),
     };
     let video = video.map(|video| launch::Target::Web(video.url.clone()));
     let wanted = match what {

@@ -456,6 +456,22 @@ subject geo /videos/0/done = true
 video todo 4
 subject geo /videos/0/done = false
 
+== a sitting has one video, and the next one waits for the next sitting
+add video subject=geo title=One url=https://example.org/1 :: 4
+add video subject=geo title=Two url=https://example.org/2 :: 5
+first geo
+start geo --quiet
+today /next/video/title = One
+video done 4
+today /next/video = null
+stop geo --minutes 50
+first geo
+today /next/video/title = Two
+video done 5
+video todo 5
+days 1
+today /next/video/title = Two
+
 == the reading list takes changes and refuses nonsense
 add book course=num title=Second plan=1 :: 9
 course num /books/0/title = Second

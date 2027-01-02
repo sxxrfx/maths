@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use crate::{
     day::Day,
-    record::{Exam, Record, Turn, Video},
+    record::{Exam, Record, Session, Turn, Video},
     store::{Result, refuse},
 };
 
@@ -246,6 +246,40 @@ pub fn video<'r>(record: &'r Record, subject: &str, section: i64) -> Option<&'r 
         let mut open = record.videos.iter().filter(fresh);
         open.find(|video| video.subject == subject && video.section.is_none())
     })
+}
+
+/// The video that was watched for the sitting a course is at. One goes with each sitting, so the
+/// next sitting has had its own once more were watched on a day than sittings recorded.
+pub fn watched<'r>(record: &'r Record, subject: &str, day: Day) -> Option<&'r Video> {
+    seen(record, subject, day)
+        .skip(sat(record, subject, day))
+        .last()
+}
+
+/// The video of a course's last sitting on a day, if nobody said that it was watched.
+pub fn unwatched<'r>(record: &'r Record, last: &Session) -> Option<&'r Video> {
+    let (subject, section) = (last.subject.as_deref()?, last.section?);
+    let seen = seen(record, subject, last.day).count();
+    let missing = last.kind == "study" && seen < sat(record, subject, last.day);
+    let video = video(record, subject, section).filter(|_| missing);
+    video.filter(|video| video.status == "todo")
+}
+
+/// The videos of a course that were watched on a day.
+fn seen<'r>(record: &'r Record, subject: &str, day: Day) -> impl Iterator<Item = &'r Video> {
+    let own = move |video: &&Video| {
+        video.subject == subject && video.status == "done" && video.done_on == Some(day)
+    };
+    record.videos.iter().filter(own)
+}
+
+/// How often a course was studied on a day without the tutor, who has no video to go with.
+fn sat(record: &Record, subject: &str, day: Day) -> usize {
+    let own = |row: &&Session| {
+        let study = row.kind == "study" && row.section.is_some();
+        study && row.day == day && row.subject.as_deref() == Some(subject)
+    };
+    record.sessions.iter().filter(own).count()
 }
 
 /// The subjects of the plan in their order, each with its sections and checks.

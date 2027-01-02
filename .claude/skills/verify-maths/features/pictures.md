@@ -6,6 +6,7 @@ Covers of books and pictures of videos are fetched once, and drawn by the app un
 
 - A link from `cover=` or a video's own address is fetched in the background, and the open page shows it when it came.
 - It is kept in `pictures` in the data folder.
+- Some chapters of a book, as a course of their own, have the cover of the whole.
 - One that cannot be had is left alone for a day, or for ten minutes when nobody answered.
 
 ## How to get to it (user POV)

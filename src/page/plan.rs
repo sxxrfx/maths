@@ -279,8 +279,9 @@ impl<'a> Plan<'a> {
             return Vec::new();
         };
         let words = match (subject.sections[place.1].page, subject.last_page(place.1)) {
-            (Some(first), Some(last)) => format!("Pages {first} to {last} of"),
-            (Some(first), None) => format!("From page {first} of"),
+            // The numbers stay in one line.
+            (Some(first), Some(last)) => format!("Pages\u{a0}{first}\u{a0}to\u{a0}{last} of"),
+            (Some(first), None) => format!("From page\u{a0}{first} of"),
             (None, _) => "In".into(),
         };
         vec![Piece::Words(words), book]
