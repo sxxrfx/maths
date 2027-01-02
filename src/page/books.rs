@@ -123,7 +123,7 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
                 name: course.title.clone(),
                 act: Act::Go(plan.page_of(&course.id)),
             };
-            card(sheet, book, name, "");
+            card(sheet, book, name, book.family());
         });
         shown += books.len();
     }

@@ -128,7 +128,10 @@ pub fn course_entry(plan: &Plan, row: &record::Course) -> Entry {
     Entry {
         picture: book.map(cover),
         title: row.title.clone(),
-        under: book.map(plan::book_name).into_iter().collect(),
+        under: book
+            .map(|book| plan::book_name(book, &row.title))
+            .into_iter()
+            .collect(),
         right: state.into(),
         name: row.title.clone(),
         act: Some(Act::Go(plan.page_of(&row.id))),

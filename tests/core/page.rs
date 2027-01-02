@@ -711,6 +711,31 @@ fn the_end_of_a_session_is_told_with_its_time_and_its_section() {
 }
 
 #[test]
+fn a_book_with_the_name_of_its_course_is_told_by_its_author() {
+    let trial = Trial::new();
+    trial.ok("set subject num \"book=Author One, Numbers\"
+         set section num/1.2 \"chapter=Part II Counting on\"");
+    let line = told(&page(&trial, &of("num/1.2")));
+    let words = "In Author One's Numbers, Part II Counting on, for Numbers";
+    assert!(line.replace(" ,", ",").contains(words), "{line}");
+}
+
+/// What comes next is counted from today, so it says nothing of a day that is past.
+#[test]
+fn only_a_day_to_come_says_when_the_next_block_is() {
+    let trial = full();
+    let today = trial.today().date;
+    let says = |day: Day| {
+        let items = page(&trial, &Page::Day(day));
+        let mut said = names(&items).into_iter();
+        said.any(|name| name.starts_with("The next block is on"))
+    };
+    let past = Day::parse("2026-12-20").unwrap();
+    assert!(past < today && !says(past));
+    assert!((1..14).any(|days| says(Day(today.0 + days))));
+}
+
+#[test]
 fn a_month_shows_what_was_studied_and_what_is_planned() {
     let trial = full();
     let calendar = |width: f64| shown(&trial, &of("2026-12-23"), false, width);

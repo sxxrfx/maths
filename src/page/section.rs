@@ -90,10 +90,12 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
             line.extend([words("In"), book]);
         }
         if !section.chapter.is_empty() {
-            line.push(words(if line.is_empty() {
-                "In chapter"
-            } else {
-                ", chapter"
+            let first = line.is_empty();
+            line.push(words(match (first, section.chapter.starts_with("Part ")) {
+                (true, true) => "In",
+                (true, false) => "In chapter",
+                (false, true) => ",",
+                (false, false) => ", chapter",
             }));
             line.push(plan.chapter_name(place.0, &section.chapter));
         }
@@ -427,7 +429,11 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
         match chapter {
             Some((at, chapter)) => {
                 let line = vec![
-                    words("On chapter"),
+                    words(if chapter.starts_with("Part ") {
+                        "On"
+                    } else {
+                        "On chapter"
+                    }),
                     plan.chapter_name(at, chapter),
                     words(", for"),
                     plan.name(at),
