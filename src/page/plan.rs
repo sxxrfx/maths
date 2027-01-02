@@ -69,7 +69,7 @@ impl<'a> Plan<'a> {
                     all.any(|row| row.section == own && row.label == *exercise)
                 })
             }
-            Page::Book(key) => self.books().iter().any(|book| book.key == *key),
+            Page::Book(key) => self.book(key).is_some(),
             Page::Video(id) => self.record.videos.iter().any(|video| video.id == *id),
             Page::Check(key) => self.check(key).is_some(),
         }
@@ -226,6 +226,12 @@ impl<'a> Plan<'a> {
         })
     }
 
+    /// Whether a check comes before a course's next section.
+    fn at_check(&self, subject: usize) -> bool {
+        let step = self.subjects()[subject].step(self.today.date, 0);
+        matches!(step, Step::Check(_))
+    }
+
     pub fn mark(&self, (subject, section): Place) -> Mark {
         let own = &self.subjects()[subject];
         let now = self.today.next.as_ref();
@@ -234,7 +240,7 @@ impl<'a> Plan<'a> {
             Mark::Done
         } else if now == Some((subject, section)) {
             Mark::Now
-        } else if own.now() == Some(section) && own.status == "active" {
+        } else if own.now() == Some(section) && own.status == "active" && !self.at_check(subject) {
             Mark::Next
         } else {
             Mark::Open
@@ -256,6 +262,35 @@ impl<'a> Plan<'a> {
         // A list that cannot be read is told where it is asked for by itself.
         self.books
             .get_or_init(|| shelf::load(self.record).unwrap_or_default())
+    }
+
+    pub fn book(&self, key: &str) -> Option<&Book> {
+        self.books().iter().find(|book| book.key == key)
+    }
+
+    /// The series of lectures on a course's list.
+    pub fn lectures(&self, course: &str) -> Vec<&Book> {
+        let books = self.books().iter();
+        let own = books.filter(|book| book.course == course && book.lectures());
+        own.collect()
+    }
+
+    /// The course whose list a book is on.
+    pub fn course_of(&self, book: &Book) -> Option<Piece> {
+        let mut courses = self.record.courses.iter();
+        let row = courses.find(|row| row.id == book.course);
+        let course = row.map(|row| (row.title.clone(), self.page_of(&row.id)));
+        let studied = || {
+            let mut subjects = self.subjects().iter();
+            let own = subjects.find(|row| row.id == book.course)?;
+            Some((own.name.clone(), Page::Course(own.id.clone())))
+        };
+        let (text, page) = course.or_else(studied)?;
+        Some(Piece::Name {
+            name: text.clone(),
+            text,
+            act: Act::Go(page),
+        })
     }
 
     /// The book of a studied course, without unpacking the whole list.
@@ -503,7 +538,11 @@ pub fn cover(book: &Book) -> Picture {
         link: book.cover.clone(),
         title: book.short().into(),
         author: book.family().into(),
-        kind: Kind::Cover,
+        kind: if book.lectures() {
+            Kind::Video
+        } else {
+            Kind::Cover
+        },
     }
 }
 

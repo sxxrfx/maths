@@ -11,6 +11,7 @@ use super::{
     videos,
 };
 use crate::{
+    about,
     day::{Day, duration},
     plan::{Section, Step, Subject},
     record,
@@ -51,6 +52,9 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
     const LEAST: f64 = 400.0;
     const SPACE: f64 = 12.0;
     let courses = plan.in_turn();
+    if !courses.is_empty() {
+        sheet.heading("Your courses");
+    }
     let wide = |count: usize| (sheet.w + SPACE) / count as f64 - SPACE;
     let count = (1..=courses.len())
         .rev()
@@ -204,8 +208,20 @@ pub fn course(sheet: &mut Sheet, plan: &Plan, id: &str) {
             .collect()
     };
     head(sheet, plan, &course, &books);
+    let (series, books): (Vec<&Book>, Vec<&Book>) =
+        books.into_iter().partition(|book| book.lectures());
     let (chosen, more): (Vec<&Book>, Vec<&Book>) =
         books.into_iter().partition(|book| book.plan || book.chosen);
+    let single = course.subject.map(|at| &*plan.subjects()[at].id);
+    let single = single.map_or_else(Vec::new, |id| plan.videos_of(id));
+    let videos = |sheet: &mut Sheet| {
+        let films = videos::films(&single, &series);
+        if !films.is_empty() {
+            sheet.y += GAP;
+            sheet.heading("Videos");
+            videos::grid(sheet, plan, &films);
+        }
+    };
     let Some(at) = course.subject else {
         let heading = if chosen.len() == 1 {
             "Its book"
@@ -213,7 +229,8 @@ pub fn course(sheet: &mut Sheet, plan: &Plan, id: &str) {
             "Its books"
         };
         books::entries(sheet, heading, &chosen);
-        if !chosen.is_empty() && !more.is_empty() {
+        videos(sheet);
+        if !(chosen.is_empty() && series.is_empty()) && !more.is_empty() {
             sheet.y += GAP;
         }
         books::entries(sheet, "Other books for it", &more);
@@ -234,12 +251,7 @@ pub fn course(sheet: &mut Sheet, plan: &Plan, id: &str) {
         }
     });
     results(sheet, plan, at);
-    let videos = plan.videos_of(&subject.id);
-    if !videos.is_empty() {
-        sheet.y += GAP;
-        sheet.heading("Videos");
-        videos::grid(sheet, plan, &videos);
-    }
+    videos(sheet);
     if !more.is_empty() {
         sheet.y += GAP;
         books::entries(sheet, "Other books for it", &more);
@@ -297,7 +309,7 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
             go(sheet, plan, at, None, None);
         }
         if let Some(row) = course.row {
-            about(sheet, row, course.subject.is_some());
+            words_on(sheet, plan, row, course.subject.is_some());
         }
     });
 }
@@ -339,14 +351,43 @@ fn where_at(sheet: &mut Sheet, plan: &Plan, at: usize) -> bool {
     true
 }
 
-/// Where a course belongs, and what there is to know about it.
-fn about(sheet: &mut Sheet, row: &record::Course, studied: bool) {
+/// What a course is about, where it belongs, and which courses come before and after it.
+fn words_on(sheet: &mut Sheet, plan: &Plan, row: &record::Course, studied: bool) {
     if studied {
         sheet.y += 14.0;
+    }
+    if let Some(words) = about::words(&row.id) {
+        let font = if studied { Font::Body } else { Font::Serif(18) };
+        sheet.paragraph(words, font, Ink::Ink);
+        sheet.y += if studied { 6.0 } else { 12.0 };
     }
     if !row.note.is_empty() {
         sheet.paragraph(&row.note, Font::Body, Ink::Ink);
         sheet.y += 6.0;
+    }
+    let others = [
+        ("Builds on", about::needs(&row.id)),
+        ("Leads to", about::opens(&row.id)),
+    ];
+    for (what, ids) in others {
+        let courses = plan.record.courses.iter();
+        let names = courses.filter(|other| ids.contains(&&*other.id));
+        let mut line = vec![words(what)];
+        for (index, other) in names.enumerate() {
+            if index > 0 {
+                line.push(words(","));
+            }
+            line.push(Piece::Name {
+                text: other.title.clone(),
+                name: other.title.clone(),
+                act: Act::Go(plan.page_of(&other.id)),
+            });
+        }
+        if line.len() > 1 {
+            line.push(words("."));
+            sheet.flow(line, Font::Body);
+            sheet.y += 4.0;
+        }
     }
     let mut facts = String::from(".");
     if !row.strand.is_empty() {
@@ -418,28 +459,24 @@ fn skills(sheet: &mut Sheet, subject: &Subject) {
     }
 }
 
-/// How long it was studied, week by week, and how its exercises went.
-/// The sections with exercises that were not solved, by their labels.
-fn unsolved(plan: &Plan, at: usize) -> Vec<Piece> {
+/// The sections that have exercises of a kind, by their labels.
+fn where_from(plan: &Plan, at: usize, word: &str, count: fn(&Section) -> i64) -> Vec<Piece> {
     let sections = plan.subjects()[at].sections.iter().enumerate();
     let mut line = Vec::new();
-    for (index, section) in sections.filter(|(_, section)| section.unsolved() > 0) {
+    for (index, section) in sections.filter(|(_, section)| count(section) > 0) {
         if !line.is_empty() {
             line.push(words(","));
         }
         line.push(Piece::Name {
             text: section.label.clone(),
-            name: format!(
-                "{}, {} unsolved",
-                plan.called((at, index)),
-                section.unsolved()
-            ),
+            name: format!("{}, {} {word}", plan.called((at, index)), count(section)),
             act: Act::Go(plan.section_page((at, index))),
         });
     }
     line
 }
 
+/// How long it was studied, week by week, and how its exercises went.
 fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
     let subject = &plan.subjects()[at];
     let count = |of: fn(&Section) -> i64| subject.sections.iter().map(of).sum::<i64>();
@@ -455,7 +492,13 @@ fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
     let weeks = |sheet: &mut Sheet| {
         let caption = format!("in {}", plural(subject.sessions, "session"));
         let time = duration(subject.minutes);
-        sheet.number(sheet.x, (&time, &caption, None), 34, sheet.w);
+        let mut days = plan.today.sittings.iter();
+        let last = days.rfind(|sitting| sitting.subject == Some(at));
+        let calendar = last.map(|last| {
+            let name = format!("{time} {caption}, in the calendar");
+            (name, Act::Go(Page::Day(last.day)))
+        });
+        sheet.number(sheet.x, (&time, &caption, calendar), 34, sheet.w);
         sheet.y += 14.0;
         charts::weeks(sheet, plan.today, at);
     };
@@ -482,9 +525,15 @@ fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
             let text = format!("{count} {word}");
             let w = sheet.w;
             (sheet.x, sheet.w) = (x + 19.0, w - 19.0);
+            let of: Option<fn(&Section) -> i64> = match grade {
+                Grade::Unaided => None,
+                Grade::Hint => Some(|section| section.hints),
+                Grade::Unsolved => Some(Section::unsolved),
+                Grade::ToDo => Some(|section| section.set - section.marked),
+            };
             let mut line = vec![words(text)];
-            if *grade == Grade::Unsolved {
-                let sections = unsolved(plan, at);
+            if let Some(of) = of {
+                let sections = where_from(plan, at, word, of);
                 let s = if sections.len() == 1 { "" } else { "s" };
                 line = vec![words(format!("{count} {word}, in section{s}"))];
                 line.extend(sections);

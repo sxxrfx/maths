@@ -5,7 +5,7 @@ The whole path in phases, with the books that each course uses.
 ## Sub-features
 
 - The courses being studied, the next one first, with cover and progress. Then the whole path in phases, and the totals last.
-- Each course opens its page: what it is for, its books, lectures and notes.
+- Each course opens its page: what it is about, what it builds on and leads to, its books, lectures and notes.
 - `maths courses`, `maths course <id>`.
 
 ## How to get to it (user POV)

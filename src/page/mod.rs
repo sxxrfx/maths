@@ -16,7 +16,7 @@ mod without;
 
 use std::{collections::HashMap, fmt, path::PathBuf};
 
-use crate::{day::Day, record::Record, today::Today};
+use crate::{day::Day, record::Record, shelf::Book, today::Today};
 
 use sheet::Sheet;
 
@@ -380,7 +380,12 @@ pub fn lay_out(content: &Content, notice: Option<&str>, width: f64, measure: Mea
             let page = if plan.has(page) { page } else { &Page::Today };
             let running = plan.under_way();
             let running = running.as_deref().filter(|_| *page != Page::Today);
-            sheet.bar(today.date, page, *back, running.unwrap_or_default());
+            // A series of lectures is on the shelf, but it is a video.
+            let at = match page {
+                Page::Book(key) if plan.book(key).is_some_and(Book::lectures) => &Page::Videos,
+                _ => page,
+            };
+            sheet.bar(today.date, at, *back, running.unwrap_or_default());
             bar = sheet.items.len();
             sheet.under_way(running.unwrap_or_default());
             sheet.notice(notice);
