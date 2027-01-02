@@ -131,12 +131,14 @@ fn walk(trial: &Trial, width: f64) -> BTreeMap<String, (Page, Vec<Item>)> {
 /// each does something that works.
 #[test]
 fn every_page_holds_and_every_control_works_at_any_moment() {
-    const DONE: [&str; 16] = [
+    const DONE: [&str; 18] = [
         "start --quiet",
         "start num --quiet",
         "stop",
         "stop --finish --minutes 754",
         "stop --passed --score 4/5",
+        "stop --failed",
+        "check 1 failed --score 1/5",
         "log num 1440 --again",
         "log geo 30 --finish --again",
         "log review 20 --day 2026-12-01",
@@ -745,5 +747,132 @@ fn a_long_lecture_leaves_time_for_the_exercises() {
         let parts = texts.iter().filter(|(_, font)| *font == Font::Big(28));
         let parts: Vec<i64> = parts.filter_map(|(text, _)| text.parse().ok()).collect();
         assert_eq!((parts[0], parts.iter().sum::<i64>()), (part, 75));
+    }
+}
+
+/// What stands on a page, in one piece.
+fn told(items: &[Item]) -> String {
+    let texts = items.iter().filter_map(|item| match &item.shape {
+        Shape::Text { text, .. } => Some(text.as_str()),
+        _ => None,
+    });
+    texts.collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn a_day_keeps_how_its_check_went_and_what_it_finished() {
+    let trial = Trial::new();
+    trial.ok("set section geo/A \"chapter=Shapes\"\nset section geo/B \"chapter=Shapes\"");
+    trial.ok("unit done geo A\nstart geo --quiet\nstop geo --finish --note Later");
+    let finished = Page::Day(trial.today().date);
+    trial.later(3);
+    trial.ok("start geo --quiet\nstop geo --failed\ncheck geo failed --score 2/5");
+    let failed = Page::Day(trial.today().date);
+    trial.later(3);
+    trial.ok("check geo passed --score 4/5");
+    let passed = Page::Day(trial.today().date);
+    for (day, words) in [
+        (finished, ". Finished. Later"),
+        (failed, ". Not passed, 2/5"),
+        (passed, ". Passed, 4/5"),
+    ] {
+        let text = told(&page(&trial, &day));
+        assert!(text.contains(words), "{words} on {day}: {text}");
+    }
+    let text = told(&page(&trial, &of("check:geo/Shapes")));
+    assert!(text.contains("2 attempts"), "{text}");
+}
+
+/// The wrong button costs no minutes: the other one is offered until the next session.
+#[test]
+fn the_end_of_a_session_can_be_put_right() {
+    let trial = Trial::new();
+    let press = |name: &str| {
+        let items = shown(&trial, &Page::Today, true, USUAL);
+        let item = items.iter().find(|item| item.name == name);
+        let Some(Act::Run(words)) = item.and_then(|item| item.act.clone()) else {
+            panic!("{name}: {:?}", names(&items));
+        };
+        trial.ok(&words.join(" "));
+    };
+    trial.ok("start geo --quiet\nstop geo --finish --minutes 75");
+    press("Mark as not done: A Points, Géométrie");
+    let text = told(&page(&trial, &Page::Today));
+    assert!(text.contains("A Points , 1 h 15 min."), "{text}");
+    press("Mark as done: A Points, Géométrie");
+    let today = trial.record();
+    assert_eq!(today.sessions.last().unwrap().minutes, 75);
+    assert!(today.sessions.last().unwrap().finished);
+    trial.ok("unit done geo B\nstart geo --quiet\nstop geo --failed --minutes 50");
+    press("Mark as passed");
+    press("Mark as not passed");
+    let today = trial.record();
+    assert_eq!(today.sessions.last().unwrap().minutes, 50);
+    assert_eq!(today.exams.last().unwrap().status, "failed");
+}
+
+#[test]
+fn a_section_begun_earlier_goes_on_with_its_exercises() {
+    let trial = Trial::new();
+    let sitting = || {
+        let items = today(&trial);
+        let parts = items.iter().filter_map(|item| match &item.shape {
+            Shape::Text { text, font, .. } if *font == Font::Big(28) => text.parse::<i64>().ok(),
+            _ => None,
+        });
+        (parts.collect::<Vec<_>>(), told(&items))
+    };
+    trial.ok("order num geo");
+    // Eleven pages are 33 minutes.
+    assert_eq!(sitting().0, [33, 37, 5]);
+    trial.ok("log num 10\nfirst num");
+    let (parts, text) = sitting();
+    assert_eq!(parts, [23, 47, 5]);
+    assert!(text.contains("10 min on this section so far"), "{text}");
+    trial.ok("log num 50 --again\nfirst num");
+    assert_eq!(sitting().0, [70, 5]);
+}
+
+/// The check that says where to begin comes before the courses, until each of them has begun.
+#[test]
+fn the_placement_check_comes_first_until_every_course_has_begun() {
+    let trial = Trial::new();
+    let before = |one: &str, other: &str| {
+        let text = told(&today(&trial));
+        text.find(one).expect(one) < text.find(other).expect(other)
+    };
+    assert!(before("Placement", "After this"));
+    trial.ok("unit done geo A");
+    assert!(before("After this", "Placement"));
+}
+
+#[test]
+fn a_finished_section_says_when_it_was_done() {
+    let trial = Trial::new();
+    let text = || told(&page(&trial, &of("geo/A")));
+    assert!(!text().contains("Done"), "{}", text());
+    trial.ok("unit done geo A");
+    assert!(text().contains("Done today"), "{}", text());
+}
+
+/// A clock that was forgotten does not count the night as study, and the page says so.
+#[test]
+fn a_clock_left_running_overnight_counts_as_one_block() {
+    let trial = Trial::new();
+    trial.ok("start geo --quiet");
+    trial.later(1);
+    for place in ["today", "geo"] {
+        let items = page(&trial, &of(place));
+        let text = told(&items);
+        let says = "The clock has run for 24 h. It counts as 75 minutes.";
+        assert!(text.contains(says), "{place}: {text}");
+        let stop = items.iter().find(|item| item.name == "Stop here for now");
+        let Some(Some(Act::Run(words))) = stop.map(|item| item.act.clone()) else {
+            panic!("{place} does not stop the clock");
+        };
+        let before = trial.files.borrow().clone();
+        trial.ok(&words.join(" "));
+        assert_eq!(trial.record().sessions.last().unwrap().minutes, 75);
+        trial.files.replace(before);
     }
 }

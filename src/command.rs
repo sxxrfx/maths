@@ -582,7 +582,15 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
             match what.as_str() {
                 "done" => {
                     let bare = !record.exercises.iter().any(|row| row.section == id);
-                    finish_section(record, id, store.today);
+                    if finish_section(record, id, store.today) {
+                        // Studied today, so that is the session that brought it to its end.
+                        let mut today = record.sessions.iter_mut();
+                        let own =
+                            |row: &&mut Session| row.section == Some(id) && row.day == store.today;
+                        if let Some(session) = today.rfind(own) {
+                            session.finished = true;
+                        }
+                    }
                     let warning = if bare {
                         " No exercises are set for it."
                     } else {
@@ -592,6 +600,9 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
                 }
                 "todo" => {
                     reopen(record, id);
+                    for session in &mut record.sessions {
+                        session.finished &= session.section != Some(id);
+                    }
                     Ok(Output::said(format!("{subject} {label} is open again.")))
                 }
                 _ => refuse("Say done or todo."),
@@ -1122,35 +1133,72 @@ fn no_exercise<T>(section: &str, label: &str) -> Result<T> {
     refuse(format!("{section} has no exercise {label}."))
 }
 
-/// Records a check by its number, or the one a subject has reached.
+/// Records a check by its number, or the one a subject has reached. Each attempt stays with its
+/// own day and result. A result of today, or one that passed, is put right instead.
 fn check(store: &mut Store, which: &str, passed: bool, score: Option<String>) -> Result<Output> {
-    let (id, _, said) = if let Ok(id) = which.parse() {
-        let (before, said) = set_result(&mut store.record, id, passed, score, store.today)?;
-        (id, before, said)
+    let today = store.today;
+    let exams = &store.record.exams;
+    let taken_today = |exam: &&Exam| exam.status != "upcoming" && exam.taken_on == Some(today);
+    let (id, wrong) = if let Ok(id) = which.parse::<i64>() {
+        let Some(meant) = exams.iter().find(|exam| exam.id == id) else {
+            return refuse(format!("There is no check {id}."));
+        };
+        let last = exams.iter().rfind(|exam| exam.same(meant));
+        let last = last.unwrap_or(meant);
+        (last.id, last.status == "passed" || taken_today(&last))
     } else {
         let subjects = plan::subjects(&store.record);
         let subject = &subjects[named(&subjects, which)?];
-        let mut chapters = subject.chapters().into_iter().map(|(chapter, _)| chapter);
-        let waiting = chapters.find(|chapter| subject.check_opens(chapter).is_some());
-        let step = match (waiting, subject.step(store.today, 0)) {
-            (Some(chapter), _) => Step::Check(chapter.to_owned()),
-            (None, Step::Section(_)) => {
+        let chapters = subject.chapters().into_iter().map(|(chapter, _)| chapter);
+        let mut waiting: Vec<_> = chapters
+            .filter_map(|chapter| Some((subject.check_opens(chapter)?, chapter)))
+            .collect();
+        let open = waiting.iter().position(|(day, _)| *day <= today);
+        let open = open.or_else(|| (!waiting.is_empty()).then_some(0));
+        let open = open.map(|at| waiting.swap_remove(at));
+        let last = subject.exams.iter().rfind(taken_today);
+        match (open, last, subject.step(today, 0)) {
+            (Some((day, _)), Some(last), _) if day > today => (last.id, true),
+            (None, Some(last), _) => (last.id, true),
+            (None, None, Step::Section(_)) => {
                 return refuse(format!(
                     "{} has no chapter waiting for its check.",
                     subject.name
                 ));
             }
-            (None, step) => step,
-        };
-        take_check(store, subject, &step, passed, score)?
-    };
-    // This result stands, whichever session recorded an earlier one.
-    for session in &mut store.record.sessions {
-        if session.exam == Some(id) {
-            (session.exam, session.before) = (None, String::new());
+            (open, _, step) => {
+                let step = open.map_or(step, |(_, chapter)| Step::Check(chapter.to_owned()));
+                let (_, _, said) = take_check(store, subject, &step, passed, score)?;
+                return Ok(Output::said(said));
+            }
         }
-    }
+    };
+    let record = &mut store.record;
+    let said = if wrong {
+        put_right(record, id, passed, score)?
+    } else {
+        attempt(record, id, passed, score, today)?.2
+    };
     Ok(Output::said(said))
+}
+
+/// Gives an attempt at a check another result, and keeps what undo of its session goes back to.
+fn put_right(record: &mut Record, id: i64, passed: bool, score: Option<String>) -> Result<String> {
+    let session = record.sessions.iter().position(|row| row.exam == Some(id));
+    let mut before = match session {
+        Some(at) => Record::lines(&record.sessions[at].before)?,
+        None => Record::default(),
+    };
+    // What it had finished is open again, unless the new result finishes it too.
+    reopen_course(record, &before);
+    let was = record.exams.iter().find(|exam| exam.id == id);
+    let (day, had) = was.map_or((None, None), |exam| (exam.taken_on, exam.score.clone()));
+    let (now, said) = set_result(record, id, passed, score.or(had), day)?;
+    if let Some(at) = session {
+        (before.subjects, before.courses) = (now.subjects, now.courses);
+        record.sessions[at].before = before.text();
+    }
+    Ok(said)
 }
 
 /// Refuses a check of a course that has nothing to check yet.
@@ -1178,26 +1226,43 @@ fn take_check(
         _ => ("final", None, "Final assessment".into()),
     };
     let record = &mut store.record;
-    let known = record.exams.iter().find(|exam| {
-        exam.subject.as_ref() == Some(&subject.id)
-            && exam.kind == kind
-            && exam.chapter.as_ref() == chapter
-            && exam.status != "passed"
-    });
-    if let Some(id) = known.map(|exam| exam.id) {
-        let (before, said) = set_result(record, id, passed, score, store.today)?;
-        return Ok((id, before, said));
-    }
-    let id = next(record.exams.iter().map(|exam| exam.id));
-    record.exams.push(Exam {
-        id,
+    let fresh = Exam {
+        id: next(record.exams.iter().map(|exam| exam.id)),
         subject: Some(subject.id.clone()),
         chapter: chapter.cloned(),
         title,
         kind: kind.into(),
         ..fresh()
-    });
-    let (mut before, said) = set_result(record, id, passed, score, store.today)?;
+    };
+    let mut known = record.exams.iter();
+    let known = known.rfind(|exam| exam.same(&fresh) && exam.status != "passed");
+    if let Some(id) = known.map(|exam| exam.id) {
+        return attempt(record, id, passed, score, store.today);
+    }
+    let id = fresh.id;
+    record.exams.push(fresh);
+    let (mut before, said) = set_result(record, id, passed, score, Some(store.today))?;
+    before.exams.clear();
+    Ok((id, before, said))
+}
+
+/// Takes a check that is still to be taken, or one more time beside its earlier attempts.
+fn attempt(
+    record: &mut Record,
+    id: i64,
+    passed: bool,
+    score: Option<String>,
+    day: Day,
+) -> Result<(i64, Record, String)> {
+    let taken = |exam: &&Exam| exam.id == id && exam.status != "upcoming";
+    let Some(earlier) = record.exams.iter().find(taken).cloned() else {
+        let (before, said) = set_result(record, id, passed, score, Some(day))?;
+        return Ok((id, before, said));
+    };
+    let id = next(record.exams.iter().map(|exam| exam.id));
+    record.exams.push(Exam { id, ..earlier });
+    let (mut before, said) = set_result(record, id, passed, score, Some(day))?;
+    // Undo takes this attempt away and leaves the earlier one.
     before.exams.clear();
     Ok((id, before, said))
 }
@@ -1209,7 +1274,7 @@ fn set_result(
     id: i64,
     passed: bool,
     score: Option<String>,
-    day: Day,
+    day: Option<Day>,
 ) -> Result<(Record, String)> {
     let mut before = Record::default();
     let Some(exam) = record.exams.iter_mut().find(|exam| exam.id == id) else {
@@ -1218,7 +1283,7 @@ fn set_result(
     before.exams.push(exam.clone());
     exam.status = if passed { "passed" } else { "failed" }.into();
     exam.score = score;
-    exam.taken_on = Some(day);
+    exam.taken_on = day;
     let said = match (passed, exam.kind.as_str()) {
         (true, "final") => {
             let subjects = record.subjects.iter_mut();
@@ -1254,6 +1319,11 @@ fn take_back(record: &mut Record, id: i64, before: &Record) {
         }
         None => record.exams.retain(|exam| exam.id != id),
     }
+    reopen_course(record, before);
+}
+
+/// Puts a course back to how it stood before its final assessment finished it.
+fn reopen_course(record: &mut Record, before: &Record) {
     for was in &before.subjects {
         for row in record.subjects.iter_mut().filter(|row| row.id == was.id) {
             row.status.clone_from(&was.status);

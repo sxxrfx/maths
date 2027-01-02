@@ -167,8 +167,10 @@ today /then/0/title = Halves, ½
 days 1
 today /then/0/title = Check: 1 Whole numbers
 check num passed --score 5/5
-subject num /checks/0/score = 5/5
-subject num /checks/0/status = passed
+subject num /checks/0/score = 2/5
+subject num /checks/0/status = failed
+subject num /checks/1/score = 5/5
+subject num /checks/1/status = passed
 days 30
 today /then/0/title = Halves, ½
 ! check num passed
@@ -227,6 +229,54 @@ start geo --quiet
 stop geo --passed
 undo geo
 same failed
+
+== an attempt at a check keeps its day and its result, and a score can be added on that day
+unit done num 1.2
+days 3
+start num --quiet
+stop num --failed
+check num failed --score 2/5
+subject num /checks/0/score = 2/5
+keep failed
+days 3
+start num --quiet
+stop num --passed
+check num passed --score 5/5
+subject num /checks/0/status = failed
+subject num /checks/0/score = 2/5
+subject num /checks/1/status = passed
+subject num /checks/1/score = 5/5
+undo num
+same failed
+
+== the wrong button at the end of a check is put right, with all that it had finished
+unit done geo A
+unit done geo B
+set course later subject=geo status=next
+keep before
+start geo --quiet
+stop geo --passed --score 4/5
+subject geo /status = done
+check geo failed
+subject geo /status = active
+subject geo /checks/0/score = 4/5
+check geo passed
+subject geo /status = done
+undo geo
+same before
+
+== the wrong button at the end of a section is put right, and its session stays
+start num --quiet
+stop num --minutes 75
+unit done num 1.2
+subject num /sections/1/done = true
+undo num
+subject num /sections/1/done = false
+start num --quiet
+stop num --finish --minutes 75
+unit todo num 1.2
+subject num /sections/1/done = false
+subject num /minutes = 125
 
 == a course without sections has nothing to check
 add subject id=topo name=Topology

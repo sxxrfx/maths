@@ -326,12 +326,10 @@ impl<'a> Plan<'a> {
             let rows = self.record.exams.iter().filter(own).collect();
             return Some((Some((at, chapter)), rows));
         }
-        let row = self
-            .record
-            .exams
-            .iter()
-            .find(|exam| exam.id.to_string() == key)?;
-        Some((None, vec![row]))
+        let mut exams = self.record.exams.iter();
+        let row = exams.find(|exam| exam.id.to_string() == key)?;
+        let rows = self.record.exams.iter();
+        Some((None, rows.filter(|exam| exam.same(row)).collect()))
     }
 
     /// The page of a check that is in the record.
@@ -395,6 +393,20 @@ impl<'a> Plan<'a> {
             passed: passed.is_some(),
             left,
         }
+    }
+
+    /// How long the clock has run, when that is longer than anyone sits: it was forgotten.
+    pub fn forgotten(&self) -> Option<i64> {
+        let clock = self.today.clock.as_ref()?;
+        Some(clock.minutes(self.today.now)).filter(|minutes| *minutes > crate::plan::LONGEST)
+    }
+
+    /// The minutes of the sittings a section has had.
+    pub fn spent(&self, place: Place) -> i64 {
+        let id = self.subjects()[place.0].sections[place.1].id;
+        let own = self.record.sessions.iter();
+        let own = own.filter(|session| session.section == Some(id));
+        own.map(|session| session.minutes).sum()
     }
 
     // ---- Days ----------------------------------------------------------------

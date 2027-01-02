@@ -30,7 +30,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 | Setting exercises | `maths exercise add <subject> <section> <labels...> --difficulty routine\|medium\|hard` |
 | After checking exercises | `maths exercise mark <subject> <section> <labels...> unaided\|hint\|unsolved` |
 | The skill map changed | `maths skill set <subject> "<skill>" <0-5>` |
-| A chapter check or the placement test was taken | `maths check <subject\|number> passed\|failed --score 4/5`. A chapter's check opens three days after its last section |
+| A chapter check or the placement test was taken | `maths check <subject\|number> passed\|failed --score 4/5`. A chapter's check opens three days after its last section. Each attempt is kept; on the day it was taken, the same command puts its result right or adds the score |
 | A video was watched | `maths video done <number>` |
 | A cover, or how long a video is | `maths set book <number> cover=<link>`, `maths set subject <subject> cover=<link>`, `maths set video <number> minutes=<n>` |
 | Agree the order of courses | `maths order <subject> <subject>:tutor ...` is one round; `maths order` shows it |

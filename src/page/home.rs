@@ -105,9 +105,9 @@ fn result(sheet: &mut Sheet, plan: &Plan) {
                 at.map(|at| plan.name(at)),
                 Some(words(".")),
                 again(),
-                Some(take_back(&last.id)),
             ];
             sheet.flow(line.into_iter().flatten().collect(), Font::Body);
+            ways(sheet, plan, &last.id);
             return;
         } else {
             let line = Font::Big(44);
@@ -143,19 +143,50 @@ fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: Option<String>) {
             line.extend([words(":"), name, words(format!("{end}."))]);
         }
         (None, Some(name)) if under => line.extend([words(","), name, words(".")]),
+        (None, Some(name)) => {
+            line.extend([words(":"), name, words(format!(", {minutes}."))]);
+        }
         _ if under => line.push(words(".")),
         _ => line.push(words(format!(", {minutes}."))),
     }
-    line.push(take_back(id));
     sheet.flow(line, Font::Body);
+    ways(sheet, plan, id);
 }
 
-fn take_back(id: &str) -> Piece {
-    Piece::Name {
-        text: "Undo".into(),
-        name: "Undo the last session".into(),
-        act: run(&["undo", id]),
+/// What can still be done about the last session.
+fn ways(sheet: &mut Sheet, plan: &Plan, id: &str) {
+    sheet.y += 6.0;
+    let mut x = sheet.x;
+    if let Some((text, name, act)) = other(plan) {
+        x = sheet.link(x, sheet.y, text, &name, act);
     }
+    let act = run(&["undo", id]);
+    sheet.link(x, sheet.y, "Undo", "Undo the last session", act);
+    sheet.y += 20.0;
+}
+
+/// The other way the last session could have ended, for when the wrong button was pressed. Its
+/// minutes stay.
+fn other(plan: &Plan) -> Option<(&'static str, String, Act)> {
+    let last = plan.record.sessions.last()?;
+    if let Some(exam) = plan.exam_of(last) {
+        let (text, word) = match exam.status.as_str() {
+            "passed" => ("Mark as not passed", "failed"),
+            _ => ("Mark as passed", "passed"),
+        };
+        let act = run(&["check", &exam.id.to_string(), word]);
+        return Some((text, text.into(), act));
+    }
+    let (at, index) = plan.place_of(last.section?)?;
+    let subject = &plan.subjects()[at];
+    let label = &subject.sections[index].label;
+    let (text, word) = if subject.sections[index].done {
+        ("Mark as not done", "todo")
+    } else {
+        ("Mark as done", "done")
+    };
+    let name = format!("{text}: {}", plan.called((at, index)));
+    Some((text, name, run(&["unit", word, &subject.id, label])))
 }
 
 // ---- The shelf ---------------------------------------------------------------
@@ -266,6 +297,14 @@ fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
         }
         _ => {}
     }
+    let place = today.place_of(lead);
+    let spent = place.map_or(0, |place| plan.spent(place));
+    if spent > 0 {
+        course.push(words(format!(
+            ". {} on this section so far",
+            duration(spent)
+        )));
+    }
     sheet.flow(course, Font::Body);
     sheet.y += 2.0;
     if let Piece::Name { text, name, act } = plan.lead_name(lead) {
@@ -274,7 +313,7 @@ fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
     let size = if narrow { 28 } else { 44 };
     let tall = Font::Big(size).line() + 20.0;
     sheet.y = (sheet.y + 14.0).max(foot - 18.0 - tall - 12.0 - 44.0);
-    let pages = today.place_of(lead).and_then(|(at, index)| {
+    let pages = place.and_then(|(at, index)| {
         let subject = &plan.subjects()[at];
         Some(
             match (subject.sections[index].page?, subject.last_page(index)) {
@@ -285,11 +324,11 @@ fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
     });
     let clock = today.clock.as_ref();
     let minutes = match clock {
-        Some(clock) => (
+        Some(clock) if plan.forgotten().is_none() => (
             clock.minutes(today.now).to_string(),
             format!("of {BLOCK} minutes"),
         ),
-        None => (BLOCK.to_string(), "minutes".into()),
+        _ => (BLOCK.to_string(), "minutes".into()),
     };
     let numbers: Vec<(String, String)> = pages.into_iter().chain([minutes]).collect();
     let numbers: Vec<_> = numbers.iter().map(|(text, of)| (&**text, &**of)).collect();
@@ -384,17 +423,27 @@ fn openers(plan: &Plan, subject: usize, label: Option<&str>) -> Vec<(&'static st
 fn running(sheet: &mut Sheet, plan: &Plan, lead: &Lead, id: &str) {
     let x = sheet.x;
     let step = plan.today.clock.as_ref().map(|clock| &clock.step);
+    let forgotten = plan.forgotten();
+    let block = BLOCK.to_string();
+    let stop = |how: Option<&str>| {
+        let mut words = vec!["stop", id];
+        words.extend(how);
+        if forgotten.is_some() {
+            words.extend(["--minutes", &block]);
+        }
+        run(&words)
+    };
     let x = match step {
         Some(Step::Section(_)) => {
             let text = format!("Finish {}", lead.label);
-            sheet.button(x, &text, true, run(&["stop", id, "--finish"]))
+            sheet.button(x, &text, true, stop(Some("--finish")))
         }
         _ => {
-            let x = sheet.button(x, "Passed", true, run(&["stop", id, "--passed"]));
-            sheet.button(x, "Not passed", false, run(&["stop", id, "--failed"]))
+            let x = sheet.button(x, "Passed", true, stop(Some("--passed")));
+            sheet.button(x, "Not passed", false, stop(Some("--failed")))
         }
     };
-    let mut x = sheet.button(x, "Stop here for now", false, run(&["stop", id])) + 6.0;
+    let mut x = sheet.button(x, "Stop here for now", false, stop(None)) + 6.0;
     let mut links = openers(plan, lead.subject, None);
     let discard = run(&["discard", id]);
     links.push(("Discard", "Discard this session".into(), discard));
@@ -410,6 +459,12 @@ fn running(sheet: &mut Sheet, plan: &Plan, lead: &Lead, id: &str) {
     }
     for (text, name, act) in links {
         x = sheet.link(x, y, text, &name, act);
+    }
+    if let Some(minutes) = forgotten {
+        sheet.y += 10.0;
+        let time = duration(minutes);
+        let text = format!("The clock has run for {time}. It counts as {BLOCK} minutes.");
+        sheet.paragraph(&text, Font::Body, Ink::Soft);
     }
 }
 
@@ -567,6 +622,8 @@ fn parts(plan: &Plan, place: Place) -> Vec<Part> {
     /// A page of mathematics takes about so long, and a sitting has room for so much of it.
     const PAGE: i64 = 3;
     const READ: (i64, i64) = (15, 35);
+    /// Less than this is not worth a part of its own.
+    const LEAST: i64 = 5;
     const SAY: i64 = 5;
     /// What a video without a length is taken to be.
     const WATCH: i64 = 12;
@@ -599,7 +656,9 @@ fn parts(plan: &Plan, place: Place) -> Vec<Part> {
         (Some(_), None) => 1,
         _ => 8,
     };
-    let read = (pages * PAGE).clamp(READ.0, READ.1);
+    // What earlier sittings have read is not read again, and its time goes to the exercises.
+    let left = (pages * PAGE).max(READ.0) - plan.spent(place);
+    let read = if left < LEAST { 0 } else { left.min(READ.1) };
     let (under, name, act) = match plan.own_book(place.0) {
         Some(book) => (
             book.short().into(),
@@ -612,13 +671,15 @@ fn parts(plan: &Plan, place: Place) -> Vec<Part> {
             here.clone(),
         ),
     };
-    parts.push(Part {
-        minutes: read,
-        title: "Read",
-        under,
-        name,
-        act,
-    });
+    if read > 0 {
+        parts.push(Part {
+            minutes: read,
+            title: "Read",
+            under,
+            name,
+            act,
+        });
+    }
     let under = match section.set {
         0 => "Your tutor sets them".into(),
         set => format!(
@@ -772,6 +833,13 @@ pub fn turn(plan: &Plan, lead: &Lead, today: Day) -> Entry {
 
 fn after(sheet: &mut Sheet, plan: &Plan) {
     let today = plan.today;
+    // Until every course has begun, the check that says where to begin comes first.
+    let mut active = plan.subjects().iter().filter(|row| row.status == "active");
+    let first = !today.open_checks.is_empty() && active.any(|row| row.done() == 0);
+    if first {
+        sheet.heading("Not taken yet");
+        checks(sheet, plan, true);
+    }
     if !today.then.is_empty() {
         sheet.heading("After this");
         let turns = today.then.iter();
@@ -779,12 +847,24 @@ fn after(sheet: &mut Sheet, plan: &Plan) {
         sheet.list(turns);
         sheet.y += 20.0;
     }
+    if !first {
+        checks(sheet, plan, false);
+    }
+}
+
+/// The checks of no course that are still to be taken, and what they are for.
+fn checks(sheet: &mut Sheet, plan: &Plan, told: bool) {
+    let today = plan.today;
     if !today.open_checks.is_empty() {
         let checks = today.open_checks.iter().map(|exam| Entry {
             mark: Some(Mark::Open),
             // What it covers is on its page.
             title: exam.title.split(" (").next().unwrap_or(&exam.title).into(),
-            right: "Not taken".into(),
+            under: told
+                .then(|| words("It shows where to start each course."))
+                .into_iter()
+                .collect(),
+            right: if told { "" } else { "Not taken" }.into(),
             name: format!("{}, not taken", exam.title),
             act: Some(Act::Go(plan.check_page(exam))),
             ..Entry::default()

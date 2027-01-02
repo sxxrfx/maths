@@ -10,7 +10,7 @@ use super::{
 use crate::{
     ahead::{self, BLOCK},
     day::{Day, duration},
-    record::Session,
+    record::{Exam, Session},
     today::Lead,
 };
 
@@ -224,7 +224,12 @@ fn one(sheet: &mut Sheet, plan: &Plan, day: Day, turns: &[&Lead]) {
     );
     sheet.y = sheet.y.max(top + 32.0) + 10.0;
     let (studied, planned) = times(&sessions, turns);
-    if studied == 0 && planned == 0 {
+    // A check that was recorded without a session.
+    let alone = |exam: &&Exam| {
+        exam.taken_on == Some(day) && !sessions.iter().any(|row| row.exam == Some(exam.id))
+    };
+    let checks: Vec<_> = plan.record.exams.iter().filter(alone).collect();
+    if studied == 0 && planned == 0 && checks.is_empty() {
         let free = crate::plan::target(plan.record, day) == 0;
         let text = match (day < today, free) {
             (true, _) => "Nothing recorded.",
@@ -238,8 +243,11 @@ fn one(sheet: &mut Sheet, plan: &Plan, day: Day, turns: &[&Lead]) {
     let times = times.into_iter().filter(|(minutes, _)| *minutes > 0);
     let times: Vec<_> = times.map(|(time, word)| (duration(time), word)).collect();
     let times: Vec<_> = times.iter().map(|(time, word)| (&**time, *word)).collect();
-    sheet.numbers(&times, 44);
-    sheet.y += 16.0;
+    if !times.is_empty() {
+        sheet.numbers(&times, 44);
+        sheet.y += 16.0;
+    }
+    let checks = checks.into_iter().map(|exam| taken(plan, exam));
     let studied = sessions.iter().map(|session| sitting(plan, session));
     let planned = turns.iter().map(|lead| {
         let mut entry = turn(plan, lead, today);
@@ -250,18 +258,37 @@ fn one(sheet: &mut Sheet, plan: &Plan, day: Day, turns: &[&Lead]) {
         }
         entry
     });
-    let entries = studied.chain(planned).collect();
+    let entries = studied.chain(checks).chain(planned).collect();
     sheet.list(entries);
+}
+
+/// A check without a session as a line of its day.
+fn taken(plan: &Plan, exam: &Exam) -> Entry {
+    let mut own = plan.subjects().iter();
+    let subject = own.position(|row| Some(&row.id) == exam.subject.as_ref());
+    let under = match subject {
+        Some(at) => vec![plan.name(at), words(format!(". {}", result(exam)))],
+        None => vec![words(result(exam))],
+    };
+    Entry {
+        picture: subject.and_then(|at| Some(cover(&plan.own_book(at)?))),
+        title: exam_title(exam),
+        under,
+        name: exam_title(exam),
+        act: Some(Act::Go(plan.check_page(exam))),
+        ..Entry::default()
+    }
 }
 
 /// A session as a line of its day.
 fn sitting(plan: &Plan, session: &Session) -> Entry {
     let time = duration(session.minutes);
+    let said = Some(session.note.trim()).filter(|note| !note.is_empty());
     let Some(subject) = course(plan, session) else {
         return Entry {
             mark: Some(Mark::Done),
             title: "Review".into(),
-            under: note(session),
+            under: said.map(words).into_iter().collect(),
             right: time,
             name: format!("Review, {}", duration(session.minutes)),
             ..Entry::default()
@@ -292,10 +319,14 @@ fn sitting(plan: &Plan, session: &Session) -> Entry {
         under.push(words(". "));
         under.extend(plan.pages(place));
     }
-    if let Some(exam) = exam {
-        under.push(words(format!(". {}", result(exam))));
+    // In one piece, so that no full stop starts a line.
+    let how = exam.map(result);
+    let how = how.or_else(|| session.finished.then(|| "Finished".into()));
+    let how = how.into_iter().chain(said.map(String::from));
+    let how: String = how.map(|one| format!(". {one}")).collect();
+    if !how.is_empty() {
+        under.push(words(how));
     }
-    under.extend(note(session));
     Entry {
         picture: plan.own_book(subject).map(|book| cover(&book)),
         title,
@@ -305,9 +336,4 @@ fn sitting(plan: &Plan, session: &Session) -> Entry {
         act: Some(act),
         ..Entry::default()
     }
-}
-
-fn note(session: &Session) -> Vec<Piece> {
-    let note = Some(session.note.trim()).filter(|note| !note.is_empty());
-    note.map(words).into_iter().collect()
 }

@@ -3,7 +3,7 @@
 use super::{
     Act, Font, Grade, Ground, Ink, Mark, Page, Shape,
     home::go,
-    plan::{Plan, called, cover, plural},
+    plan::{Plan, called, cover, plural, small},
     run,
     sheet::{Entry, GAP, Piece, Sheet, words},
     videos,
@@ -128,9 +128,19 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
         if !numbers.is_empty() {
             sheet.numbers(&numbers, 44);
         }
+        if let Some(day) = section.done_on.filter(|_| section.done) {
+            let (x, w) = (sheet.x, sheet.wide("Done", Font::Strong));
+            sheet.y += 14.0;
+            let item = sheet.text(x, sheet.y, w, "Done", Font::Strong, Ink::Ink);
+            item.name = "Done".into();
+            let text = small(&day.near(plan.today.date));
+            let act = Act::Go(Page::Day(day));
+            sheet.link(x + w + 5.0, sheet.y, &text, &day.long(), act);
+            sheet.y += 20.0;
+        }
         sheet.y += 14.0;
         let (text, what) = if section.done {
-            ("Not done after all", "todo")
+            ("Mark as not done", "todo")
         } else {
             ("Mark as done", "done")
         };
@@ -423,7 +433,7 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
             (words, state.open)
         }
         None => exam.map_or((String::new(), false), |exam| {
-            (result(exam), exam.status == "upcoming")
+            (result(exam), exam.status != "passed")
         }),
     };
     let taken: Vec<&&Exam> = exams
@@ -465,7 +475,7 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
         item.name.clone_from(&state);
         if let Some(day) = once {
             let day = Piece::Name {
-                text: day.near(plan.today.date),
+                text: small(&day.near(plan.today.date)),
                 name: day.long(),
                 act: Act::Go(Page::Day(day)),
             };
