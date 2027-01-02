@@ -62,7 +62,7 @@ pub fn grid(sheet: &mut Sheet, videos: &[&Video]) {
 
 pub fn all(sheet: &mut Sheet, plan: &Plan) {
     let mut first = true;
-    for at in 0..plan.subjects().len() {
+    for at in plan.in_turn() {
         let videos = plan.videos_of(&plan.subjects()[at].id);
         if videos.is_empty() {
             continue;

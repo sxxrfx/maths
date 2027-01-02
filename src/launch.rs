@@ -33,7 +33,7 @@ impl Target {
             Self::Book { file, .. } if web(file) => file.clone(),
             Self::Book { file, page } => {
                 let page = page
-                    .filter(|_| is_pdf(file))
+                    .filter(|_| has_pages(file))
                     .map(|page| format!("#page={page}"))
                     .unwrap_or_default();
                 format!("file://{}{page}", encode(file, b"/"))
@@ -118,6 +118,11 @@ fn already_open(ardia: &Path, link: &str) -> Option<String> {
     let tabs: Value = serde_json::from_slice(&output.stdout).ok()?;
     let tab = tabs.as_array()?.iter().find(|tab| tab["url"] == link)?;
     Some(tab["id"].as_str()?.to_owned())
+}
+
+/// Whether a book can be opened at one of its pages. Of a file on this Mac only a PDF can.
+pub fn has_pages(file: &str) -> bool {
+    is_pdf(file) && !web(file)
 }
 
 fn is_pdf(file: &str) -> bool {

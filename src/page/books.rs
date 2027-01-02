@@ -8,7 +8,7 @@ use super::{
     section::section_entry,
     sheet::{Entry, GAP, Piece, Sheet, words},
 };
-use crate::{record::Course, shelf::Book};
+use crate::{launch::has_pages, record::Course, shelf::Book};
 
 /// What a book is for its course.
 fn role(book: &Book) -> &'static str {
@@ -174,7 +174,8 @@ pub fn book(sheet: &mut Sheet, plan: &Plan, key: &str) {
             let before = x;
             if let Some(at) = open {
                 let subject = &plan.subjects()[at];
-                let text = page.map_or_else(
+                let there = subject.file.as_deref().is_some_and(has_pages);
+                let text = page.filter(|_| there).map_or_else(
                     || "Open the book".into(),
                     |page| format!("Open at page {page}"),
                 );

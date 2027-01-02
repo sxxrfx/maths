@@ -543,6 +543,11 @@ fn books_and_their_pages(t: &Trial) {
     t.shows(&["You are on page 9, in"]);
     t.press("Open at page 9");
     assert!(t.opened()[0].ends_with("A%20Book%20of%20Numbers.pdf#page=9"));
+    // Only a PDF can be opened at a page, so nothing else is offered so.
+    let epub = t.home.join("numbers.epub");
+    fs::write(&epub, "").unwrap();
+    t.ok(&format!("set subject num file={}", epub.display()));
+    t.press("Open the book");
 }
 
 /// Pictures come while the page is open, and stay on the disk.

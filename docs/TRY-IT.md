@@ -43,10 +43,25 @@ maths login on; maths setting remind 08:30; maths app
 
 ## A newer build
 
-`app/build.sh` makes `dist/Maths.app`. To put it in place:
+`app/build.sh` makes `dist/Maths.app`. Keep the app and the record as they are, then put the new one in place:
 
 ```sh
+old=~/maths-old-$(date +%F); mkdir "$old"
 maths quit
+cp -Rp ~/Applications/Maths.app "$old/"
+cp -p ~/Library/Application\ Support/Maths/maths.record "$old/"
 ditto dist/Maths.app ~/Applications/Maths.app
 maths app
 ```
+
+## The way back from 2 January 2027
+
+The covers, the calendar and a page for everything came that day. `~/maths-old-2027-01-02` has the app and the record from before. Nothing recorded was changed: covers, the length of each video and the page numbers of one book were added where there were none. The app from before reads that record too, so going back needs only the app:
+
+```sh
+maths quit
+ditto ~/maths-old-2027-01-02/Maths.app ~/Applications/Maths.app
+maths app
+```
+
+To have the record of that day as well, which loses what was recorded since, copy `maths.record` from the same folder to `~/Library/Application Support/Maths` before `maths app`.
