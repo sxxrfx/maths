@@ -186,26 +186,27 @@ pub fn layers(
         None => drawn(at, picture, radius, texts),
     };
     if let Kind::Standing { ribbon: true } = picture.kind {
-        layers.push(ribbon(at, colours.now));
+        layers.insert(0, ribbon(at, colours.now));
     }
     layers
 }
 
-/// The mark in the book that is being read.
+/// The mark in the book that is being read. It looks out at the top, so that it hides nothing of
+/// the cover.
 fn ribbon(at: NSRect, hex: u32) -> Retained<CALayer> {
-    let w = (at.size.width * 0.115).round();
-    let h = (w * 3.2).round();
+    let w = (at.size.width * 0.1).round();
     let (x, y) = (
         at.origin.x + at.size.width - w - (at.size.width * 0.1).round(),
-        at.origin.y,
+        at.origin.y + 4.0,
     );
+    let top = at.origin.y - 14.0;
     let mut path = Path::new();
     path.lines(&[
         NSPoint::new(x, y),
+        NSPoint::new(x, top),
+        NSPoint::new(x + w / 2.0, top + 5.0),
+        NSPoint::new(x + w, top),
         NSPoint::new(x + w, y),
-        NSPoint::new(x + w, y + h),
-        NSPoint::new(x + w / 2.0, y + h * 0.8),
-        NSPoint::new(x, y + h),
     ]);
     path.layer(Some(hex), None).into_super()
 }
@@ -252,10 +253,7 @@ fn drawn(
     let mut room = true;
     if named {
         let pad = (w * 0.1).round();
-        let mut wide = w - 2.0 * pad;
-        if picture.kind == (Kind::Standing { ribbon: true }) {
-            wide -= (w * 0.13).round();
-        }
+        let wide = w - 2.0 * pad;
         // As large as its longest word and the figure under it allow.
         let sizes = if w >= 130.0 { 18 } else { 15 };
         let free = corner.y - y - pad;

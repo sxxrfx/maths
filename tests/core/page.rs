@@ -682,3 +682,55 @@ fn a_check_can_be_taken_once_it_is_open() {
     trial.later(3);
     assert!(take(&trial).0);
 }
+
+#[test]
+fn a_check_is_told_where_its_course_stands_and_when_it_ends() {
+    let trial = Trial::new();
+    trial.ok("set section geo/A \"chapter=Shapes\"\nset section geo/B \"chapter=Shapes\"");
+    trial.ok("unit done geo A\nunit done geo B");
+    trial.later(3);
+    let name = "Check: Shapes, Géométrie";
+    for place in ["geo", "courses"] {
+        let items = page(&trial, &of(place));
+        assert!(names(&items).contains(&name), "{place}");
+    }
+    trial.ok("start geo --quiet");
+    for place in ["check:geo/Shapes", "geo", "today"] {
+        let items = page(&trial, &of(place));
+        let names = names(&items);
+        for button in ["Passed", "Not passed"] {
+            assert!(names.contains(&button), "{button} on {place}: {names:?}");
+        }
+    }
+    trial.ok("stop geo --passed --score 4/5 --minutes 50");
+    let items = shown(&trial, &Page::Today, true, USUAL);
+    let title = items.iter().find_map(|item| match &item.shape {
+        Shape::Text { text, .. } if item.on == Ground::Blue => Some(text.as_str()),
+        _ => None,
+    });
+    assert_eq!(title, Some("Shapes: passed, 4/5"));
+    trial.ok("undo geo\nstart geo --quiet\nstop geo --failed --minutes 50");
+    let items = shown(&trial, &Page::Today, true, USUAL);
+    let told = names(&items).join("\n");
+    assert!(told.contains("Opens Thursday"), "{told}");
+}
+
+#[test]
+fn a_long_lecture_leaves_time_for_the_exercises() {
+    let trial = Trial::new();
+    trial.ok("add video subject=geo section=A title=Counting url=https://example.org/l");
+    let number = trial.record().videos.last().unwrap().id;
+    for (minutes, part, under) in [(20, 20, "Counting"), (79, 15, "Part of Counting")] {
+        trial.ok(&format!("set video {number} minutes={minutes}"));
+        let items = today(&trial);
+        let text = |item: &Item| match &item.shape {
+            Shape::Text { text, font, .. } => Some((text.clone(), *font)),
+            _ => None,
+        };
+        let texts: Vec<_> = items.iter().filter_map(text).collect();
+        assert!(texts.iter().any(|(text, _)| text == under), "{texts:?}");
+        let parts = texts.iter().filter(|(_, font)| *font == Font::Big(28));
+        let parts: Vec<i64> = parts.filter_map(|(text, _)| text.parse().ok()).collect();
+        assert_eq!((parts[0], parts.iter().sum::<i64>()), (part, 75));
+    }
+}

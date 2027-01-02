@@ -5,6 +5,7 @@ use super::{
     Act, Font, Ground, Ink, Kind, Mark, Page, Picture, Rect, Shape,
     plan::{self, Plan, called, cover, plural},
     run,
+    section::{exam_title, result as score},
     sheet::{Entry, GAP, Piece, Sheet, words},
 };
 use crate::{
@@ -63,28 +64,47 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
     });
 }
 
+/// What the last session brought to an end, and how: a section ` is done`, a check `: passed, 4/5`.
+fn end(plan: &Plan) -> Option<(Piece, String)> {
+    let last = plan.record.sessions.last()?;
+    if let Some(exam) = plan.exam_of(last) {
+        let name = exam.chapter.as_ref().unwrap_or(&exam.title);
+        let name = Piece::Name {
+            text: name.clone(),
+            name: exam_title(exam),
+            act: Act::Go(plan.check_page(exam)),
+        };
+        return Some((name, format!(": {}", score(exam).to_lowercase())));
+    }
+    let place = plan.place_of(last.section.filter(|_| last.finished)?)?;
+    Some((plan.section_name(place), " is done".into()))
+}
+
 /// What the last session came to.
 fn result(sheet: &mut Sheet, plan: &Plan) {
     let today = plan.today;
-    let last = plan.record.sessions.last().filter(|last| last.finished);
-    let section = last.and_then(|last| plan.place_of(last.section?));
     sheet.tile(Ground::Blue, |sheet| {
         let before = if today.finished() {
             sheet.title("Done for today", "Done for today", 42, None);
             sheet.y += 4.0;
             Some(format!("{} today.", duration(today.minutes)))
-        } else if let Some(Piece::Name { text, name, act }) =
-            section.map(|at| plan.section_name(at))
-        {
-            sheet.title(&format!("{text} is done"), &name, 42, Some(act));
+        } else if let Some((Piece::Name { text, name, act }, end)) = end(plan) {
+            sheet.title(&format!("{text}{end}"), &name, 42, Some(act));
             sheet.y += 4.0;
             let Some(last) = &today.last else { return };
             let time = words(format!("{} of", duration(last.minutes)));
-            let course = section.map(|(at, _)| plan.name(at));
+            let at = plan.subjects().iter().position(|row| row.id == last.id);
+            // A check that was not passed comes back, and on which day.
+            let again = || {
+                let exam = plan.exam_of(plan.record.sessions.last()?)?;
+                let failed = exam.chapter.as_deref().filter(|_| exam.status == "failed");
+                Some(words(format!("{}.", plan.state(at?, failed?).words)))
+            };
             let line = [
                 Some(time),
-                course,
+                at.map(|at| plan.name(at)),
                 Some(words(".")),
+                again(),
                 Some(take_back(&last.id)),
             ];
             sheet.flow(line.into_iter().flatten().collect(), Font::Body);
@@ -117,11 +137,12 @@ fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: Option<String>) {
     }
     let section = last.and_then(|last| plan.place_of(last.section?));
     let minutes = duration(last.map_or(0, |last| last.minutes));
-    match section.map(|place| plan.section_name(place)) {
-        Some(name) if last.is_some_and(|last| last.finished) => {
-            line.extend([words(":"), name, words("is done.")]);
+    match (end(plan), section.map(|place| plan.section_name(place))) {
+        (Some((name, end)), _) => {
+            let end = end.trim_start_matches([':', ' ']);
+            line.extend([words(":"), name, words(format!("{end}."))]);
         }
-        Some(name) if under => line.extend([words(","), name, words(".")]),
+        (None, Some(name)) if under => line.extend([words(","), name, words(".")]),
         _ if under => line.push(words(".")),
         _ => line.push(words(format!(", {minutes}."))),
     }
@@ -282,19 +303,19 @@ fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
     }
 }
 
-/// The ways to start a course from its own page or from a section's, or to end the session that
-/// is under way there. `more` is a button that stands beside them.
+/// The ways to start a course from its own page, or from the page of one step of it, or to end the
+/// session that is under way there. `more` is a button that stands beside them.
 pub fn go(
     sheet: &mut Sheet,
     plan: &Plan,
     subject: usize,
-    section: Option<usize>,
+    only: Option<&Step>,
     more: Option<(&str, Act)>,
 ) {
     let today = plan.today;
     let own = &plan.subjects()[subject];
     let id = own.id.as_str();
-    let here = |step: &Step| section.is_none_or(|section| *step == Step::Section(section));
+    let here = |step: &Step| only.is_none_or(|only| step == only);
     let x = sheet.x;
     if let (Some(clock), Some(lead)) = (&today.clock, &today.next)
         && clock.subject == own.id
@@ -319,7 +340,10 @@ pub fn go(
     if let Some((text, act)) = more {
         next = sheet.button(next, text, false, act);
     }
-    let label = section.map(|section| own.sections[section].label.as_str());
+    let label = only.and_then(|only| match only {
+        Step::Section(section) => Some(own.sections[*section].label.as_str()),
+        _ => None,
+    });
     let mut y = sheet.y + 9.0;
     if next > x {
         sheet.y += 38.0;
@@ -508,17 +532,26 @@ fn parts(plan: &Plan, place: Place) -> Vec<Part> {
     const SAY: i64 = 5;
     /// What a video without a length is taken to be.
     const WATCH: i64 = 12;
+    /// A lecture longer than the first is seen in parts as long as the second. Videos come second
+    /// to the book and its exercises.
+    const WHOLE: (i64, i64) = (20, 15);
     let subject = &plan.subjects()[place.0];
     let section = &subject.sections[place.1];
     let here = Act::Go(plan.section_page(place));
     let mut parts = Vec::new();
     let video = plan.video_for(place).filter(|video| video.status == "todo");
-    let watch = video.map_or(0, |video| video.minutes.unwrap_or(WATCH).clamp(1, 30));
+    let long = video.map_or(0, |video| video.minutes.unwrap_or(WATCH).max(1));
+    let watch = if long > WHOLE.0 { WHOLE.1 } else { long };
     if let Some(video) = video {
+        let title = plan::title(video);
         parts.push(Part {
             minutes: watch,
             title: "Watch",
-            under: plan::title(video).into(),
+            under: if long > watch {
+                format!("Part of {title}")
+            } else {
+                title.into()
+            },
             name: video.title.clone(),
             act: Act::Go(Page::Video(video.id)),
         });

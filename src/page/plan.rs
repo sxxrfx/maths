@@ -345,6 +345,22 @@ impl<'a> Plan<'a> {
         )
     }
 
+    /// The check a session was for.
+    pub fn exam_of(&self, session: &Session) -> Option<&'a Exam> {
+        let mut exams = self.record.exams.iter();
+        exams.find(|exam| Some(exam.id) == session.exam)
+    }
+
+    /// The chapter a check is on, as a way to that check.
+    pub fn check_name(&self, subject: usize, chapter: &str) -> Piece {
+        let subject = &self.subjects()[subject];
+        Piece::Name {
+            text: chapter.into(),
+            name: format!("Check: {chapter}, {}", subject.name),
+            act: Act::Go(Page::Check(format!("{}/{chapter}", subject.id))),
+        }
+    }
+
     /// How the check on a chapter stands.
     pub fn state(&self, subject: usize, chapter: &str) -> State {
         let own = &self.subjects()[subject];
