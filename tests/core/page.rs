@@ -912,3 +912,46 @@ fn the_end_of_every_course_leads_to_the_next_one() {
     trial.ok("set subject geo status=queued");
     assert!(told(&today(&trial)).contains("No course is in the order"));
 }
+
+/// A course has one final assessment and then no more turns, also far ahead in the calendar.
+#[test]
+fn the_calendar_ends_each_course_with_one_final_assessment() {
+    let trial = Trial::new();
+    trial.ok("ease off\npace 2 2 2 2 2 2 2");
+    let mut finals = 0;
+    for days in 0..40 {
+        let day = Day(trial.today().date.0 + days);
+        finals += told(&page(&trial, &Page::Day(day)))
+            .matches("Final assessment")
+            .count();
+    }
+    assert_eq!(finals, 2);
+}
+
+/// From a course one sees in which sections an exercise was left unsolved, and gets there.
+#[test]
+fn unsolved_exercises_are_found_from_their_course() {
+    let trial = Trial::new();
+    trial.ok("exercise add geo A 1 2 3 --difficulty routine\nexercise mark geo A 1 2 unsolved");
+    let items = page(&trial, &of("geo"));
+    let text = told(&items);
+    assert!(text.contains("2 unsolved, in section A"), "{text}");
+    let there = |item: &&Item| item.name.ends_with("2 unsolved");
+    let link = items.iter().find(there).expect("a way to them");
+    assert_eq!(link.act, Some(Act::Go(of("geo/A"))));
+}
+
+/// In the month, the name of a course says whether it was studied or is planned, and when.
+#[test]
+fn a_course_in_the_month_says_how_and_when() {
+    let trial = Trial::new();
+    trial.ok("log num 50");
+    let items = page(&trial, &Page::Day(trial.today().date));
+    let names = names(&items);
+    for name in [
+        "Numbers, studied, Friday 25 December",
+        "Géométrie, planned, Monday 28 December",
+    ] {
+        assert!(names.contains(&name), "{name} in {names:?}");
+    }
+}

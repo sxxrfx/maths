@@ -318,6 +318,23 @@ impl Exam {
         (&self.subject, &self.kind, &self.chapter) == (&other.subject, &other.kind, &other.chapter)
             && (!by_title || self.title == other.title)
     }
+
+    /// The chapter it is on, or its title.
+    pub fn name(&self) -> &str {
+        let chapter = self.chapter.as_ref().filter(|_| self.kind == "chapter");
+        chapter.unwrap_or(&self.title)
+    }
+
+    /// `Passed, 4/5`.
+    pub fn result(&self) -> String {
+        let word = match self.status.as_str() {
+            "passed" => "Passed",
+            "failed" => "Not passed",
+            _ => return "Not taken".into(),
+        };
+        let score = self.score.as_ref().filter(|score| !score.is_empty());
+        score.map_or_else(|| word.into(), |score| format!("{word}, {score}"))
+    }
 }
 
 macro_rules! tables {

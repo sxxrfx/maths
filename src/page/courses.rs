@@ -4,7 +4,7 @@ use super::{
     Act, Font, Grade, Ground, Ink, Page, Rect, Shape, books, charts,
     home::{contents, go},
     plan::{self, Course, Plan, called, cover, plural, small},
-    section::{check_entry, exam_entry, result, section_entry},
+    section::{check_entry, exam_entry, section_entry},
     sheet::{Entry, GAP, Piece, Sheet, words},
     videos,
 };
@@ -241,7 +241,7 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
             if let Some(line) = where_at(plan, at) {
                 sheet.flow(line, Font::Body);
             } else if let Some((day, exam)) = plan.finished(at) {
-                let result = result(exam).to_lowercase();
+                let result = exam.result().to_lowercase();
                 let line = vec![
                     words("Finished"),
                     day_name(plan, day),
@@ -380,6 +380,27 @@ fn skills(sheet: &mut Sheet, subject: &Subject) {
 }
 
 /// How long it was studied, week by week, and how its exercises went.
+/// The sections with exercises that were not solved, by their labels.
+fn unsolved(plan: &Plan, at: usize) -> Vec<Piece> {
+    let sections = plan.subjects()[at].sections.iter().enumerate();
+    let mut line = Vec::new();
+    for (index, section) in sections.filter(|(_, section)| section.unsolved() > 0) {
+        if !line.is_empty() {
+            line.push(words(","));
+        }
+        line.push(Piece::Name {
+            text: section.label.clone(),
+            name: format!(
+                "{}, {} unsolved",
+                plan.called((at, index)),
+                section.unsolved()
+            ),
+            act: Act::Go(plan.section_page((at, index))),
+        });
+    }
+    line
+}
+
 fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
     let subject = &plan.subjects()[at];
     let count = |of: fn(&Section) -> i64| subject.sections.iter().map(of).sum::<i64>();
@@ -405,7 +426,7 @@ fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
     let grades = [
         (Grade::Unaided, unaided, "unaided"),
         (Grade::Hint, hints, "with a hint"),
-        (Grade::Unsolved, marked - unaided - hints, "unsolved"),
+        (Grade::Unsolved, count(Section::unsolved), "unsolved"),
         (Grade::ToDo, set - marked, "to do"),
     ];
     let exercises = |sheet: &mut Sheet| {
@@ -418,10 +439,18 @@ fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
             let (x, y) = (sheet.x, sheet.y);
             sheet.put(x, y + 4.5, 11.0, 11.0, Shape::Grade(*grade));
             let text = format!("{count} {word}");
-            let w = sheet.w - 19.0;
-            let item = sheet.text(x + 19.0, y, w, &text, Font::Body, Ink::Soft);
-            item.name.clone_from(&text);
-            sheet.y += 22.0;
+            let w = sheet.w;
+            (sheet.x, sheet.w) = (x + 19.0, w - 19.0);
+            let mut line = vec![words(text)];
+            if *grade == Grade::Unsolved {
+                let sections = unsolved(plan, at);
+                let s = if sections.len() == 1 { "" } else { "s" };
+                line = vec![words(format!("{count} {word}, in section{s}"))];
+                line.extend(sections);
+            }
+            sheet.flow(line, Font::Body);
+            (sheet.x, sheet.w) = (x, w);
+            sheet.y += 2.0;
         }
     };
     let both = time && practice;

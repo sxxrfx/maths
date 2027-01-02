@@ -33,7 +33,8 @@ pub fn days<'a>(
 }
 
 /// The next `count` turns and the day each lands on. A turn is taken to finish its section, and
-/// a check to be passed, so the turns after it say what they will be about.
+/// a check to be passed, so the turns after it say what they will be about. A course has no more
+/// turns after its final assessment.
 pub fn leads(
     record: &Record,
     subjects: &[Subject],
@@ -42,16 +43,20 @@ pub fn leads(
     count: usize,
 ) -> Vec<Lead> {
     let running = clock.map(|clock| &*clock.subject);
-    let turns = plan::upcoming(record, count, running);
     let mut days = days(record, today, done, clock.is_some());
     let mut subjects = subjects.to_vec();
     let mut clock = clock;
-    let mut leads = Vec::with_capacity(turns.len());
-    for turn in turns {
-        let day = days.next();
-        let Some(at) = subjects.iter().position(|row| row.id == turn.subject) else {
+    let mut leads = Vec::new();
+    for turn in plan::upcoming(record, running) {
+        let over = |row: &Subject| row.status != "active";
+        if leads.len() == count || clock.is_none() && subjects.iter().all(over) {
+            break;
+        }
+        let open = |row: &Subject| row.id == turn.subject && (clock.is_some() || !over(row));
+        let Some(at) = subjects.iter().position(open) else {
             continue;
         };
+        let day = days.next();
         let then = day.unwrap_or(today);
         let step = match clock.take() {
             Some(clock) => clock.step.clone(),
@@ -70,7 +75,7 @@ pub fn leads(
                 taken_on: Some(then),
                 ..Exam::default()
             }),
-            Step::Final => {}
+            Step::Final => own.status = "done".into(),
         }
         leads.push(lead(&subjects, at, step, turn.kind == "tutor", day));
     }

@@ -4,7 +4,7 @@ use super::{
     Act, Font, Ground, Ink, Mark, Page, Shape,
     home::turn,
     plan::{Plan, cover},
-    section::{exam_title, result},
+    section::exam_title,
     sheet::{Entry, Piece, Sheet, words},
 };
 use crate::{
@@ -127,7 +127,7 @@ fn month<'l>(sheet: &mut Sheet, plan: &Plan, shown: Day, on: &dyn Fn(Day) -> Vec
                 sheet,
                 plan,
                 (x + 3.0, y + 29.0, step - SPACE - 6.0),
-                &blocks,
+                (day, &blocks),
             );
         } else {
             for (index, (_, done)) in blocks.iter().take(4).enumerate() {
@@ -148,7 +148,7 @@ fn in_words(
     sheet: &mut Sheet,
     plan: &Plan,
     (x, y, w): (f64, f64, f64),
-    blocks: &[(Option<usize>, bool)],
+    (day, blocks): (Day, &[(Option<usize>, bool)]),
 ) {
     #![expect(clippy::cast_precision_loss, reason = "a few lines")]
     const LINES: usize = 3;
@@ -164,7 +164,8 @@ fn in_words(
         let ink = if *done { Ink::Ink } else { Ink::Soft };
         let item = sheet.text(x + 4.0, y + 1.0, w - 8.0, name, Font::Small, ink);
         if let Some(at) = subject {
-            item.name = name.into();
+            let how = if *done { "studied" } else { "planned" };
+            item.name = format!("{name}, {how}, {}", day.long());
             item.act = Some(Act::Go(Page::Course(plan.subjects()[*at].id.clone())));
         }
         sheet.on = Ground::Panel;
@@ -267,8 +268,8 @@ fn taken(plan: &Plan, exam: &Exam) -> Entry {
     let mut own = plan.subjects().iter();
     let subject = own.position(|row| Some(&row.id) == exam.subject.as_ref());
     let under = match subject {
-        Some(at) => vec![plan.name(at), words(format!(". {}", result(exam)))],
-        None => vec![words(result(exam))],
+        Some(at) => vec![plan.name(at), words(format!(". {}", exam.result()))],
+        None => vec![words(exam.result())],
     };
     Entry {
         picture: subject.and_then(|at| Some(cover(&plan.own_book(at)?))),
@@ -320,7 +321,7 @@ fn sitting(plan: &Plan, session: &Session) -> Entry {
         under.extend(plan.pages(place));
     }
     // In one piece, so that no full stop starts a line.
-    let how = exam.map(result);
+    let how = exam.map(Exam::result);
     let how = how.or_else(|| session.finished.then(|| "Finished".into()));
     let how = how.into_iter().chain(said.map(String::from));
     let how: String = how.map(|one| format!(". {one}")).collect();

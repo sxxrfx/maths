@@ -6,7 +6,7 @@ use super::{
     courses::course_entry,
     plan::{self, Plan, called, cover, plural},
     run,
-    section::{exam_title, result as score},
+    section::exam_title,
     sheet::{Entry, GAP, Piece, Sheet, words},
 };
 use crate::{
@@ -103,7 +103,7 @@ fn end(plan: &Plan) -> Option<(Piece, String)> {
             name: exam_title(exam),
             act: Act::Go(plan.check_page(exam)),
         };
-        return Some((name, format!(": {}", score(exam).to_lowercase())));
+        return Some((name, format!(": {}", exam.result().to_lowercase())));
     }
     let place = plan.place_of(last.section.filter(|_| last.finished)?)?;
     Some((plan.section_name(place), " is done".into()))

@@ -28,6 +28,7 @@ pub struct Subject {
     pub status: String,
     pub sections: Vec<Section>,
     pub exams: Vec<Exam>,
+    /// What is still to be watched before the section it stands at.
     pub video: Option<Video>,
     /// Name and level from 0 to 5, the weakest first.
     pub skills: Vec<(String, i64)>,
@@ -101,6 +102,11 @@ impl Section {
         self.set > 0 && self.unaided * 100 >= self.set * SECURE_PERCENT
     }
 
+    /// The exercises that were tried and not solved, not even with a hint.
+    pub fn unsolved(&self) -> i64 {
+        self.marked - self.unaided - self.hints
+    }
+
     /// `6 of 9 unaided`, or that a finished section has nothing behind it.
     pub fn exercises(&self) -> String {
         match (self.set, self.done) {
@@ -147,11 +153,22 @@ impl Subject {
         chapters
     }
 
-    /// The results of a chapter's check so far.
-    fn taken(&self, chapter: &str) -> impl Iterator<Item = &Exam> {
-        let own =
-            move |exam: &&Exam| exam.kind == "chapter" && exam.chapter.as_deref() == Some(chapter);
-        self.exams.iter().filter(own)
+    /// The last attempt at a chapter's check, which is the one that counts.
+    fn taken(&self, chapter: &str) -> Option<&Exam> {
+        let own = |exam: &&Exam| exam.kind == "chapter" && exam.chapter.as_deref() == Some(chapter);
+        let mut taken = self.exams.iter().filter(own);
+        taken.rfind(|exam| exam.status != "upcoming")
+    }
+
+    fn passed(&self, chapter: &str) -> bool {
+        self.taken(chapter)
+            .is_some_and(|exam| exam.status == "passed")
+    }
+
+    /// How many sections of a chapter are still to be done before its check.
+    pub fn left(&self, chapter: &str) -> usize {
+        let own = self.sections.iter().filter(|row| row.chapter == chapter);
+        own.filter(|row| !row.done).count()
     }
 
     /// The day a finished chapter's check opens; `None` while a section is open or it was passed.
@@ -165,26 +182,19 @@ impl Subject {
         {
             return None;
         }
-        let mut last = sections
-            .iter()
-            .filter_map(|section| section.done_on)
-            .max()
-            .unwrap_or(Day(0));
-        for exam in self.taken(chapter) {
-            if exam.status == "passed" {
-                return None;
-            }
-            last = last.max(exam.taken_on.unwrap_or(last));
+        if self.passed(chapter) {
+            return None;
         }
+        let studied = sections.iter().filter_map(|section| section.done_on);
+        let taken = self.taken(chapter).and_then(|exam| exam.taken_on);
+        let last = studied.chain(taken).max().unwrap_or(Day(0));
         Some(Day(last.0 + CHECK_GAP))
     }
 
     /// What this subject asks for on `today`, `ahead` turns from now if each turn finishes its section.
     pub fn step(&self, today: Day, ahead: usize) -> Step {
         let chapters = self.chapters().into_iter().map(|(chapter, _)| chapter);
-        let left = chapters.filter(|chapter| {
-            !chapter.is_empty() && self.taken(chapter).all(|exam| exam.status != "passed")
-        });
+        let left = chapters.filter(|chapter| !chapter.is_empty() && !self.passed(chapter));
         let ready = |chapter: &&str| self.check_opens(chapter).is_some_and(|day| day <= today);
         // With nothing left to read, a check still waiting for its day is better taken early than
         // skipped.
@@ -225,6 +235,19 @@ impl Subject {
     }
 }
 
+/// What to watch before a section: its own, or the next one of its course that has none.
+pub fn video<'r>(record: &'r Record, subject: &str, section: i64) -> Option<&'r Video> {
+    let mut own = record.videos.iter();
+    let own = own.by_ref().filter(|video| video.section == Some(section));
+    let own: Vec<_> = own.collect();
+    let fresh = |video: &&Video| video.status == "todo";
+    let first = own.first().copied();
+    own.into_iter().find(fresh).or(first).or_else(|| {
+        let mut open = record.videos.iter().filter(fresh);
+        open.find(|video| video.subject == subject && video.section.is_none())
+    })
+}
+
 /// The subjects of the plan in their order, each with its sections and checks.
 pub fn subjects(record: &Record) -> Vec<Subject> {
     let mut tallies: HashMap<i64, [i64; 4]> = HashMap::new();
@@ -241,7 +264,8 @@ pub fn subjects(record: &Record) -> Vec<Subject> {
         .map(|subject| {
             let id = &subject.id;
             let sections = record.sections.iter().filter(|row| row.subject == *id);
-            let videos = &mut record.videos.iter();
+            let now = sections.clone().find(|row| row.status != "done");
+            let video = now.and_then(|now| video(record, id, now.id));
             let exams = record.exams.iter();
             let sessions = record.sessions.iter();
             let sessions = sessions.filter(|row| row.subject.as_ref() == Some(id));
@@ -277,9 +301,7 @@ pub fn subjects(record: &Record) -> Vec<Subject> {
                     .filter(|row| row.subject.as_ref() == Some(id))
                     .cloned()
                     .collect(),
-                video: videos
-                    .find(|row| row.subject == *id && row.status == "todo")
-                    .cloned(),
+                video: video.filter(|video| video.status == "todo").cloned(),
                 skills: (record.skills.iter())
                     .filter(|row| row.subject == *id)
                     .map(|row| (row.name.clone(), row.level))
@@ -307,11 +329,11 @@ pub fn rotation(record: &Record) -> Vec<Turn> {
     active(record, &record.order)
 }
 
-/// The next `count` turns: the one a `running` session will use up, what is left of this round,
-/// then the following rounds.
-pub fn upcoming(record: &Record, count: usize, running: Option<&str>) -> Vec<Turn> {
+/// The turns to come: the one a `running` session will use up, what is left of this round, then
+/// the following rounds without end.
+pub fn upcoming(record: &Record, running: Option<&str>) -> impl Iterator<Item = Turn> + use<> {
     let round = rotation(record);
-    let mut next = match running {
+    let next = match running {
         Some(subject) => {
             let (mut left, turn) = without(record, subject);
             left.insert(0, turn.map_or_else(|| extra(subject), |(_, turn)| turn));
@@ -319,11 +341,7 @@ pub fn upcoming(record: &Record, count: usize, running: Option<&str>) -> Vec<Tur
         }
         None => active(record, &record.queue),
     };
-    while next.len() < count && !round.is_empty() {
-        next.extend_from_slice(&round);
-    }
-    next.truncate(count);
-    next
+    next.into_iter().chain(round.into_iter().cycle())
 }
 
 /// This round's turns, or the whole next round once it is used up.
