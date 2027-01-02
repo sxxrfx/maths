@@ -169,11 +169,20 @@ impl<'a> Sheet<'a> {
         let (left, right) = (self.x, self.x + self.w);
         let space = self.wide("a a", font) - self.wide("aa", font);
         let (mut x, line) = (left, font.line());
+        let mut alone = false;
         for piece in pieces {
-            let (words, name, act) = match piece {
+            let (mut words, name, act) = match piece {
                 Piece::Words(words) => (words, String::new(), None),
                 Piece::Name { text, name, act } => (text, name, Some(act)),
             };
+            if alone {
+                // The line starts anew, so nothing is left for a comma to part.
+                words = words.trim_start_matches([',', '.', ':', ' ']).into();
+                if words.is_empty() {
+                    continue;
+                }
+                (x, self.y, alone) = (left, self.y + line + 2.0, false);
+            }
             // A comma stands right behind what it follows.
             if words.starts_with([',', '.', ':']) && x > left {
                 x -= space;
@@ -188,7 +197,7 @@ impl<'a> Sheet<'a> {
                 let h = self.wrapped(left, self.y, self.w, &words, font, Ink::Pen);
                 let item = self.last();
                 (item.name, item.act) = (name, act);
-                (x, self.y) = (right, self.y + h - line);
+                (alone, self.y) = (true, self.y + h - line);
                 continue;
             }
             if act.is_some() || fits {

@@ -537,11 +537,15 @@ fn charts_hold_with_nothing_one_session_many_and_a_long_break() {
 }
 
 #[test]
-fn a_long_name_is_never_cut_off_in_large_letters_or_as_a_link() {
+fn a_long_name_is_never_cut_off() {
     let trial = Trial::new();
     let long = "Introduction to Commutative Algebra and Algebraic Geometry for Beginners";
     trial.ok(&format!("set subject geo \"name={long}\""));
     trial.ok(&format!("set section geo/A \"title={long}, Part One\""));
+    for own in ["subject=geo section=A", "subject=num section=1.2"] {
+        let video = format!("add video {own} minutes=14 url=https://example.org/p");
+        trial.ok(&format!("{video} \"title={long}\""));
+    }
     trial.ok("set subject num name=Donaudampfschifffahrtsgesellschaft");
     trial.ok("start geo --quiet\nstop geo --finish --minutes 754\nlog num 1440");
     for width in WIDTHS {
@@ -557,7 +561,9 @@ fn a_long_name_is_never_cut_off_in_large_letters_or_as_a_link() {
                 else {
                     continue;
                 };
-                if !matches!(font, Font::Big(_) | Font::Serif(_)) && *ink != Ink::Pen {
+                // A cell of the month has little room, and the day beside it says the whole name.
+                let cell = own.to_string().starts_with("20") && *font == Font::Small;
+                if text == "•••" || cell && *ink != Ink::Pen {
                     continue;
                 }
                 let (w, h) = measure(text, *font, if *wrap { item.at.w } else { 1e4 });

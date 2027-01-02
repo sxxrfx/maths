@@ -456,7 +456,7 @@ fn sitting(sheet: &mut Sheet, plan: &Plan, lead: &Lead) {
         let number = number + 5.0 + sheet.wide(UNIT, Font::Small);
         let title = sheet.wide(part.title, Font::Strong);
         let words = title.max(sheet.wide(&part.under, Font::Small));
-        (14.0 + number + 12.0 + words + 14.0).min(w * 0.24)
+        (14.0 + number + 14.0 + words + 16.0).min(w * 0.27)
     };
     let least: Vec<f64> = parts.iter().map(|part| needs(sheet, part)).collect();
     let all: f64 = parts.iter().map(|part| part.minutes as f64).sum();
@@ -467,14 +467,44 @@ fn sitting(sheet: &mut Sheet, plan: &Plan, lead: &Lead) {
     let over: Vec<f64> = parts.iter().zip(&least).map(over).collect();
     let short: f64 = over.iter().map(|over| (-over).max(0.0)).sum();
     let long: f64 = over.iter().map(|over| over.max(0.0)).sum();
-    let h = if narrow { 52.0 } else { 74.0 };
+    let wides: Vec<f64> = if narrow {
+        vec![w; parts.len()]
+    } else {
+        let given =
+            |(least, over): (&f64, &f64)| least + over.max(0.0) * (1.0 - short / long.max(1.0));
+        least.iter().zip(&over).map(given).collect()
+    };
+    // What a video or a book is called is never cut off. It takes a second line, and where two
+    // are not enough beside the number, all parts have theirs below it.
+    let beside = |(part, wide): (&Part, &f64)| {
+        let number = sheet.wide(&part.minutes.to_string(), Font::Big(28));
+        wide - 14.0 - number - 5.0 - sheet.wide(UNIT, Font::Small) - 14.0 - 10.0
+    };
+    let mut rooms: Vec<f64> = parts.iter().zip(&wides).map(beside).collect();
+    let tall = |(part, room): (&Part, &f64)| match &*part.under {
+        "" => 0.0,
+        under => sheet.tall(under, Font::Small, *room),
+    };
+    let fits = |(part, room): (&Part, &f64)| {
+        let mut words = part.under.split(' ');
+        words.all(|word| sheet.wide(word, Font::Small) <= *room)
+            && tall((part, room)) <= Font::Small.line() * 2.0 + 1.0
+    };
+    let stacked = !parts.iter().zip(&rooms).all(fits);
+    if stacked {
+        rooms = wides.iter().map(|wide| wide - 28.0).collect();
+    }
+    let unders: Vec<f64> = parts.iter().zip(&rooms).map(tall).collect();
+    let most = unders.iter().copied().fold(0.0, f64::max);
+    let (least, rest) = if stacked {
+        (0.0, 54.0)
+    } else {
+        (if narrow { 52.0 } else { 74.0 }, 36.0)
+    };
+    let h = f64::max(least, rest + most);
     let mut at = x;
-    for (part, (least, over)) in parts.into_iter().zip(least.into_iter().zip(over)) {
-        let wide = if narrow {
-            w
-        } else {
-            least + over.max(0.0) * (1.0 - short / long.max(1.0))
-        };
+    let places = wides.into_iter().zip(rooms.into_iter().zip(unders));
+    for (part, (wide, (room, under))) in parts.into_iter().zip(places) {
         let y = sheet.y;
         let share = left / part.minutes as f64;
         let now = spent.is_some() && (0.0..1.0).contains(&share);
@@ -484,7 +514,11 @@ fn sitting(sheet: &mut Sheet, plan: &Plan, lead: &Lead) {
         let number = part.minutes.to_string();
         let font = Font::Big(28);
         let size = sheet.wide(&number, font);
-        let middle = y + (h - font.line()) / 2.0;
+        let middle = if stacked {
+            y + 8.0
+        } else {
+            y + (h - font.line()) / 2.0
+        };
         sheet.text(at + 14.0, middle, size, &number, font, Ink::Ink);
         let unit = sheet.wide(UNIT, Font::Small);
         let foot = middle + font.line() - Font::Small.line() - 4.0;
@@ -497,12 +531,16 @@ fn sitting(sheet: &mut Sheet, plan: &Plan, lead: &Lead) {
             Ink::Soft,
         );
         let words = at + 14.0 + size + 5.0 + unit + 14.0;
-        let room = at + wide - 10.0 - words;
-        let lines = if part.under.is_empty() { 20.0 } else { 36.0 };
-        let top = y + (h - lines) / 2.0;
-        sheet.text(words, top, room, part.title, Font::Strong, Ink::Ink);
+        let (top, spot) = if stacked {
+            (foot - 3.0, (at + 14.0, middle + font.line() + 2.0))
+        } else {
+            let top = y + (h - 20.0 - under) / 2.0;
+            (top, (words, top + 20.0))
+        };
+        let end = at + wide - 10.0;
+        sheet.text(words, top, end - words, part.title, Font::Strong, Ink::Ink);
         if !part.under.is_empty() {
-            sheet.text(words, top + 20.0, room, &part.under, Font::Small, Ink::Soft);
+            sheet.wrapped(spot.0, spot.1, room, &part.under, Font::Small, Ink::Soft);
         }
         if spent.is_some() {
             sheet.put(
