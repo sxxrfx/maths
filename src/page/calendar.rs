@@ -44,7 +44,7 @@ fn next(sheet: &mut Sheet, shown: Day, mut planned: impl Iterator<Item = Day> + 
             name: day.long(),
             act: Act::Go(Page::Day(day)),
         };
-        sheet.flow(vec![words("The next turn is on"), name], Font::Body);
+        sheet.flow(vec![words("The next block is on"), name], Font::Body);
     }
 }
 
