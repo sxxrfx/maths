@@ -309,9 +309,12 @@ fn checks(sheet: &mut Sheet, plan: &Plan, at: usize) {
         .map(|(name, _)| check_entry(plan, at, name))
         .collect();
     let rest = subject.exams.iter();
-    for exam in
-        rest.filter(|exam| matches!(plan.check_page(exam), Page::Check(key) if !key.contains('/')))
-    {
+    for (at, exam) in rest.enumerate() {
+        // Of several attempts the last one counts.
+        let later = subject.exams[at + 1..].iter().any(|other| other.same(exam));
+        if later || matches!(plan.check_page(exam), Page::Check(key) if key.contains('/')) {
+            continue;
+        }
         entries.push(exam_entry(plan, exam));
     }
     if !entries.is_empty() {

@@ -311,6 +311,15 @@ rows! {
     }
 }
 
+impl Exam {
+    /// Whether both are attempts at one check.
+    pub fn same(&self, other: &Self) -> bool {
+        let by_title = !["chapter", "final"].contains(&&*self.kind);
+        (&self.subject, &self.kind, &self.chapter) == (&other.subject, &other.kind, &other.chapter)
+            && (!by_title || self.title == other.title)
+    }
+}
+
 macro_rules! tables {
     ($($word:literal $table:ident: $row:ident,)*) => {
         #[derive(Debug, Clone, Default, PartialEq, Eq)]

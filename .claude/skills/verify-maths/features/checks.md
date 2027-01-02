@@ -7,6 +7,7 @@ A chapter's check opens three days after its last section, and the placement tes
 - The check comes before the next section once it opens. Until then its page says after how many sections that is, and has no button.
 - Passed or not passed, with a score.
 - `maths check <subject|number> passed|failed`.
+- Each attempt keeps its day and its result, on the check's page and in the calendar. On the same day the command puts the result right or adds the score.
 
 ## How to get to it (user POV)
 

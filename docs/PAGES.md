@@ -6,15 +6,15 @@ Every mention of a thing that has a page opens that page. A test in `tests/core/
 
 | Page | In this order |
 |---|---|
-| Today | The section to study, its pages and its minutes, and Start under them. While it runs, Finish and Stop stand in the same place. Beside it the books of the other courses, in the order of their turns. Then the parts of the sitting with their minutes: watch, read, solve, say it. Of a lecture longer than 20 minutes there is a quarter of an hour at a time, so that the exercises keep their share. Then the contents of the book, what comes after this section, the week so far and open checks |
-| A day in the calendar | The month with each day's courses. Beside it the day, its time studied or planned, and a row for each session or turn with cover, section, course and pages |
+| Today | The section to study, its pages and its minutes, and Start under them. While it runs, Finish and Stop stand in the same place. Beside it the books of the other courses, in the order of their turns. Then the parts of the sitting with their minutes: watch, read, solve, say it. Of a lecture longer than 20 minutes there is a quarter of an hour at a time, so that the exercises keep their share. What earlier sittings have read is not read again: that time goes to the exercises, and a line says how long the section has had so far. Then the contents of the book, what comes after this section, the week so far and open checks. Until every course has begun, the placement check comes before what follows. After a session its end stands at the top, with the way to take it back or to end it the other way and keep its minutes |
+| A day in the calendar | The month with each day's courses. Beside it the day, its time studied or planned, and a row for each session or turn with cover, section, course and pages, whether the section was finished then, how its check went and the note |
 | A course | Its name, where you are, be it a section or a check, its pages, Start. Then its chapters with their sections and pages, its books, its checks, its time and exercises, the tutor's view of each skill, and its videos |
 | A chapter | Its name, its pages, and how much of it is done. Then its sections, its check and the book |
-| A section | Its name, its pages, Start or Done. Then its exercises, grouped as routine, medium and hard, with the next one in yellow. Then its video, or the course's next one while it is not done, what it builds on, what it leads to, and when it was studied |
+| A section | Its name, its pages, Start, or the day it was done. Then its exercises, grouped as routine, medium and hard, with the next one in yellow. Then its video, or the course's next one while it is not done, what it builds on, what it leads to, and when it was studied |
 | An exercise | How it went, its section and its pages, and the marks to give it. Then the others of the section |
 | A book | Cover, title, the page you are on and a button that opens it there. Then why it is on the list, its chapters with pages, and who assigns it |
 | A video | Its picture, its name, its minutes and Watch. Then its section, and the others of the course |
-| A check | When it opens, or how it went and when. Start once it can be taken, then Passed and Not passed. Then what it covers |
+| A check | When it opens, or how it went and when. Start once it can be taken, then Passed and Not passed. Then each attempt, when there are several, and what it covers |
 | Courses | The courses being studied, the next one first, with cover and progress. Then the whole path in phases. Last, the time so far and the last half year day by day |
 | Books | The books being read and the page each is on, then the chosen one of every other course, by phase. The rest are on the pages of their courses, and a line says so |
 | Videos | Each course's videos with their pictures |
