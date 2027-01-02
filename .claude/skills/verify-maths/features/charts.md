@@ -6,6 +6,7 @@ A course sums up its time by the week and its exercises by how they went. All co
 
 - A column for each week with its exact value, the highest one lit.
 - A square for each day, darker for more, under the names of the months.
+- A week leads to the first day the course was studied in it, a day to that day.
 - Pointing at a part, or Left and Right, shows that part's value instead.
 - How many exercises were unaided, with a hint, unsolved or to do, each with its own shape and word.
 

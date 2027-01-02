@@ -5,6 +5,7 @@ use std::{fmt::Write as _, path::Path};
 use serde_json::{Value, json};
 
 use crate::{
+    about,
     args::{Args, number},
     books,
     day::{Day, duration},
@@ -295,11 +296,12 @@ fn subject_page(record: &Record, id: &str, as_json: bool) -> Result<Output> {
     let at = named(&subjects, id)?;
     let subject = &subjects[at];
     let mut text = format!(
-        "{}\n{}\n{} in {} sessions\n",
+        "{}\n{}\n{} in {} session{}\n",
         subject.name,
         subject.book,
         duration(subject.minutes),
-        subject.sessions
+        subject.sessions,
+        if subject.sessions == 1 { "" } else { "s" }
     );
     for (chapter, sections) in subject.chapters() {
         _ = writeln!(text, "\n{chapter}");
@@ -559,13 +561,22 @@ fn course(record: &Record, id: &str) -> Result<Output> {
         ));
     };
     let (title, note) = (&course.title, &course.note);
+    let (words, needs) = (about::words(id).unwrap_or_default(), about::needs(id));
     let books = books::of(record, id)?;
-    let mut text = format!("{title}\n{note}{}", if note.is_empty() { "" } else { "\n" });
+    let mut text = format!("{title}\n");
+    for line in [words, note] {
+        if !line.is_empty() {
+            _ = writeln!(text, "{line}");
+        }
+    }
+    if !needs.is_empty() {
+        _ = writeln!(text, "Builds on: {}", needs.join(", "));
+    }
     for book in &books {
         let word = |key: &str| book[key].as_str().unwrap_or_default().to_owned();
         _ = writeln!(
             text,
-            "  {:<4} {}, {}{}{}, {} of 10 departments",
+            "  {:<4} {}, {}{}{}{}",
             book["id"],
             word("author"),
             word("title"),
@@ -579,12 +590,17 @@ fn course(record: &Record, id: &str) -> Result<Output> {
             } else {
                 format!(", {}", word("level"))
             },
-            book["cited_by"].as_array().map_or(0, Vec::len),
+            match book["cited_by"].as_array().map_or(0, Vec::len) {
+                0 => String::new(),
+                count => format!(", {count} of 10 departments"),
+            },
         );
     }
     Ok(Output::new(
         text,
-        Some(json!({ "id": id, "title": title, "note": note, "books": books })),
+        Some(json!({
+            "id": id, "title": title, "about": words, "needs": needs, "note": note, "books": books,
+        })),
     ))
 }
 

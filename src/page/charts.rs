@@ -63,7 +63,7 @@ fn said(minutes: i64) -> String {
     }
 }
 
-/// The last weeks of a subject as columns.
+/// The last weeks of a subject as columns. Each leads to the first day it was studied then.
 pub fn weeks(sheet: &mut Sheet, today: &Today, subject: usize) {
     #![expect(clippy::cast_precision_loss, reason = "a few weeks of minutes")]
     const SPACE: f64 = 4.0;
@@ -84,13 +84,12 @@ pub fn weeks(sheet: &mut Sheet, today: &Today, subject: usize) {
         end - span
     };
     let mut minutes = vec![0; count];
+    let mut days = vec![None; count];
     for sitting in own() {
         let week = (sitting.day.0 - start).div_euclid(7);
-        if let Some(week) = usize::try_from(week)
-            .ok()
-            .and_then(|at| minutes.get_mut(at))
-        {
-            *week += sitting.minutes;
+        if let Some(week) = usize::try_from(week).ok().filter(|week| *week < count) {
+            minutes[week] += sitting.minutes;
+            days[week].get_or_insert(sitting.day);
         }
     }
     let (at, top) = most(&minutes);
@@ -127,7 +126,9 @@ pub fn weeks(sheet: &mut Sheet, today: &Today, subject: usize) {
         w: step.min(w - (part.x - SPACE / 2.0).max(0.0)),
         h: TALL,
     };
-    chart(sheet, Rect { x, y, w, h: TALL }, weeks, reach, |_| None);
+    chart(sheet, Rect { x, y, w, h: TALL }, weeks, reach, |week| {
+        days[week].map(|day| Act::Go(Page::Day(day)))
+    });
 }
 
 /// Half a year of days as squares, Monday at the top. Each leads to its day.

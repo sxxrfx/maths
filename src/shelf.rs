@@ -39,6 +39,11 @@ pub struct Use {
 }
 
 impl Book {
+    /// Whether it is a series of lectures to watch.
+    pub fn lectures(&self) -> bool {
+        self.kind == "video"
+    }
+
     /// Its name without what comes after a colon.
     pub fn short(&self) -> &str {
         short(&self.title)

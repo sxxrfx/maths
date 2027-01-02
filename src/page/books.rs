@@ -7,13 +7,13 @@ use super::{
     run,
     section::section_entry,
     sheet::{Entry, GAP, Piece, Sheet, words},
+    videos,
 };
 use crate::{launch::has_pages, record::Course, shelf::Book};
 
 /// What a book is for its course.
 fn role(book: &Book) -> &'static str {
     match (book.kind.as_str(), book.role.as_str()) {
-        ("video", _) => "Lectures",
         ("notes", _) => "Notes",
         _ if book.plan => "Main book",
         (_, "problems") => "Problems",
@@ -24,7 +24,7 @@ fn role(book: &Book) -> &'static str {
 }
 
 /// `Axler, 4th edition`.
-fn by(book: &Book) -> String {
+pub fn by(book: &Book) -> String {
     let mut by = book.author.clone();
     let edition = book.edition();
     if !edition.is_empty() {
@@ -127,7 +127,8 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
         });
         shown += books.len();
     }
-    let rest = plan.books().len().saturating_sub(shown);
+    let all = plan.books().iter().filter(|book| !book.lectures()).count();
+    let rest = all.saturating_sub(shown);
     if rest > 0 {
         sheet.y += GAP;
         let courses = Piece::Name {
@@ -135,15 +136,18 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
             name: "The pages of their courses".into(),
             act: Act::Go(Page::Courses),
         };
-        let line = format!("The other {rest} books, notes and lectures are on");
+        let line = format!("The other {rest} books and notes are on");
         sheet.flow(vec![words(line), courses], Font::Body);
     }
 }
 
 pub fn book(sheet: &mut Sheet, plan: &Plan, key: &str) {
-    let Some(book) = plan.books().iter().find(|book| book.key == key) else {
+    let Some(book) = plan.book(key) else {
         return;
     };
+    if book.lectures() {
+        return videos::series(sheet, plan, book);
+    }
     // A studied course's book.
     let own = plan.subjects().iter().position(|row| row.id == key);
     let now = own.and_then(|at| Some((at, plan.subjects()[at].now()?)));
@@ -186,11 +190,7 @@ pub fn book(sheet: &mut Sheet, plan: &Plan, key: &str) {
                 x = sheet.button(x, &text, true, act);
             }
             if let Some(link) = book.link.as_ref().filter(|link| link.starts_with("http")) {
-                let text = match book.kind.as_str() {
-                    "video" => "Watch the lectures",
-                    _ => "Read it online",
-                };
-                x = sheet.button(x, text, open.is_none(), Act::Web(link.clone()));
+                x = sheet.button(x, "Read it online", open.is_none(), Act::Web(link.clone()));
             }
             if x > before {
                 sheet.y += 38.0;
@@ -214,7 +214,7 @@ pub fn book(sheet: &mut Sheet, plan: &Plan, key: &str) {
     });
     let others = plan.books().iter();
     let others: Vec<&Book> = others
-        .filter(|other| other.course == book.course && other.key != book.key)
+        .filter(|other| other.course == book.course && other.key != book.key && !other.lectures())
         .collect();
     if !others.is_empty() {
         sheet.y += GAP;
@@ -263,27 +263,8 @@ fn chapters(sheet: &mut Sheet, plan: &Plan, at: usize) {
 
 /// What there is to know about a book, line by line.
 fn facts(sheet: &mut Sheet, plan: &Plan, book: &Book) {
-    let course = plan.record.courses.iter().find(|row| row.id == book.course);
-    let course = course.map(|row| (row.title.clone(), Act::Go(plan.page_of(&row.id))));
-    let course = course.or_else(|| {
-        let at = plan
-            .subjects()
-            .iter()
-            .position(|row| row.id == book.course)?;
-        let subject = &plan.subjects()[at];
-        let act = Act::Go(Page::Course(subject.id.clone()));
-        Some((subject.name.clone(), act))
-    });
-    if let Some((text, act)) = course {
-        fact(
-            sheet,
-            "Course",
-            vec![Piece::Name {
-                name: text.clone(),
-                text,
-                act,
-            }],
-        );
+    if let Some(course) = plan.course_of(book) {
+        fact(sheet, "Course", vec![course]);
     }
     let level = match book.level.as_str() {
         "gentle" => "Gentle",

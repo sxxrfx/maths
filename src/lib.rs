@@ -1,6 +1,7 @@
 //! What to study next, and the record of what was done. The command line and the menu bar
 //! app both work through [`command::run`].
 
+pub mod about;
 pub mod ahead;
 pub mod args;
 pub mod books;

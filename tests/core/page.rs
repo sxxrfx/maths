@@ -359,6 +359,10 @@ fn full() -> Trial {
          set section num/1.2 \"needs=1.1 geo/A\"
          set section geo/A \"chapter=First shapes\"
          set section geo/B \"chapter=First shapes\"
+         add course id=la \"title=Flat things\" phase=1
+         add course id=ode \"title=Things that move\" phase=2
+         add book course=num kind=video \"title=Counting aloud: Lectures\" \"author=Ms B, Uni A\" edition=2019 url=https://example.org/s \"why=Slow and clear.\"
+         add book course=ode kind=video \"title=Flows\" \"author=Mr C\" url=https://example.org/f
          skill set geo Seeing 4
          setting planning t3code://threads/env/plan
          pace 2 1 2 1 1 0 0
@@ -371,6 +375,44 @@ fn full() -> Trial {
          start geo --quiet",
     );
     trial
+}
+
+#[test]
+fn a_course_says_what_it_is_about_and_shows_its_lectures() {
+    let trial = full();
+    let of = |course: &str| page(&trial, &Page::Course(course.into()));
+    let leads = |items: &[Item], name: &str| {
+        let item = items.iter().find(|item| item.name == name);
+        item.and_then(|item| item.act.clone())
+    };
+    let ode = of("ode");
+    let about = crate::about::words("ode").unwrap();
+    let said = names(&ode);
+    assert!(said.contains(&about), "{said:?}");
+    // Calculus is not on this path, so nothing is said of it.
+    let builds = said.iter().position(|name| *name == "Builds on").unwrap();
+    assert_eq!(said[builds + 1], "Flat things");
+    let flat = Act::Go(Page::Course("la".into()));
+    assert_eq!(leads(&ode, "Flat things"), Some(flat));
+    let moving = Act::Go(Page::Course("ode".into()));
+    assert_eq!(leads(&of("la"), "Things that move"), Some(moving));
+
+    // Lectures are among the videos of a course and of all courses, and not among the books.
+    let name = "Counting aloud: Lectures by Ms B, Uni A";
+    let Some(Act::Go(series)) = leads(&of("num"), name) else {
+        panic!("{:?}", names(&of("num")));
+    };
+    let videos = page(&trial, &Page::Videos);
+    assert_eq!(leads(&videos, name), Some(Act::Go(series.clone())));
+    assert!(leads(&videos, "Flows by Mr C").is_some());
+    let items = page(&trial, &series);
+    let said = names(&items);
+    for words in ["By Ms B, Uni A, 2019", "Lectures for", "Slow and clear."] {
+        assert!(said.contains(&words), "{words}: {said:?}");
+    }
+    let watch = Act::Web("https://example.org/s".into());
+    assert_eq!(leads(&items, "Watch"), Some(watch));
+    assert!(leads(&items, "Adding up, watched").is_some(), "{said:?}");
 }
 
 #[test]
@@ -591,12 +633,15 @@ fn charts_hold_with_nothing_one_session_many_and_a_long_break() {
     ];
     let parts = parts(&items);
     assert_eq!(parts[parts.len() - 3..], weeks);
+    let last = items.iter().find(|item| item.name == weeks[2]).unwrap();
+    let first_day = Act::Go(Page::Day(Day::parse("2026-12-23").unwrap()));
+    assert_eq!(last.act, Some(first_day), "a week leads to its days");
     let names = names(&items);
     for name in [
-        "4 h 20 min in 4 sessions",
+        "4 h 20 min in 4 sessions, in the calendar",
         "1 of 2 exercises solved unaided",
         "1 unaided",
-        "1 with a hint",
+        "1.1 Counting, Numbers, 1 with a hint",
     ] {
         assert!(names.contains(&name), "{name}: {names:?}");
     }

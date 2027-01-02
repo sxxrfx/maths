@@ -1,0 +1,42 @@
+proofs | | Sets, functions, quantifiers, induction, and how to write a proof. Every later course is written in this language.
+la | proofs | Abstract vector spaces, linear maps, duality, the spectral theorem. Used in every later subject.
+calc | | Limits, derivatives, integrals, sequences and series.
+groups | proofs | Groups, subgroups, cyclic and permutation groups, cosets and Lagrange, homomorphisms, quotients, group actions, the Sylow theorems.
+real-analysis | calc proofs | Calculus rebuilt with proofs: completeness, continuity, differentiation, the Riemann integral, uniform convergence, metric spaces.
+rings | la groups | Rings, ideals, polynomial rings and modules, built on the first group theory course.
+multivariable | calc la | Partial derivatives, multiple integrals, Green, Stokes and the divergence theorem.
+ode | calc la | First- and second-order equations, linear systems, stability.
+number-theory | proofs | Divisibility, congruences, quadratic reciprocity.
+combinatorics | proofs | Counting, graphs, recurrences, generating functions.
+complex-analysis | real-analysis multivariable | Holomorphic functions, Cauchy’s theorem, residues, conformal maps.
+measure | real-analysis | Lebesgue measure and integral, convergence theorems, Lᵖ spaces. The entry point to graduate analysis and to rigorous probability.
+topology | real-analysis | Topological spaces, compactness, connectedness, quotients, an introduction to the fundamental group.
+galois | rings | Field extensions, the Galois correspondence, solvability by radicals.
+probability | combinatorics multivariable | Random variables, distributions, expectation, law of large numbers, central limit theorem.
+curves-surfaces | multivariable la | Classical differential geometry: curvature, the Gauss map, Gauss–Bonnet.
+differential-topology | multivariable real-analysis | Smooth maps between manifolds in space: regular values, transversality, intersection numbers, degree.
+pde-fourier | ode multivariable real-analysis | Heat, wave and Laplace equations. Fourier series and transforms.
+logic | proofs | First-order logic, axioms of set theory, ordinals and cardinals.
+number-fields | number-theory galois | Rings of algebraic integers, unique factorization of ideals, the class group, Dirichlet’s unit theorem.
+algebraic-curves | rings | Plane curves given by polynomials: affine and projective varieties, Bézout’s theorem, Riemann–Roch.
+classical-geometry | la proofs | Euclid, coordinates, projective and hyperbolic geometry, and the symmetries that tell them apart.
+functional-analysis | measure topology | Banach and Hilbert spaces, Hahn–Banach, open mapping, weak topologies, spectral theory. Also leans on proof-based linear algebra.
+complex-analysis-2 | complex-analysis topology | The Riemann mapping theorem, analytic continuation, entire and elliptic functions.
+graduate-algebra | galois | Modules over a PID, tensor products, representations of finite groups, category language.
+commutative-algebra | graduate-algebra | Noetherian rings, localization, integral extensions, dimension theory.
+lie-groups | smooth-manifolds graduate-algebra | Continuous symmetry: matrix groups, Lie algebras, root systems, representations.
+smooth-manifolds | topology curves-surfaces | Manifolds, tangent bundles, vector fields, differential forms, Stokes’ theorem.
+algebraic-topology | topology rings | Fundamental group, covering spaces, homology and cohomology.
+algebraic-geometry | commutative-algebra algebraic-curves | Varieties and schemes: geometry done with rings and sheaves.
+algebraic-number-theory | number-fields commutative-algebra | Number fields through their completions: valuations, local fields, ramification, zeta functions.
+graduate-probability | probability measure | Probability on measure spaces: conditional expectation, martingales, weak convergence.
+riemann-surfaces | complex-analysis topology | Complex curves: sheaves, divisors, Riemann–Roch. The gentlest route into algebraic geometry.
+riemannian-geometry | smooth-manifolds | Metrics, connections, geodesics, curvature, comparison theorems.
+algebraic-topology-2 | algebraic-topology smooth-manifolds | Homotopy groups, fibrations, spectral sequences, characteristic classes.
+algebraic-geometry-2 | algebraic-geometry homological-algebra | Sheaf cohomology, and with it curves and surfaces.
+class-field-theory | algebraic-number-theory homological-algebra | The abelian extensions of a number field, read off from the field itself.
+analytic-number-theory | complex-analysis number-theory | Primes studied with analysis: zeta and L-functions, the prime number theorem, primes in progressions.
+pde-theory | pde-fourier functional-analysis | Weak solutions, Sobolev spaces, elliptic regularity, evolution equations.
+harmonic-analysis | pde-fourier functional-analysis | Maximal functions, singular integrals, Littlewood–Paley theory.
+stochastic-analysis | graduate-probability functional-analysis | Brownian motion, Itô calculus, stochastic differential equations.
+homological-algebra | algebraic-topology graduate-algebra | Chain complexes, derived functors, Ext and Tor, spectral sequences.
