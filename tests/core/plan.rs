@@ -6,7 +6,9 @@ use serde_json::Value;
 use super::{Trial, words};
 use crate::{
     colours::{colours, heat},
+    day::Day,
     page::Ground,
+    store::Store,
 };
 
 /// Runs a scenario and says what went wrong in it. Its lines:
@@ -109,6 +111,29 @@ fn every_scenario_goes_as_it_says() {
         }
     }
     assert!(wrong.is_empty(), "{wrong}");
+}
+
+/// The learner stops the clock just after midnight, and the tutor writes the same sitting down.
+#[test]
+fn a_sitting_over_midnight_is_recorded_once() {
+    let trial = Trial::new();
+    let hour = (0..24).find(|hour| {
+        trial.hour.set(*hour);
+        let store = Store::open(&trial).unwrap();
+        store.day(store.now - 60 * 60) != store.today
+    });
+    let hour = hour.expect("a day begins somewhere");
+    trial.ok("start geo --minutes 120 --quiet\nstop geo");
+    let recorded = || trial.record().sessions.last().unwrap().day;
+    let eve = Day(trial.today().date.0 - 1);
+    assert_eq!(recorded(), eve);
+    let why = trial.run(&["log", "geo", "50"]).unwrap_err().to_string();
+    assert!(why.contains(&format!("2 h on {eve}")), "{why}");
+    trial.ok("start num --minutes 120 --quiet\nlog num 50");
+    assert_eq!(recorded(), eve);
+    trial.hour.set(hour + 8);
+    trial.ok("log geo 50");
+    assert_eq!(recorded(), trial.today().date);
 }
 
 #[test]

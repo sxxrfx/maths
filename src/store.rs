@@ -206,6 +206,12 @@ impl Store {
         })
     }
 
+    /// The day a moment belongs to, as `today` is the day of `now`.
+    pub fn day(&self, moment: i64) -> Day {
+        let days = local(self.now).0 - local(moment).0;
+        Day(self.today.0 - days.max(0))
+    }
+
     /// Runs `work` so that all of it is saved or none of it is. The first change of a day
     /// keeps a copy of the data as it was before.
     pub fn change<T>(disk: &dyn Disk, work: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
@@ -390,7 +396,11 @@ fn today(now: i64) -> Result<Day> {
             Ok,
         );
     }
-    Ok(Day((now + east(now)).div_euclid(24 * 60 * 60)))
+    Ok(local(now))
+}
+
+fn local(moment: i64) -> Day {
+    Day((moment + east(moment)).div_euclid(24 * 60 * 60))
 }
 
 /// Seconds east of Greenwich here and now. The C library knows, but it asks another process first

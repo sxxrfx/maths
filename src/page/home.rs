@@ -10,10 +10,10 @@ use super::{
     sheet::{Entry, GAP, Piece, Sheet, words},
 };
 use crate::{
-    ahead::BLOCK,
+    ahead::{self, BLOCK},
     day::{Day, duration},
     plan::{Place, Step},
-    today::Lead,
+    today::{Last, Lead},
 };
 
 pub fn today(sheet: &mut Sheet, plan: &Plan, outcome: &Outcome) {
@@ -22,8 +22,11 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, outcome: &Outcome) {
     if let (Outcome::Discarded(id, minutes), None) = (outcome, &today.clock) {
         back(sheet, plan, id, *minutes);
     }
-    if today.finished() || ended && today.last.is_some() {
-        result(sheet, plan);
+    // One that went on over midnight belongs to the day before.
+    let last = today.last.as_ref();
+    let last = last.filter(|last| ended || last.day == today.date);
+    if today.finished() || ended && last.is_some() {
+        result(sheet, plan, last);
     }
     let Some(lead) = &today.next else {
         nothing(sheet, plan);
@@ -38,7 +41,7 @@ pub fn today(sheet: &mut Sheet, plan: &Plan, outcome: &Outcome) {
     } else {
         shelf(sheet, plan, lead);
         sitting(sheet, plan, lead);
-        if let (None, false, Some(last)) = (&today.clock, ended, &today.last) {
+        if let (None, false, Some(last)) = (&today.clock, ended, last) {
             sheet.y += 12.0;
             undo(sheet, plan, &last.id, Some("Just now:".into()));
         }
@@ -107,7 +110,7 @@ fn end(plan: &Plan) -> Option<(Piece, String)> {
 }
 
 /// What the last session came to.
-fn result(sheet: &mut Sheet, plan: &Plan) {
+fn result(sheet: &mut Sheet, plan: &Plan, last: Option<&Last>) {
     let today = plan.today;
     sheet.tile(Ground::Blue, |sheet| {
         let before = if today.finished() {
@@ -117,7 +120,7 @@ fn result(sheet: &mut Sheet, plan: &Plan) {
         } else if let Some((Piece::Name { text, name, act }, end)) = end(plan) {
             sheet.title(&format!("{text}{end}"), &name, 42, Some(act));
             sheet.y += 4.0;
-            let Some(last) = &today.last else { return };
+            let Some(last) = last else { return };
             let time = words(format!("{} of", duration(last.minutes)));
             let at = plan.subjects().iter().position(|row| row.id == last.id);
             // A check that was not passed comes back, and on which day.
@@ -137,14 +140,14 @@ fn result(sheet: &mut Sheet, plan: &Plan) {
             return;
         } else {
             let line = Font::Big(44);
-            let time = duration(today.last.as_ref().map_or(0, |last| last.minutes));
+            let time = duration(last.map_or(0, |last| last.minutes));
             sheet
                 .text(sheet.x, sheet.y, sheet.w, &time, line, Ink::Ink)
                 .name = time.clone();
             sheet.y += line.line() + 4.0;
             None
         };
-        if let Some(last) = &today.last {
+        if let Some(last) = last {
             undo(sheet, plan, &last.id, before);
         }
     });
@@ -481,14 +484,9 @@ fn openers(plan: &Plan, subject: usize, label: Option<&str>) -> Vec<(&'static st
 fn running(sheet: &mut Sheet, plan: &Plan, lead: &Lead, id: &str) {
     let x = sheet.x;
     let step = plan.today.clock.as_ref().map(|clock| &clock.step);
-    let forgotten = plan.forgotten();
-    let block = BLOCK.to_string();
     let stop = |how: Option<&str>| {
         let mut words = vec!["stop", id];
         words.extend(how);
-        if forgotten.is_some() {
-            words.extend(["--minutes", &block]);
-        }
         run(&words)
     };
     let x = match step {
@@ -518,7 +516,7 @@ fn running(sheet: &mut Sheet, plan: &Plan, lead: &Lead, id: &str) {
     for (text, name, act) in links {
         x = sheet.link(x, y, text, &name, act);
     }
-    if let Some(minutes) = forgotten {
+    if let Some(minutes) = plan.forgotten() {
         sheet.y += 10.0;
         let time = duration(minutes);
         let text = format!("The clock has run for {time}. It counts as {BLOCK} minutes.");
@@ -937,21 +935,21 @@ fn week(sheet: &mut Sheet, plan: &Plan) {
     const WIDE: f64 = 14.0;
     let today = plan.today;
     let monday = today.date.monday();
+    // The blocks that are left, as in the calendar. What was studied counts beside them.
+    let running = today.clock.is_some();
+    let blocks = ahead::days(plan.record, today.date, today.done, running);
+    let blocks = blocks.take_while(|day| day.0 < monday.0 + 7);
+    let blocks: Vec<Day> = blocks.filter(|_| today.next.is_some()).collect();
     let days: Vec<(i64, i64)> = (0..7)
         .map(|index| {
             let day = Day(monday.0 + index);
-            let minutes = plan.sessions(day).map(|session| session.minutes).sum();
-            let planned = if day < today.date || today.next.is_none() {
-                0
-            } else {
-                crate::plan::target(plan.record, day) * BLOCK
-            };
-            (minutes, planned)
+            let minutes: i64 = plan.sessions(day).map(|session| session.minutes).sum();
+            let blocks = blocks.iter().filter(|block| **block == day);
+            (minutes, minutes + blocks.map(|_| BLOCK).sum::<i64>())
         })
         .collect();
     let minutes: i64 = days.iter().map(|(minutes, _)| minutes).sum();
-    let left = days.iter().map(|(minutes, planned)| planned - minutes);
-    let left: i64 = left.filter(|minutes| *minutes > 0).sum();
+    let left = days.iter().map(|(_, planned)| planned).sum::<i64>() - minutes;
     if minutes + left == 0 {
         // As on the weekend before the first course begins.
         return;

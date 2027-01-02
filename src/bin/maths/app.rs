@@ -166,8 +166,8 @@ pub struct State {
     opening: Cell<usize>,
     /// When an agent last asked something.
     asked: Cell<Option<Instant>>,
-    /// Sessions today, as far as the open panel knows.
-    sessions: Cell<Option<i64>>,
+    /// Sessions so far, as far as the open panel knows.
+    sessions: Cell<Option<usize>>,
     /// What became of the last session while the panel was open, shown until the next begins.
     outcome: RefCell<Outcome>,
     /// The session that was under way at the last look.
@@ -595,9 +595,10 @@ impl App {
     fn watch(&self, read: &Result<(Store, Today)>) -> bool {
         let state = self.ivars();
         let Ok((_, today)) = read else { return false };
-        let before = state.sessions.replace(Some(today.done));
-        let result = before.is_some_and(|before| today.done > before);
-        let undone = before.is_some_and(|before| today.done < before);
+        let sessions = today.sittings.len();
+        let before = state.sessions.replace(Some(sessions));
+        let result = before.is_some_and(|before| sessions > before);
+        let undone = before.is_some_and(|before| sessions < before);
         let gone = state.clock.replace(today.clock.clone());
         if result {
             state.outcome.replace(Outcome::Recorded);

@@ -651,6 +651,14 @@ fn once<T: Ord>(what: &str, keys: impl Iterator<Item = T>) -> Result<Vec<T>> {
     Ok(keys)
 }
 
+impl Session {
+    /// Its note in one line, if it has one.
+    pub fn said(&self) -> Option<String> {
+        let words: Vec<_> = self.note.split_whitespace().collect();
+        (!words.is_empty()).then(|| words.join(" "))
+    }
+}
+
 /// The number after the highest one in use.
 pub fn next(ids: impl Iterator<Item = i64>) -> i64 {
     ids.max().unwrap_or(0) + 1
