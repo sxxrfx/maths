@@ -569,6 +569,8 @@ fn window(t: &Trial) {
         controls.sort_unstable();
         controls
     };
+    // On a small screen it opens smaller than this.
+    t.input("size 1120 720");
     let wide = t.picture();
     let named = size("size 500 600");
     assert!(t.picture() != wide, "the page is laid out again");
