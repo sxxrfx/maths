@@ -53,6 +53,16 @@ impl Font {
             Self::Big(size) => (f64::from(size) * 1.05).round(),
         }
     }
+
+    /// How tall its capitals and digits are, which is what the eye compares.
+    pub fn tall(self) -> f64 {
+        match self {
+            Self::Small => 9.0,
+            Self::Body | Self::Strong => 10.5,
+            Self::Serif(size) => f64::from(size) * 0.68,
+            Self::Big(size) => f64::from(size) * 0.72,
+        }
+    }
 }
 
 /// What something lies on, which decides its colours.
@@ -144,6 +154,8 @@ pub enum Shape {
     Bar(f64),
     /// A block of a small chart, which is there or only planned.
     Block(bool),
+    /// The outline of a block that is planned.
+    Planned,
     Line,
     /// What the books stand on.
     Shelf,

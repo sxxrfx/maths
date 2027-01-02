@@ -17,7 +17,9 @@ use dispatch2::{DispatchQueue, DispatchTime};
 use maths::{
     args::Args,
     colours::colours,
-    command, launch,
+    command,
+    day::Day,
+    launch,
     page::{self, Act, Content, Item, LEAST, Laid, Page, Shape, USUAL},
     pictures, plan,
     record::Record,
@@ -131,13 +133,20 @@ impl Square {
     }
 }
 
+/// Where a page is to be scrolled to.
+enum Scroll {
+    To(f64),
+    /// No further than it takes to see this day, which may stand below its month.
+    Day(Day),
+}
+
 pub struct State {
     home: PathBuf,
     page: RefCell<Page>,
     /// The pages before this one, and how far each was scrolled.
     before: RefCell<Vec<(Page, f64)>>,
     /// Where the page is to be scrolled to when it is drawn next.
-    scroll: Cell<Option<f64>>,
+    scroll: Cell<Option<Scroll>>,
     /// Pictures that are on their way.
     fetching: RefCell<HashSet<String>>,
     /// The last thing that went wrong, until the next press.
@@ -522,10 +531,13 @@ impl App {
             self.fetch(&laid.items);
             self.fit(Drawn::new(laid, look.0, look.1, moving));
         }
-        if let Some(top) = self.ivars().scroll.take()
+        if let Some(scroll) = self.ivars().scroll.take()
             && let Some(window) = &*self.ivars().window.borrow()
         {
-            window.view.scroll_to(top);
+            match scroll {
+                Scroll::To(top) => window.view.scroll_to(top),
+                Scroll::Day(day) => window.view.reveal(&day.long()),
+            }
         }
     }
 
@@ -840,7 +852,8 @@ impl App {
                 let left = state.page.replace(page.clone());
                 // From one day to another is not a way from page to page: the calendar stays
                 // where it is, and Back leaves it.
-                if matches!((&left, page), (Page::Day(_), Page::Day(_))) {
+                if let (Page::Day(_), Page::Day(day)) = (&left, page) {
+                    state.scroll.set(Some(Scroll::Day(*day)));
                     return Ok("Opened.".into());
                 }
                 if left != *page {
@@ -848,7 +861,7 @@ impl App {
                     let top = window.as_ref().map_or(0.0, |window| window.view.top());
                     state.before.borrow_mut().push((left, top));
                 }
-                state.scroll.set(Some(0.0));
+                state.scroll.set(Some(Scroll::To(0.0)));
                 Ok("Opened.".into())
             }
             Act::Back => {
@@ -857,7 +870,7 @@ impl App {
                     return Ok("There is no page before this one.".into());
                 };
                 self.ivars().page.replace(page);
-                self.ivars().scroll.set(Some(top));
+                self.ivars().scroll.set(Some(Scroll::To(top)));
                 Ok("Back.".into())
             }
             Act::Web(link) => {

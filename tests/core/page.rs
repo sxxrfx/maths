@@ -214,11 +214,17 @@ fn today_offers_what_the_moment_allows() {
         not.iter()
             .for_each(|name| assert!(!names.contains(name), "{name}: {names:?}"));
     };
-    offers(&["Start"], &["Finish A", "Done for today"]);
+    offers(&["Start"], &["Finish section A", "Done for today"]);
     trial.ok("start --quiet");
-    offers(&["Finish A", "Stop here for now"], &["Start", "Passed"]);
+    offers(
+        &["Finish section A", "Stop here for now"],
+        &["Start", "Passed"],
+    );
     trial.ok("stop");
-    offers(&["Done for today", "Undo the last session"], &["Finish A"]);
+    offers(
+        &["Done for today", "Undo the last session"],
+        &["Finish section A"],
+    );
     trial.ok("unit done geo A\nunit done geo B\nfirst geo\nstart --quiet");
     offers(&["Passed", "Not passed"], &["Start"]);
 }
@@ -437,37 +443,28 @@ fn a_page_whose_thing_is_gone_shows_today() {
     }
 }
 
-/// What matters most is the largest thing on the page, and nothing else is as large.
+/// A page begins with the name of what it is about, and no number on it is as tall as that.
 #[test]
-fn one_thing_is_the_largest_on_each_page() {
+fn the_name_is_the_largest_on_each_page() {
     let trial = full();
-    for (own, (_, items)) in walk(&trial, USUAL) {
-        let size = |item: &Item| match &item.shape {
-            Shape::Text {
-                font: Font::Serif(size) | Font::Big(size),
-                ..
-            } => *size,
-            _ => 0,
-        };
-        let most = items.iter().map(size).max().unwrap_or(0);
-        let sentences = items.iter().filter(|item| size(item) == most && most > 0);
-        let fonts: BTreeSet<_> = sentences
-            .map(|item| {
-                matches!(
-                    &item.shape,
-                    Shape::Text {
-                        font: Font::Serif(_),
-                        ..
-                    }
-                )
-            })
-            .collect();
-        assert!(
-            fonts.len() <= 1,
-            "{own}: a name and a number are both {most}"
-        );
-        let main = |item: &&Item| matches!(item.shape, Shape::Button { main: true, .. });
-        assert!(items.iter().filter(main).count() <= 1, "{own}");
+    for width in [NARROW - 1.0, 820.0, USUAL] {
+        for (own, (_, items)) in walk(&trial, width) {
+            let tall = |wanted: fn(&Font) -> bool| {
+                let fonts = items.iter().filter_map(|item| match &item.shape {
+                    Shape::Text { font, .. } if wanted(font) => Some(font.tall()),
+                    _ => None,
+                });
+                fonts.fold(0.0, f64::max)
+            };
+            let name = tall(|font| matches!(font, Font::Serif(_)));
+            let number = tall(|font| matches!(font, Font::Big(_)));
+            assert!(
+                name == 0.0 || number < name,
+                "{own} at {width}: {number}, {name}"
+            );
+            let main = |item: &&Item| matches!(item.shape, Shape::Button { main: true, .. });
+            assert!(items.iter().filter(main).count() <= 1, "{own}");
+        }
     }
 }
 
@@ -617,14 +614,16 @@ fn a_month_shows_what_was_studied_and_what_is_planned() {
     }
     let ring = |item: &&Item| matches!(item.shape, Shape::Ring);
     assert_eq!(items.iter().filter(ring).count(), 1);
-    // A narrow window has a square for each block where there is no room for names.
+    // The names of the courses stay, also where the day stands below its month. Where there is
+    // no room for them a full square is a block that was studied, an outline one that is planned.
+    let course = "Numbers, studied, Tuesday 15 December";
+    for width in [720.0, 820.0, USUAL] {
+        assert!(names(&calendar(width)).contains(&course), "{width}");
+    }
     let small = calendar(440.0);
-    assert!(
-        small
-            .iter()
-            .any(|item| matches!(item.shape, Shape::Block(true)))
-    );
-    const { assert!(440.0 < NARROW) };
+    for square in [Shape::Block(true), Shape::Planned] {
+        assert!(small.iter().any(|item| item.shape == square), "{square:?}");
+    }
 }
 
 /// A running session is in reach from everywhere, and the page it is on does not say it twice.
@@ -953,5 +952,72 @@ fn a_course_in_the_month_says_how_and_when() {
         "Géométrie, planned, Monday 28 December",
     ] {
         assert!(names.contains(&name), "{name} in {names:?}");
+    }
+}
+
+/// What is planned for the week is told apart from what was studied in it.
+#[test]
+fn the_week_does_not_take_a_plan_for_study() {
+    let trial = Trial::new();
+    trial.ok("pace 1 1 1 1 1 1 1\nease off");
+    let bars = || {
+        let items = today(&trial);
+        let count = |shape| items.iter().filter(|item| item.shape == shape).count();
+        (
+            count(Shape::Block(true)),
+            count(Shape::Planned),
+            told(&items),
+        )
+    };
+    let (studied, planned, says) = bars();
+    assert_eq!((studied, planned), (0, 3), "{says}");
+    assert!(says.contains("0 min studied this week"), "{says}");
+    assert!(says.contains("3 h 45 min still planned"), "{says}");
+    trial.ok("log num 75");
+    let (studied, planned, says) = bars();
+    assert_eq!((studied, planned), (1, 2), "{says}");
+    assert!(says.contains("2 h 30 min still planned"), "{says}");
+}
+
+/// The video that is wanted next is marked among the others of its course, and one that was
+/// watched is not.
+#[test]
+fn the_next_video_is_marked() {
+    let trial = Trial::new();
+    trial.ok("add video subject=geo title=First url=https://example.org/1 minutes=9");
+    trial.ok("add video subject=geo title=Second url=https://example.org/2 minutes=7");
+    let videos = || told(&page(&trial, &Page::Videos));
+    assert_eq!(videos().matches("Next, ").count(), 1, "{}", videos());
+    assert!(videos().contains("Next, 9 min"), "{}", videos());
+    let first = trial
+        .record()
+        .videos
+        .iter()
+        .find(|row| row.title == "First")
+        .unwrap()
+        .id;
+    trial.ok(&format!("video done {first}"));
+    assert!(videos().contains("Next, 7 min"), "{}", videos());
+}
+
+/// The word before a name goes to the next line with it.
+#[test]
+fn no_line_ends_with_the_word_before_a_name() {
+    let trial = full();
+    for width in WIDTHS {
+        for (own, (_, items)) in walk(&trial, width) {
+            for pair in items.windows(2) {
+                let text = |item: &Item| match &item.shape {
+                    Shape::Text { text, .. } if item.at.w > 0.0 => Some(text.clone()),
+                    _ => None,
+                };
+                let (Some(words), Some(_)) = (text(&pair[0]), text(&pair[1])) else {
+                    continue;
+                };
+                let apart = pair[1].at.y > pair[0].at.y && pair[1].act.is_some();
+                let hangs = pair[0].act.is_none() && words.ends_with(" of");
+                assert!(!(apart && hangs), "{own} at {width}: {words}");
+            }
+        }
     }
 }

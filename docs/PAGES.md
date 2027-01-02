@@ -1,33 +1,34 @@
 # What each page says
 
-The first thing on a page is the largest, and there is one of it. The rest follows in the order it is wanted. A number has its unit or says what it counts, and nothing is on a page twice.
+The first thing on a page is the largest, and there is one of it. That is the name of what the page is about: no number is as tall. The rest follows in the order it is wanted. A number has its unit or says what it counts, and nothing is on a page twice.
 
 Every mention of a thing that has a page opens that page. A test in `tests/core/page.rs` walks all of them on the invented plan: none ends nowhere, and no plain text names a thing that has a page.
 
 | Page | In this order |
 |---|---|
-| Today | The section to study, its pages and its minutes, and Start under them. While it runs, Finish and Stop stand in the same place. Beside it the books of the other courses, in the order of their turns. Then the parts of the sitting with their minutes: watch, read, solve, say it. Of a lecture longer than 20 minutes there is a quarter of an hour at a time, so that the exercises keep their share. What earlier sittings have read is not read again: that time goes to the exercises, and a line says how long the section has had so far. Then the contents of the book, what comes after this section, the week so far and open checks. Until every course has begun, the placement check comes before what follows. After a session its end stands at the top, with the way to take it back or to end it the other way and keep its minutes. A clock that has run for more than three hours was forgotten: the page says so, and its buttons record one block. When every course is finished it says that, and leads to the Planning tutor and to the courses that are next on the path |
+| Today | The section to study, its pages and its minutes, and Start under them. While it runs, Finish and Stop stand in the same place. Beside it the books of the other courses, in the order of their turns. Then the parts of the sitting with their minutes: watch, read, solve, say it. Of a lecture longer than 20 minutes there is a quarter of an hour at a time, so that the exercises keep their share. What earlier sittings have read is not read again: that time goes to the exercises, and a line says how long the section has had so far. Then the contents of the book, what comes after this section, the week so far, where an outline is a day that is planned, and open checks. A sitting with the tutor has no parts, so there is no row of them. Until every course has begun, the placement check comes before what follows. After a session its end stands at the top, with the way to take it back or to end it the other way and keep its minutes. A clock that has run for more than three hours was forgotten: the page says so, and its buttons record one block. When every course is finished it says that, and leads to the Planning tutor and to the courses that are next on the path |
 | A day in the calendar | The month with each day's courses. Beside it the day, its time studied or planned, and a row for each session or turn with cover, section, course and pages, whether the section was finished then, how its check went and the note |
-| A course | Its name, where you are, be it a section or a check, its pages, Start, or the day it was finished and how its final assessment went. Then its chapters with their sections and pages, its books, its checks, its time and exercises with the sections where some are unsolved, the tutor's view of each skill, and its videos |
+| A course | Its name, how much of it is done, and large under it where you are, be it a section or a check. Its pages, Start, or the day it was finished and how its final assessment went. Then its chapters with their sections and pages, its books, its checks, its time and exercises with the sections where some are unsolved, the tutor's view of each skill, and its videos |
 | A chapter | Its name, its pages, and how much of it is done. Then its sections, its check and the book |
-| A section | Its name, its pages, Start, or the day it was done. Then its exercises, grouped as routine, medium and hard, with the next one in yellow. Then its video, or the course's next one while it is not done, what it builds on, what it leads to, and when it was studied |
+| A section | Its name, its pages, Start, or the day it was done. Then its exercises, routine, medium and hard side by side, with the next one in yellow. Then in one row its video, or the course's next one while it is not done, what it builds on, what it leads to, and when it was studied |
 | An exercise | How it went, its section and its pages, and the marks to give it. Then the others of the section |
 | A book | Cover, title, the page you are on and a button that opens it there. Then why it is on the list, its chapters with pages, and who assigns it |
 | A video | Its picture, its name, its minutes and Watch. Then its section, and the others of the course |
 | A check | When it opens, or how it went and when. Start once it can be taken, then Passed and Not passed. Then each attempt, when there are several, and what it covers |
 | Courses | The courses being studied, the next one first, with cover and progress. Then the whole path in phases. Last, the time so far and the last half year day by day |
 | Books | The books being read and the page each is on, then the chosen one of every other course, finished or to come, by phase. The rest are on the pages of their courses, and a line says so |
-| Videos | Each course's videos with their pictures |
+| Videos | Each course's videos with their pictures, the next one marked |
 
 While a session runs, every other page says so in yellow at the top, with its section and minutes, and that leads back to Today.
 
-In a narrow window the columns go one under the other. Today then puts what comes next before the long contents. The calendar keeps the day beside the month down to 800 wide.
+In a narrow window the columns go one under the other. Today then puts what comes next before the long contents. The calendar keeps the names of the courses in the month for as long as they fit, so below 1000 wide the day stands under it, and a day that is pressed comes into sight.
 
 ## Colours
 
 | Colour | What it means |
 |---|---|
 | Yellow | Now: the section you are at, the button to press first, the day it is, how much of a part of the sitting has passed. As an outline, where another course stands |
+| A pale outline | A block that is planned, in the week and in a small month |
 | Blue | Done, what can be pressed, and the part of the sitting under way |
 | Brown | The shelf, and the cloth of some drawn covers |
 | Everything else | The ground: nearly black by night, paper by day |

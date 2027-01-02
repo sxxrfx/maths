@@ -294,6 +294,23 @@ impl<'a> Plan<'a> {
         crate::plan::video(self.record, &subject.id, subject.sections[place.1].id)
     }
 
+    /// Whether a video was watched, or is the one for where its course stands.
+    pub fn video_mark(&self, video: &Video) -> Mark {
+        if video.status == "done" {
+            return Mark::Done;
+        }
+        let own = self
+            .subjects()
+            .iter()
+            .position(|row| row.id == video.subject);
+        let now = own.and_then(|at| Some((at, self.subjects()[at].now()?)));
+        now.filter(|place| {
+            self.video_for(*place)
+                .is_some_and(|next| next.id == video.id)
+        })
+        .map_or(Mark::Open, |place| self.mark(place))
+    }
+
     pub fn videos_of(&self, subject: &str) -> Vec<&'a Video> {
         let videos = self.record.videos.iter();
         videos.filter(|video| video.subject == subject).collect()

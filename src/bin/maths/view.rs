@@ -350,6 +350,21 @@ impl PageView {
         self.scrollPoint(NSPoint::new(0.0, top));
     }
 
+    /// Scrolls no further than it takes to see the title of this name and the start of what is
+    /// under it.
+    pub fn reveal(&self, name: &str) {
+        const UNDER: f64 = 150.0;
+        let title = |item: &Item| item.name == name && matches!(item.shape, Shape::Text { .. });
+        let at = self.with(|page| {
+            let item = page.laid.items.iter().rfind(|item| title(item))?;
+            let corner = NSPoint::new(item.at.x, item.at.y);
+            Some(NSRect::new(corner, NSSize::new(item.at.w, UNDER)))
+        });
+        if let Some(at) = at.flatten() {
+            self.scrollRectToVisible(at);
+        }
+    }
+
     /// Shows a page. The keyboard stays where it was if the same thing is still there.
     pub fn show(&self, page: Drawn, bar: &BarView) {
         let shown = self.ivars();

@@ -520,6 +520,12 @@ fn calendar(t: &Trial) {
     // From day to day is one page that turns, so one step leads out of it.
     t.press("Day after");
     t.on("2026-12-29");
+    // In a small window the day is below its month, and comes into sight when it is pressed.
+    t.input("size 820 500");
+    assert_eq!(t.input("")["top"], 0.0);
+    t.press(&t.control("Monday 28 December, "));
+    assert!(t.input("")["top"].as_f64() > Some(100.0));
+    t.input("size 1120 720");
     t.press("Month before");
     t.shows(&["November 2026"]);
     t.press("Back");
