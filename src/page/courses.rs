@@ -146,9 +146,14 @@ fn progress(sheet: &mut Sheet, plan: &Plan, at: usize) {
         // The tile itself is called by the name.
         let font = sheet.fit(&subject.name, sheet.w, 30, 1);
         sheet.y += sheet.wrapped(sheet.x, sheet.y, sheet.w, &subject.name, font, Ink::Ink);
-        let (done, all) = (subject.done(), subject.sections.len());
-        let text = format!("{done} of {} done", plural(all, "section"));
-        sheet.text(sheet.x, sheet.y, sheet.w, &text, Font::Body, Ink::Soft);
+        sheet.text(
+            sheet.x,
+            sheet.y,
+            sheet.w,
+            &sections_done(subject),
+            Font::Body,
+            Ink::Soft,
+        );
         sheet.y += 26.0;
         let here = match subject.step(plan.today.date, 0) {
             _ if subject.rests().is_some() => None,
@@ -252,9 +257,7 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
         sheet.y += 4.0;
         if let Some(at) = course.subject {
             let subject = &plan.subjects()[at];
-            let (done, all) = (subject.done(), subject.sections.len());
-            let count = format!("{done} of {} done", plural(all, "section"));
-            sheet.paragraph(&count, Font::Body, Ink::Soft);
+            sheet.paragraph(&sections_done(subject), Font::Body, Ink::Soft);
             sheet.y += 14.0;
             let here = where_at(sheet, plan, at);
             if let (false, Some((day, exam))) = (here, plan.finished(at)) {
@@ -290,6 +293,14 @@ fn head(sheet: &mut Sheet, plan: &Plan, course: &Course, books: &[&Book]) {
             about(sheet, row, course.subject.is_some());
         }
     });
+}
+
+/// `3 of 16 sections done`.
+fn sections_done(subject: &Subject) -> String {
+    match subject.sections.len() {
+        0 => "No sections yet".into(),
+        all => format!("{} of {} done", subject.done(), plural(all, "section")),
+    }
 }
 
 fn day_name(plan: &Plan, day: Day) -> Piece {

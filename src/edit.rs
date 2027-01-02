@@ -284,10 +284,28 @@ pub fn add(record: &mut Record, name: &str, words: &[String]) -> Result<String> 
         fields.push(("id", id));
     }
     record.insert(kind.name, &fields)?;
+    if kind.name == "subject"
+        && let Some(title) = on_the_path(record)
+    {
+        return Ok(format!("Added a subject, {title} on the path."));
+    }
     Ok(match fields.last() {
         Some((_, id)) if numbered && kind.name != "section" => format!("Added {} {id}.", kind.name),
         _ => format!("Added a {}.", kind.name),
     })
+}
+
+/// Ties the subject just added to the course of the path with its id or its name, so that the path
+/// does not go on offering what is already studied.
+fn on_the_path(record: &mut Record) -> Option<String> {
+    let subject = record.subjects.last()?;
+    let name = subject.name.to_lowercase();
+    let mut courses = record.courses.iter_mut();
+    let course = courses.find(|row| {
+        row.subject.is_none() && (row.id == subject.id || row.title.to_lowercase() == name)
+    })?;
+    course.subject = Some(subject.id.clone());
+    Some(course.title.clone())
 }
 
 /// A course that is given a book gets the cover the reading list has for it, and never keeps that

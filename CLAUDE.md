@@ -35,6 +35,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 | A cover, or how long a video is | `maths set book <number> cover=<link>`, `maths set subject <subject> cover=<link>`, `maths set video <number> minutes=<n>` |
 | Agree the order of courses | `maths order <subject> <subject>:tutor ...` is one round; `maths order` shows it |
 | Study days, blocks on each | `maths pace 3 3 3 3 0 0 0` from Monday to Sunday; `maths ease <date>` for one block a day in the first week, two in the next; `maths ease off` |
+| The next course of the path begins | `maths add subject id=real name="Real Analysis" book="Abbott, Understanding Analysis (2nd ed.)" file=<its PDF> thread=<link>`, then each section in order, `maths add section subject=real label=1.1 title="..." chapter="1 The Real Numbers" page=<n>`, then `maths order` |
 | The whole path and its books | `maths courses`, `maths course <id>` |
 | Anything else | `maths add\|set\|remove <kind> ...`, described by `maths help edit`. A new section comes after the last one of its chapter |
 | What a section builds on | `maths set section <subject>/<section> needs="<section> <subject>/<section>"` |

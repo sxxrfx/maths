@@ -545,6 +545,15 @@ fn charts_hold_with_nothing_one_session_many_and_a_long_break() {
     );
     let half = page(&trial, &Page::Courses);
     assert!(parts(&half).iter().all(|day| day.starts_with("Nothing, ")));
+    let steps = half.iter().filter_map(|item| match &item.shape {
+        Shape::Chart(chart) => Some(chart.parts.iter().map(|part| part.step)),
+        _ => None,
+    });
+    assert_eq!(
+        steps.flatten().max(),
+        Some(0),
+        "an empty day is drawn as one of study"
+    );
     trial.later(-730);
 
     trial.ok(
@@ -1175,6 +1184,36 @@ fn chapters_of_a_book_have_its_cover() {
         .filter(|book| book.title.contains(", chapters"));
     let covers: Vec<_> = parts.map(|book| book.cover.as_deref()).collect();
     assert_eq!(covers, [Some("https://example.org/c.jpg"), None]);
+}
+
+/// The path offers a course only until it is studied.
+#[test]
+fn a_new_course_takes_its_place_on_the_path() {
+    let trial = Trial::new();
+    let said = trial.ok("add subject id=shapes \"name=Something Later\" \"book=Two, Shapes\"");
+    assert!(
+        said.to_string().contains("Something later on the path"),
+        "{said}"
+    );
+    let record = trial.record();
+    let tied = |id: &str| {
+        let course = record.courses.iter().find(|row| row.id == id);
+        course.unwrap().subject.clone()
+    };
+    assert_eq!(tied("later").as_deref(), Some("shapes"));
+    assert_eq!(tied("num").as_deref(), Some("num"));
+    let items = page(&trial, &Page::Courses);
+    let named = |item: &&Item| item.name.to_lowercase() == "something later";
+    assert_eq!(items.iter().filter(named).count(), 1, "{:?}", names(&items));
+    assert!(told(&page(&trial, &of("shapes"))).contains("No sections yet"));
+    trial.ok("remove subject shapes");
+    let record = trial.record();
+    assert!(
+        record
+            .courses
+            .iter()
+            .all(|row| row.subject.as_deref() != Some("shapes"))
+    );
 }
 
 /// The Planning tutor names a book; its picture is known from the reading list.
