@@ -1,7 +1,12 @@
 //! Covers and video pictures. Each comes from its copy on the disk, as small as it is shown, and
 //! is drawn when there is none: a block of one colour with the title and a figure.
 
-use std::{collections::HashMap, ptr::null, sync::Mutex, thread};
+use std::{
+    collections::{HashMap, HashSet},
+    ptr::null,
+    sync::Mutex,
+    thread,
+};
 
 use maths::{
     colours::Colours,
@@ -27,7 +32,7 @@ struct Image(Retained<CGImage>, f64);
 // SAFETY: an image never changes, and Apple allows using one on several threads.
 unsafe impl Send for Image {}
 
-/// The pictures of the pages shown since the window opened, by link and size in pixels.
+/// The pictures of the page that is shown, by link and size in pixels.
 static SHOWN: Mutex<Option<HashMap<(String, usize), Image>>> = Mutex::new(None);
 
 /// Lets the pictures go, when nobody looks at them.
@@ -43,18 +48,22 @@ fn known(key: &(String, usize)) -> Option<Image> {
     shown.as_ref()?.get(key).cloned()
 }
 
-/// Reads every picture of a page, several at a time, so that drawing it waits for none.
+/// Reads every picture of a page, several at a time, so that drawing it waits for none. Those
+/// that only the page before had are let go.
 pub fn read(items: &[Item], scale: f64) {
-    let mut wanted = Vec::new();
-    for item in items {
-        if let Shape::Picture(picture) = &item.shape
-            && let Some(key) = key(rect(&item.at), picture, scale)
-            && known(&key).is_none()
-            && !wanted.contains(&key)
-        {
-            wanted.push(key);
-        }
-    }
+    let own = items.iter().filter_map(|item| match &item.shape {
+        Shape::Picture(picture) => key(rect(&item.at), picture, scale),
+        _ => None,
+    });
+    let own: HashSet<_> = own.collect();
+    let wanted: Vec<_> = {
+        let mut shown = SHOWN.lock().expect("nothing panics while holding it");
+        let shown = shown.get_or_insert_default();
+        shown.retain(|key, _| own.contains(key));
+        own.into_iter()
+            .filter(|key| !shown.contains_key(key))
+            .collect()
+    };
     if wanted.is_empty() {
         return;
     }

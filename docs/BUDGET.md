@@ -14,6 +14,8 @@ Ten times better than the old app was the target. All of it was measured on the 
 | Installed size | 14.7 MB | 1.47 MB | 1.12 MB | 13 times |
 | Lines of code | 22,488 | 2,249 | 14,346 | 1.6 times |
 
+The pictures and the wider window came after that. What they cost, memory above all, is [further down](#what-the-pictures-and-new-pages-cost).
+
 The installed size reached the target, and so did the memory for someone who opens the page and closes it. What stopped the others:
 
 | | What is left | Measured by |
@@ -61,7 +63,21 @@ The covers, the calendar and a page for everything came on 2 January 2027. The v
 | Installed size | 1.12 MB | 1.32 MB |
 | Lines of code | 14,346 | 18,172 |
 
-Most of the memory is the wider window and the covers in it, each kept in the size it is shown. It goes when the page closes.
+Most of the memory is the wider window and the covers in it, each kept in the size it is shown.
+
+These are for a launch to today's page and nothing more. Measured again on the same day, with every page opened in turn (`footprint`, as in Activity Monitor; what `ps` calls resident counts macOS's own libraries too and says about twice as much):
+
+| | Memory |
+|---|---|
+| Kept in the menu bar since login, page not opened yet | 14 MB |
+| Today | 32 to 38 MB |
+| A course, a section, a book, the calendar | 28 to 50 MB |
+| Videos | 56 MB |
+| Books | 66 MB |
+| At its highest, from Books to Videos | 92 to 97 MB |
+| Page closed again, kept in the menu bar | 25 to 37 MB |
+
+So with the pictures the app takes more at its highest than the old one did, 60 MB without any. Half of it is the copy that macOS makes of each picture to draw it. A page keeps only its own pictures. Opening and closing them all six times over ends at the same 37 MB, so nothing adds up.
 
 ## Beyond that
 

@@ -129,7 +129,7 @@ pub fn video(sheet: &mut Sheet, plan: &Plan, id: i64) {
                 } else {
                     "long"
                 };
-                sheet.number(sheet.x, &text, caption, size, sheet.w);
+                sheet.number(sheet.x, (&text, caption, None), size, sheet.w);
                 sheet.y += 14.0;
             }
             let id = video.id.to_string();

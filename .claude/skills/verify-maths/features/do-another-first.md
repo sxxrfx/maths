@@ -6,6 +6,7 @@ Another course can come next, and the rest keep their order.
 
 - `Do this next` on the page of a course or a section.
 - `maths first <subject>`.
+- `Don't do it next`, beside Start, or `maths first <subject> --undo` puts it back in its turn. That is there until a turn is used or another order agreed.
 - `maths order` shows the round and what is left of it, and agrees a new one.
 
 ## How to get to it (user POV)

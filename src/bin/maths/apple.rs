@@ -29,6 +29,7 @@ pub const FOUNDATION: &CStr = c"/System/Library/Frameworks/Foundation.framework/
 pub const APP_KIT: &CStr = c"/System/Library/Frameworks/AppKit.framework/AppKit";
 /// Reads pictures in every form they come in.
 pub const IMAGE_IO: &CStr = c"/System/Library/Frameworks/ImageIO.framework/ImageIO";
+pub const GRAPHICS: &CStr = c"/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
 pub const NOTIFICATIONS: &CStr =
     c"/System/Library/Frameworks/UserNotifications.framework/UserNotifications";
 pub const SERVICES: &CStr =
@@ -37,7 +38,7 @@ pub const SERVICES: &CStr =
 /// Has macOS connect this program to the window server and find the graphics chip, which AppKit
 /// would otherwise do later while everything waits.
 pub fn greet_the_screen() {
-    load(c"/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics");
+    load(GRAPHICS);
     // SAFETY: a plain question, which any thread may ask.
     unsafe { CGMainDisplayID() };
     load(c"/System/Library/Frameworks/Metal.framework/Metal");
@@ -137,5 +138,20 @@ functions! {
     fn CGImageGetHeight(image: &CGImage) -> usize;
     fn CGImageSourceCreateWithURL(place: &NSURL, wanted: *const Object) -> *mut Object;
     fn CGImageSourceCreateThumbnailAtIndex(source: &Object, index: usize, wanted: &Object) -> *mut CGImage;
+    fn CGDataProviderCreateWithFilename(path: *const c_char) -> *mut c_void;
+    fn CGDataProviderRelease(source: *mut c_void);
+    fn CGPDFDocumentCreateWithProvider(source: *mut c_void) -> *mut c_void;
+    fn CGPDFDocumentRelease(book: *mut c_void);
+    fn CGPDFDocumentGetNumberOfPages(book: *mut c_void) -> usize;
+    fn CGPDFDocumentGetCatalog(book: *mut c_void) -> *mut c_void;
+    fn CGPDFDictionaryGetDictionary(of: *mut c_void, key: *const c_char, found: &mut *mut c_void) -> bool;
+    fn CGPDFDictionaryGetArray(of: *mut c_void, key: *const c_char, found: &mut *mut c_void) -> bool;
+    fn CGPDFDictionaryGetName(of: *mut c_void, key: *const c_char, found: &mut *mut c_char) -> bool;
+    fn CGPDFDictionaryGetString(of: *mut c_void, key: *const c_char, found: &mut *mut c_void) -> bool;
+    fn CGPDFDictionaryGetInteger(of: *mut c_void, key: *const c_char, found: &mut isize) -> bool;
+    fn CGPDFStringGetLength(text: *mut c_void) -> usize;
+    fn CGPDFArrayGetCount(list: *mut c_void) -> usize;
+    fn CGPDFArrayGetInteger(list: *mut c_void, at: usize, found: &mut isize) -> bool;
+    fn CGPDFArrayGetDictionary(list: *mut c_void, at: usize, found: &mut *mut c_void) -> bool;
     fn CGPathAddCurveToPoint(path: &CGMutablePath, turn: Turn, ax: f64, ay: f64, bx: f64, by: f64, x: f64, y: f64);
 }

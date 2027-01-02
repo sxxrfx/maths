@@ -3,8 +3,8 @@
 use crate::store::{Result, refuse};
 
 /// Options that stand alone; every other `--option` takes the next word.
-const FLAGS: [&str; 9] = [
-    "finish", "passed", "failed", "again", "quiet", "replace", "light", "dark", "window",
+const FLAGS: [&str; 10] = [
+    "finish", "passed", "failed", "again", "quiet", "replace", "light", "dark", "window", "undo",
 ];
 
 /// Takes these options out of a command's words and says whether one was there. What follows

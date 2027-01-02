@@ -30,6 +30,48 @@ next num geo num geo
 undo review
 undo num
 
+== a course that was put first goes back to its place
+keep before
+first num
+first num --undo :: Numbers is back in its turn.
+same before
+! first num --undo :: Numbers was not put first
+first geo
+! first geo --undo
+first num
+! first geo --undo :: Géométrie was not put first
+order geo num geo:tutor num:tutor
+log num 50
+log geo 50
+keep later
+first num
+first num
+first num --undo
+same later
+undo
+undo
+order /next = ["geo","num","geo:tutor","num:tutor"]
+
+== a course without a turn goes out of the list again
+log geo 50
+next num num geo num
+keep before
+first geo
+next geo num num geo
+first geo --undo
+same before
+
+== a course put first stays there once a turn was used or another order agreed
+first num
+log geo 50
+! first num --undo :: something was studied since
+undo
+! first num --undo
+order geo num
+first num
+order geo num
+! first num --undo
+
 == a session runs and is recorded
 start --quiet :: Started Géométrie
 today /running/subject = geo

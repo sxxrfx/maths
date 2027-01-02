@@ -173,7 +173,8 @@ macro_rules! rows {
 
         impl $row {
             fn read<'a>(mut cells: impl Iterator<Item = Cow<'a, str>>) -> Option<Self> {
-                Some(Self { $($field: Cell::read(cells.next()?)?,)* })
+                // A file from before a field was there has a shorter line.
+                Some(Self { $($field: Cell::read(cells.next().unwrap_or_default())?,)* })
             }
         }
 
@@ -208,6 +209,9 @@ rows! {
         role: String = Words("main light"),
         cover: Option<String> = Any,
         position: i64 = Any,
+        /// How many pages its file has before the one with a 1 printed on it, once the app has
+        /// looked.
+        front: Option<i64> = Any,
     }
 
     Section {
@@ -216,6 +220,7 @@ rows! {
         label: String = Filled,
         title: String = Filled,
         chapter: String = Any,
+        /// Where the file of the book has it, counted from the cover.
         page: Option<i64> = Between(1, i64::MAX),
         status: String = Words("todo doing done"),
         read_on: Option<Day> = Any,

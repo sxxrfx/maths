@@ -202,11 +202,16 @@ fn the_first_change_of_a_day_keeps_a_copy_and_ten_are_kept() {
     assert!(trial.did.take().is_empty());
 }
 
+/// The course that does not have this turn.
+fn other(turn: &Turn) -> &'static str {
+    if turn.subject == "num" { "geo" } else { "num" }
+}
+
 /// Whatever is asked, in any order: a refusal changes nothing, undo takes back exactly the last
 /// session, no turn is lost or made up, and the file reads back as it was written.
 #[test]
 fn any_commands_in_any_order_keep_the_promises() {
-    const ASKED: [&str; 34] = [
+    const ASKED: [&str; 36] = [
         "start --quiet",
         "start num --quiet",
         "start geo --quiet",
@@ -229,6 +234,8 @@ fn any_commands_in_any_order_keep_the_promises() {
         "undo review",
         "first num",
         "first geo",
+        "first num --undo",
+        "first geo --undo",
         "unit done num 1.2",
         "unit todo num 1.2",
         "unit done geo B",
@@ -258,6 +265,18 @@ fn any_commands_in_any_order_keep_the_promises() {
             }
             assert_eq!(Record::read(&now.write()).unwrap(), now, "{}", story());
             let (was, is) = (before.0.sessions.len(), now.sessions.len());
+            // Put first and taken back again is as if nothing had been asked.
+            let turn = before.0.queue.first();
+            let moved = turn.filter(|turn| line == format!("first {}", other(turn)));
+            if moved.is_some() {
+                let kept = trial.files.borrow().clone();
+                trial.ok(&format!("{line} --undo"));
+                let (mut back, mut then) = (trial.record(), before.0.clone());
+                then.set("moved", None);
+                back.rest.clone_from(&then.rest);
+                assert_eq!(back, then, "{} and back", story());
+                trial.files.replace(kept);
+            }
             let recorded = done && (line.starts_with("log") || line.starts_with("stop"));
             let expected = was + usize::from(recorded);
             let undone = usize::from(done && line.starts_with("undo"));
@@ -279,10 +298,11 @@ fn any_commands_in_any_order_keep_the_promises() {
                     trial.ok("undo");
                     let undone = trial.record();
                     let then = &before.0;
-                    // A clock that ran for it stays stopped.
+                    // A clock that ran for it stays stopped, and a course that was put first
+                    // before it stays there.
                     let settings = |record: &Record| {
                         let mut settings = record.settings.clone();
-                        settings.retain(|setting| setting.key != "clock");
+                        settings.retain(|setting| !["clock", "moved"].contains(&&*setting.key));
                         settings
                     };
                     assert_eq!(undone.sessions, then.sessions, "{} and undo", story());

@@ -47,7 +47,10 @@ pub struct Section {
     pub label: String,
     pub title: String,
     pub chapter: String,
+    /// As it is printed in the book.
     pub page: Option<i64>,
+    /// The same in the file, which counts from the cover.
+    pub in_file: Option<i64>,
     pub done: bool,
     pub done_on: Option<Day>,
     /// Exercises set, marked, solved unaided, and solved with a hint.
@@ -337,7 +340,10 @@ pub fn subjects(record: &Record) -> Vec<Subject> {
                             label: row.label.clone(),
                             title: row.title.clone(),
                             chapter: row.chapter.clone(),
-                            page: row.page,
+                            page: (row.page)
+                                .map(|page| page - subject.front.unwrap_or(0))
+                                .filter(|page| *page > 0),
+                            in_file: row.page,
                             done: row.status == "done",
                             done_on: row.done_on,
                             set,
@@ -427,6 +433,7 @@ pub fn take(record: &mut Record, subject: &str) -> Option<(usize, Turn)> {
     let (left, turn) = without(record, subject);
     if turn.is_some() {
         record.queue = left;
+        record.set("moved", None);
     }
     turn
 }
@@ -436,22 +443,77 @@ pub fn give_back(record: &mut Record, at: usize, turn: Turn) {
     let mut left = active(record, &record.queue);
     left.insert(at.min(left.len()), turn);
     record.queue = left;
+    record.set("moved", None);
 }
 
 /// Moves the subject's nearest turn to the front, or adds one there when this round has none left.
+/// How it was is kept for `not_first`.
 pub fn first(record: &mut Record, subject: &str) {
+    let before = written(&record.queue);
     let (mut left, turn) = without(record, subject);
+    let already = turn.as_ref().is_some_and(|(at, _)| *at == 0);
     let (at, turn) = turn.unwrap_or_else(|| (left.len(), extra(subject)));
     let mut passed = at as i64;
     left.insert(0, turn);
     record.queue = left;
     // The turns that undo puts back go to the same neighbours as before.
+    let mut followed = Vec::new();
     for session in record.sessions.iter_mut().rev() {
         if let Some(at) = session.took_at.as_mut().filter(|at| **at <= passed) {
             *at += 1;
             passed += 1;
+            followed.push(session.id.to_string());
         }
     }
+    // One that was first already keeps the way back that it has.
+    if !already || !followed.is_empty() {
+        let (after, followed) = (written(&record.queue), followed.join("/"));
+        let moved = format!("{after} {before} {followed}");
+        record.set("moved", (!already).then_some(&*moved));
+    }
+}
+
+/// Turns as one word. No name has a `/` or a `:` in it.
+fn written(turns: &[Turn]) -> String {
+    let each = turns
+        .iter()
+        .map(|turn| format!("{}:{}", turn.subject, turn.kind));
+    each.collect::<Vec<_>>().join("/")
+}
+
+/// The subject that was put first, the turns as they were before and the sessions whose places
+/// moved with them. Once a turn was used or given back, or another order agreed, there is no way
+/// back.
+fn moved(record: &Record) -> Option<(&str, &str, &str)> {
+    let mut kept = record.setting("moved")?.splitn(3, ' ');
+    let after = (kept.next()).filter(|after| *after == written(&record.queue))?;
+    let subject = after.split(':').next()?;
+    Some((subject, kept.next()?, kept.next()?))
+}
+
+/// The subject that was put first and can still go back to its place.
+pub fn put_first(record: &Record) -> Option<&str> {
+    Some(moved(record)?.0)
+}
+
+/// Takes back what `first` did.
+pub fn not_first(record: &mut Record) -> Option<()> {
+    let (_, before, followed) = moved(record)?;
+    let turns = before.split('/').filter_map(|turn| turn.split_once(':'));
+    let turns = turns.map(|(subject, kind)| Turn {
+        subject: subject.into(),
+        kind: kind.into(),
+    });
+    let queue = turns.collect();
+    let followed: Vec<i64> = followed.split('/').flat_map(str::parse).collect();
+    for session in &mut record.sessions {
+        if followed.contains(&session.id) {
+            session.took_at = session.took_at.map(|at| at - 1);
+        }
+    }
+    record.queue = queue;
+    record.set("moved", None);
+    Some(())
 }
 
 /// Agrees a new order and starts its first round.
@@ -461,6 +523,7 @@ pub fn agree(record: &mut Record, order: Vec<Turn>) -> Result<()> {
     }
     record.queue.clone_from(&order);
     record.order = order;
+    record.set("moved", None);
     // Undo must not bring turns of the last order into this one.
     for session in &mut record.sessions {
         (session.took, session.took_at) = (None, None);

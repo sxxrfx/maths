@@ -88,6 +88,10 @@ A tutor can also change the plan while another studies. What is being studied ca
 
 macOS's `open` starts programs too, and the links come from the study data, which tutors write. So only web pages, tutor threads and documents that are books are handed to it. A book that is gone does not keep the session from starting or the tutor from opening.
 
+## The page numbers of the book
+
+The record has the page of the PDF, which counts from the cover, because that is what opening it needs. The learner has the printed number in front of them: 2 where the PDF says 16. Most PDFs say themselves how their pages are numbered, so the app reads that once for each book and keeps one number, the pages before the printed 1. What a book has for its preface or its index does not count, only its longest run with plain numbers.
+
 ## The reading list is squeezed
 
 490 books and 843 notes of which department uses them were most of the data. They change a few times a year, so they are kept as one compressed piece (LZMA, from macOS) of about 48 KB. The rest stays readable text. Squeezing that too would save 13 KB.

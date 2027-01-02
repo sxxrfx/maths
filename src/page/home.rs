@@ -12,9 +12,12 @@ use super::{
 use crate::{
     ahead::{self, BLOCK},
     day::{Day, duration},
-    plan::{Place, Step},
+    plan::{Place, Step, put_first},
     today::{Last, Lead},
 };
+
+/// Takes "Do this next" back.
+const NOT_NEXT: &str = "Don't do it next";
 
 pub fn today(sheet: &mut Sheet, plan: &Plan, outcome: &Outcome) {
     let today = plan.today;
@@ -378,8 +381,8 @@ fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
         let subject = &plan.subjects()[at];
         Some(
             match (subject.sections[index].page?, subject.last_page(index)) {
-                (first, Some(last)) => (format!("{first} to {last}"), "pages".into()),
-                (first, None) => (first.to_string(), "first page".into()),
+                (first, Some(last)) => (format!("{first} to {last}"), "pages"),
+                (first, None) => (first.to_string(), "first page"),
             },
         )
     });
@@ -391,14 +394,21 @@ fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
         ),
         _ => (BLOCK.to_string(), "minutes".into()),
     };
-    let numbers: Vec<(String, String)> = pages.into_iter().chain([minutes]).collect();
-    let numbers: Vec<_> = numbers.iter().map(|(text, of)| (&**text, &**of)).collect();
-    sheet.numbers(&numbers, size);
+    let reading = place.and_then(|place| plan.reading(place));
+    let pages = pages
+        .iter()
+        .map(|(text, of)| (&**text, &**of, reading.clone()));
+    let minutes = (&*minutes.0, &*minutes.1, None);
+    sheet.numbers(pages.chain([minutes]).collect(), size);
     sheet.y += 12.0;
     if clock.is_some() {
         running(sheet, plan, lead, id);
     } else {
-        sheet.button_of(sheet.x, "Start", true, 44.0, run(&["start"]));
+        let x = sheet.button_of(sheet.x, "Start", true, 44.0, run(&["start"]));
+        if put_first(plan.record) == Some(id) {
+            let act = run(&["first", id, "--undo"]);
+            sheet.link(x + 6.0, sheet.y + 12.0, NOT_NEXT, NOT_NEXT, act);
+        }
         sheet.y += 44.0;
     }
 }
@@ -436,6 +446,9 @@ pub fn go(
             .is_some_and(|lead| lead.subject != subject)
     {
         next = sheet.button(next, "Do this next", false, run(&["first", id]));
+    }
+    if now && today.clock.is_none() && put_first(plan.record) == Some(id) {
+        next = sheet.button(next, NOT_NEXT, false, run(&["first", id, "--undo"]));
     }
     if let Some((text, act)) = more {
         next = sheet.button(next, text, false, act);
@@ -962,7 +975,7 @@ fn week(sheet: &mut Sheet, plan: &Plan) {
         let time = duration(minutes);
         let beside = sheet.wide(&time, Font::Big(28)) <= w - bars - 12.0;
         let room = if beside { w - bars - 12.0 } else { w };
-        sheet.number(x, &time, "studied this week", 28, room);
+        sheet.number(x, (&time, "studied this week", None), 28, room);
         if left > 0 {
             let text = format!("{} still planned", duration(left));
             sheet.text(x, sheet.y, room, &text, Font::Body, Ink::Soft);
