@@ -50,7 +50,7 @@ use serde_json::{Value, json};
 
 use crate::{
     apple::{self, name},
-    cli, covers, draw, system,
+    cli, covers, draw, pdf, system,
     view::{BarView, Drawn, PageView, Panel},
 };
 
@@ -402,6 +402,7 @@ impl App {
                 if app.ivars().window.borrow().is_some() {
                     app.fetch(&app.page(&read).items);
                 }
+                app.look_into_books();
             });
         });
     }
@@ -543,6 +544,16 @@ impl App {
                 Scroll::Day(day) => window.view.reveal(&day.long()),
             }
         }
+    }
+
+    /// Finds out which page of a book has the first number on it, where nobody has looked yet.
+    fn look_into_books(&self) {
+        let home = self.ivars().home.clone();
+        thread::spawn(move || {
+            if matches!(pdf::look(&home), Ok(true)) {
+                DispatchQueue::main().exec_async(refresh);
+            }
+        });
     }
 
     /// Has the pictures of a page fetched that are not on the disk yet. The page shows drawn ones

@@ -1,5 +1,5 @@
-subject	num	Numbers	Author One, A Book of Numbers (2nd ed.)		t3code://threads/env/num	active	main	https://example.org/c.jpg	1
-subject	geo	Géométrie	Author Two, Shapes			active	main		2
+subject	num	Numbers	Author One, A Book of Numbers (2nd ed.)		t3code://threads/env/num	active	main	https://example.org/c.jpg	1	
+subject	geo	Géométrie	Author Two, Shapes			active	main		2	
 section	11	num	1.1	Counting	1 Whole numbers	5	done	2026-12-09	2026-12-10	1	
 section	21	geo	A	Points			todo			1	
 section	12	num	1.2	Adding	1 Whole numbers	9	doing			2	

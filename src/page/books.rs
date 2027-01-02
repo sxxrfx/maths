@@ -296,6 +296,12 @@ fn facts(sheet: &mut Sheet, plan: &Plan, book: &Book) {
             fact(sheet, what, vec![words(value)]);
         }
     }
+    // What a reader of the PDF shows is another number than the page has printed on it.
+    let own = plan.record.subjects.iter().find(|row| row.id == book.key);
+    if let Some(front) = own.and_then(|row| row.front).filter(|front| *front > 0) {
+        let value = format!("Page {} is page 1 of the book", front + 1);
+        fact(sheet, "PDF", vec![words(value)]);
+    }
     sheet.y += 20.0;
 }
 

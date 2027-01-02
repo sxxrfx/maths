@@ -6,6 +6,7 @@ mod apple;
 mod cli;
 mod covers;
 mod draw;
+mod pdf;
 mod system;
 mod view;
 

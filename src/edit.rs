@@ -26,7 +26,7 @@ impl Kind {
 const KINDS: [Kind; 9] = [
     Kind {
         name: "subject",
-        fields: "id name book file thread status role cover position",
+        fields: "id name book file thread status role cover position front",
     },
     Kind {
         name: "section",
@@ -162,7 +162,7 @@ fn checked(name: &str, value: &str) -> Result<String> {
         "day" | "due_on" | "done_on" | "read_on" | "taken_on" if Day::parse(value).is_none() => {
             return refuse(format!("{value} is not a date such as 2026-12-25."));
         }
-        "page" | "position" | "minutes" | "phase" | "chosen" | "plan" => {
+        "page" | "position" | "minutes" | "phase" | "chosen" | "plan" | "front" => {
             args::number(value)?;
         }
         _ => {}
@@ -194,6 +194,11 @@ pub fn set(record: &mut Record, name: &str, key: &str, words: &[String]) -> Resu
     let mut marks = find(record, kind, key)?;
     let mut fields = fields(kind, words)?;
     with_cover(record, Some(key), kind, &mut fields)?;
+    let given = |wanted: &str| fields.iter().any(|(name, _)| *name == wanted);
+    if kind.name == "subject" && given("file") && !given("front") {
+        // Another file has other pages in front, and the app looks again.
+        fields.push(("front", String::new()));
+    }
     for (field, mut value) in fields {
         match (kind.name, field) {
             ("video", "section") if !value.is_empty() => {

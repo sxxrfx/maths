@@ -249,9 +249,12 @@ fn one(sheet: &mut Sheet, plan: &Plan, day: Day, turns: &[&Lead]) {
     let times = [(studied, "studied"), (planned, "planned")];
     let times = times.into_iter().filter(|(minutes, _)| *minutes > 0);
     let times: Vec<_> = times.map(|(time, word)| (duration(time), word)).collect();
-    let times: Vec<_> = times.iter().map(|(time, word)| (&**time, *word)).collect();
+    let times: Vec<_> = times
+        .iter()
+        .map(|(time, word)| (&**time, *word, None))
+        .collect();
     if !times.is_empty() {
-        sheet.numbers(&times, size);
+        sheet.numbers(times, size);
         sheet.y += 16.0;
     }
     let checks = checks.into_iter().map(|exam| taken(plan, exam));

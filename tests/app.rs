@@ -549,11 +549,45 @@ fn books_and_their_pages(t: &Trial) {
     t.shows(&["You are on page 9, in"]);
     t.press("Open at page 9");
     assert!(t.opened()[0].ends_with("A%20Book%20of%20Numbers.pdf#page=9"));
+    // One that says which of its pages is the first with a number. Some say that nothing stands
+    // before the number, and some do not say it.
+    for before in ["", "/P()"] {
+        let labels = format!("0<</S/r>>4<</S/D{before}>>11<</S/D/P(A-)>>");
+        let book = t.home.join("labels.pdf");
+        fs::write(&book, pdf(12, &labels)).unwrap();
+        let (done, said) = t.typed(&format!("set subject num file={}", book.display()));
+        assert!(done, "{said}");
+        t.shows(&["You are on page 5, in"]);
+        t.press("Open at page 5");
+        assert!(t.opened().last().unwrap().ends_with("labels.pdf#page=9"));
+    }
     // Only a PDF can be opened at a page, so nothing else is offered so.
     let epub = t.home.join("numbers.epub");
     fs::write(&epub, "").unwrap();
     t.ok(&format!("set subject num file={}", epub.display()));
     t.press("Open the book");
+}
+
+/// A PDF of empty pages that says how they are numbered.
+fn pdf(pages: usize, labels: &str) -> String {
+    let kids: Vec<String> = (0..pages).map(|page| format!("{} 0 R", page + 3)).collect();
+    let mut parts = vec![
+        format!("<</Type/Catalog/Pages 2 0 R/PageLabels<</Nums[{labels}]>>>>"),
+        format!("<</Type/Pages/Count {pages}/Kids[{}]>>", kids.join(" ")),
+    ];
+    parts.resize(
+        pages + 2,
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]>>".into(),
+    );
+    let (mut file, mut places) = ("%PDF-1.4\n".to_owned(), String::new());
+    for (index, part) in parts.iter().enumerate() {
+        places += &format!("{:010} 00000 n \n", file.len());
+        file += &format!("{} 0 obj{part}endobj\n", index + 1);
+    }
+    let (size, start) = (parts.len() + 1, file.len());
+    format!(
+        "{file}xref\n0 {size}\n0000000000 65535 f \n{places}trailer<</Size {size}/Root 1 0 R>>\nstartxref\n{start}\n%%EOF\n"
+    )
 }
 
 /// Pictures come while the page is open, and stay on the disk.

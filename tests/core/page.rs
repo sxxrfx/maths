@@ -9,7 +9,7 @@ use crate::{
         Act, Content, Font, Ground, Ink, Item, Laid, NARROW, Outcome, Page, Shape, has, lay_out,
     },
     record::Video,
-    shelf,
+    shelf, store,
 };
 
 /// From the narrowest window to a wide one.
@@ -239,6 +239,30 @@ fn today_offers_what_the_moment_allows() {
     );
     trial.ok("unit done geo A\nunit done geo B\nfirst geo\nstart --quiet");
     offers(&["Passed", "Not passed"], &["Start"]);
+}
+
+#[test]
+fn what_was_put_first_can_go_back() {
+    let trial = Trial::new();
+    let back = |own: &Page| {
+        let way = |item: &Item| item.name == "Don't do it next";
+        let found = page(&trial, own).into_iter().find(way);
+        found.map(|item| item.act.unwrap())
+    };
+    let (num, geo) = (of("num"), of("geo"));
+    assert_eq!((back(&Page::Today), back(&num)), (None, None));
+    trial.ok("first num");
+    let Some(Act::Run(words)) = back(&Page::Today) else {
+        panic!("no way back");
+    };
+    assert_eq!(back(&num), Some(Act::Run(words.clone())));
+    assert_eq!(back(&geo), None);
+    trial.ok(&words.join(" "));
+    assert_eq!((back(&Page::Today), back(&num)), (None, None));
+    trial.ok("first num\nstart num --quiet");
+    assert_eq!((back(&Page::Today), back(&num)), (None, None));
+    trial.ok("stop num");
+    assert_eq!((back(&Page::Today), back(&num)), (None, None));
 }
 
 #[test]
@@ -888,6 +912,10 @@ fn the_placement_check_comes_first_until_every_course_has_begun() {
     assert!(before("Placement", "After this"));
     trial.ok("unit done geo A");
     assert!(before("After this", "Placement"));
+    // A new course on the path is not where one begins.
+    trial.ok("unit done geo B\ncheck geo passed");
+    trial.ok("add subject id=later \"name=Something later\" \"book=Two, Shapes\"\nadd section subject=later label=1 title=One\norder num later num");
+    assert!(before("After this", "Placement"));
 }
 
 #[test]
@@ -1272,6 +1300,48 @@ fn no_course_stands_alone_in_its_row() {
             .count()
     };
     assert!(tops.iter().all(|top| alone(top) == 2), "{tops:?}");
+}
+
+/// Pages are named by the number printed on them, and open where the file has them.
+#[test]
+fn page_numbers_are_those_printed_in_the_book() {
+    let trial = full();
+    trial.ok("discard\nunit todo num 1.2\nset subject num front=4\nfirst num");
+    let mut record = trial.record();
+    record.subjects[0].file = Some("/books/numbers.pdf".into());
+    let file = store::file(&trial);
+    trial.files.borrow_mut().insert(file, record.write());
+    let chapter = Page::Chapter("num".into(), "1 Whole numbers".into());
+    let day = trial.today().date;
+    for own in [Page::Today, of("num/1.2"), of("num"), Page::Day(day)] {
+        let items = page(&trial, &own);
+        let pages = |item: &&Item| item.name == "Pages 5 to 15: 1.2 Adding, Numbers";
+        let found = items.iter().find(pages);
+        let act = found.and_then(|item| item.act.clone());
+        let wanted = ["open", "num", "book", "1.2"].map(String::from);
+        assert_eq!(
+            act,
+            Some(Act::Run(wanted.into())),
+            "{own}: {:?}",
+            names(&items)
+        );
+    }
+    let said = told(&page(&trial, &chapter));
+    assert!(said.contains("1 to 15"), "{said}");
+    let book = page(&trial, &Page::Book("num".into()));
+    assert!(names(&book).contains(&"Open at page 5"));
+    let said = told(&book);
+    for words in ["You are on page 5, in", "Page 5 is page 1 of the book"] {
+        assert!(said.contains(words), "{words}: {said}");
+    }
+    let section = trial.ok("subject num 1.2");
+    assert_eq!(
+        (&section["page"], &section["printed"]),
+        (&9.into(), &5.into())
+    );
+    // Another file may have other pages in front.
+    trial.ok("set subject num file=https://example.org/others.pdf");
+    assert_eq!(trial.record().subjects[0].front, None);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 ---
 name: verify-maths-record
-description: Checks with TLA+ that a finished session is recorded exactly once and that the order of what comes next is never lost, with the app and several tutors writing at the same moment and a kill at any step. Use when changing how maths.record is locked, read, written, backed up or restored, or what start, stop, discard, log, undo and first do.
+description: Checks with TLA+ that a finished session is recorded exactly once and that the order of what comes next is never lost, with the app and several tutors writing at the same moment and a kill at any step. Use when changing how maths.record is locked, read, written, backed up or restored, or what start, stop, discard, log, undo, first and its undo do.
 ---
 
 # Verify how the record is changed
@@ -21,6 +21,7 @@ The app and three tutor threads all change one file through `Store::change`. Tes
 | `Answer` | the end of `Store::change`, where the lock is dropped, and the command's answer |
 | `Start`, `Stop`, `Discard`, `Log`, `Undo`, `Enter` | `start`, `stop`, `write`, `log`, `undo`, `enter` and `reach` in `src/command.rs` |
 | `Round`, `Take`, `First`, `Followed`, `Insert` | `round`, `without`, `take`, `first` and `give_back` in `src/plan.rs` |
+| `CanGoBack`, `OfEach`, `NotFirst` | `moved`, `put_first`, `written` and `not_first` in `src/plan.rs` |
 
 `confirmed.json` has the day on which the model was last compared with the code, and a sum of each function's text. `check.py same` names every function that is no longer the same and the part of the model to compare it with. Read both, change the model if they differ, and run the check. When they agree:
 
@@ -39,8 +40,8 @@ Never confirm only to make the line go away: it is what notices that a change re
 About a minute, with Java 11 or later and `tla2tools` 1.7.4, which it expects at `~/.cache/tla/tla2tools-1.7.4.jar` or in `TLA_JAR`. `check.py same` runs only the first part below, `check.py model` the other two. `./check` runs each when something it reads has changed: the code for the first, the model for the others.
 
 1. The functions in the table are the ones that the model describes.
-2. Every promise holds, in seven scopes.
-3. Nine copies, each without one thing the code does, break the promise that this thing keeps:
+2. Every promise holds, in nine scopes.
+3. Ten copies, each without one thing the code does, break the promise that this thing keeps:
 
 | Without | What it is | What breaks |
 |---|---|---|
@@ -51,6 +52,7 @@ About a minute, with Java 11 or later and `tla2tools` 1.7.4, which it expects at
 | `Guards` | a second session of a course on one day needs `--again` | one sitting is recorded twice |
 | `Names` | stop, discard and undo can say which course they mean | they reach another course |
 | `Follows` | `first` moves the places undo puts turns back to | undo changes the agreed order |
+| `Fresh` | `first --undo` goes back only while no turn was used or given back since | a turn that was used comes back |
 | `Stays` | starting a course leaves the order alone until the session is recorded | a session that was forgotten again has changed the order |
 | `Unused` | a replaced record gets a name not used yet | a second restore overwrites it |
 

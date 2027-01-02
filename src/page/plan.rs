@@ -272,19 +272,43 @@ impl<'a> Plan<'a> {
         self.own_book(subject).map(|book| book_name(&book))
     }
 
-    /// `Pages 16 to 25 of` and the book, where it is known.
+    /// The name of the pages of a section, and the way to them in its book.
+    pub fn reading(&self, place: Place) -> Option<(String, Act)> {
+        let subject = &self.subjects()[place.0];
+        let section = &subject.sections[place.1];
+        subject.file.as_ref()?;
+        let pages = match (section.page?, subject.last_page(place.1)) {
+            (first, Some(last)) => format!("Pages {first} to {last}"),
+            (first, None) => format!("From page {first}"),
+        };
+        let act = run(&["open", &subject.id, "book", &section.label]);
+        Some((format!("{pages}: {}", self.called(place)), act))
+    }
+
+    /// `Pages 16 to 25 of` and the book, where it is known. The pages open it there.
     pub fn pages(&self, place: Place) -> Vec<Piece> {
         let subject = &self.subjects()[place.0];
         let Some(book) = self.book_name(place.0) else {
             return Vec::new();
         };
-        let words = match (subject.sections[place.1].page, subject.last_page(place.1)) {
+        let pages = match (subject.sections[place.1].page, subject.last_page(place.1)) {
             // The numbers stay in one line.
-            (Some(first), Some(last)) => format!("Pages\u{a0}{first}\u{a0}to\u{a0}{last} of"),
-            (Some(first), None) => format!("From page\u{a0}{first} of"),
-            (None, _) => "In".into(),
+            (Some(first), Some(last)) => format!("Pages\u{a0}{first}\u{a0}to\u{a0}{last}"),
+            (Some(first), None) => format!("From page\u{a0}{first}"),
+            (None, _) => return vec![Piece::Words("In".into()), book],
         };
-        vec![Piece::Words(words), book]
+        match self.reading(place) {
+            Some((name, act)) => vec![
+                Piece::Name {
+                    text: pages,
+                    name,
+                    act,
+                },
+                Piece::Words("of".into()),
+                book,
+            ],
+            None => vec![Piece::Words(format!("{pages} of")), book],
+        }
     }
 
     // ---- Videos --------------------------------------------------------------

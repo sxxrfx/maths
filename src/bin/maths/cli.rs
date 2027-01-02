@@ -17,7 +17,7 @@ use maths::{
 };
 use serde_json::{Value, json};
 
-use crate::{APP, system};
+use crate::{APP, pdf, system};
 
 /// Commands the open app answers, since they are about its window or itself.
 const WINDOW: [&str; 8] = [
@@ -101,6 +101,10 @@ fn run(words: &[String], as_json: bool) -> Result<(String, Value)> {
         _ => {
             let mut output = command::run(&home, words, as_json)?;
             if output.changed {
+                if matches!(verb, "add" | "set" | "import") {
+                    // What was asked is recorded, and the app looks again when it opens.
+                    _ = pdf::look(&home);
+                }
                 // The app redraws if it is open. If it is not, macOS may still have to know.
                 if !matches!(socket::ask(&home, &["refresh".into()]), Ok(Some(_))) {
                     system::data_changed(&home);

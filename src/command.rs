@@ -24,7 +24,7 @@ maths stop [subject] [--finish]    record the session; --finish when the section
 maths discard [subject]            forget the session that is running
 maths log <subject|review> <minutes> [--finish] [--kind tutor] [--day 2026-12-25] [--note ...] [--again]
 maths undo [subject|review]        take back the last recorded session
-maths first <subject>              do this subject next; the others keep their order
+maths first <subject> [--undo]     do this subject next; the others keep their order
 maths open <subject> [tutor|book|video] [section]
 
 maths subject <subject> [section]  its sections, exercises, skills and sessions; or what one section
@@ -406,7 +406,7 @@ fn section_json(subjects: &[Subject], place: Place, exercises: &[Exercise]) -> V
         )
         .collect();
     json!({
-        "label": section.label, "title": section.title, "chapter": section.chapter, "page": section.page,
+        "label": section.label, "title": section.title, "chapter": section.chapter, "page": section.in_file, "printed": section.page,
         "done": section.done, "done_on": section.done_on.map(|day| day.to_string()),
         "secure": section.secure(), "exercises": own,
         "needs": plan::keys(subjects, &plan::needs(subjects, place)),
@@ -479,7 +479,7 @@ fn open(store: &Store, id: &str, what: Option<&str>, label: Option<&str>) -> Res
         (None, Step::Section(section)) => subject.sections.get(section),
         (None, Step::Check(_) | Step::Final) => None,
     };
-    let page = section.and_then(|section| section.page);
+    let page = section.and_then(|section| section.in_file);
     let tutor = today
         .thread(index)
         .map(|link| launch::Target::Thread(link.to_owned()));
@@ -628,10 +628,23 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
             undo(record, meant.as_deref())
         }
         "first" => {
-            let id = args.need("which subject")?;
+            let (id, back) = (args.need("which subject")?, args.flag("undo"));
             args.finish()?;
             let subjects = plan::subjects(record);
             let subject = studied(&subjects, &id)?;
+            if back {
+                if plan::put_first(record) != Some(&id) {
+                    return refuse(format!(
+                        "{} was not put first, or something was studied since.",
+                        subject.name
+                    ));
+                }
+                plan::not_first(record);
+                return Ok(Output::said(format!(
+                    "{} is back in its turn.",
+                    subject.name
+                )));
+            }
             plan::first(record, &id);
             Ok(Output::said(format!("{} is next.", subject.name)))
         }
@@ -891,7 +904,7 @@ fn start(store: &mut Store, id: Option<&str>, ago: i64, quiet: bool) -> Result<O
             output.open.push(launch::Target::Book {
                 course: subject.id.clone(),
                 file: file.clone(),
-                page: subject.sections[*section].page,
+                page: subject.sections[*section].in_file,
             });
         }
         output.open.extend(

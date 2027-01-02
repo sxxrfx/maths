@@ -27,6 +27,7 @@ CONSTANTS
   Guards,     \* log() refuses a second session of a course on one day
   Names,      \* stop, discard and undo say which course they mean
   Follows,    \* first() moves the places that undo puts turns back to
+  Fresh,      \* not_first() goes back only while no turn was used or given back since
   Stays,      \* start() leaves the order alone until the session is recorded
   Unused      \* replace() keeps the old file under a name not used yet
 
@@ -73,7 +74,8 @@ Take(r, course) ==
   LET round == Round(r)
       i     == At(round.queue, course)
   IN  IF i = 0 THEN [r |-> r, turn |-> None, at |-> 0]
-      ELSE [r |-> [round EXCEPT !.queue = Without(@, i)], turn |-> round.queue[i], at |-> i]
+      ELSE [r |-> [round EXCEPT !.queue = Without(@, i), !.way = IF Fresh THEN None ELSE @],
+            turn |-> round.queue[i], at |-> i]
 
 \* A turn that moves from place i to the front moves the places it passes. Those are kept in
 \* the sessions, newest last, each as it was when that session took its turn.
@@ -93,10 +95,25 @@ First(r, course) ==
       from  == IF i = 0 THEN Len(round.queue) + 1 ELSE i
       turn  == IF i = 0 THEN [of |-> course, n |-> round.dealt + 1, moved |-> TRUE]
                ELSE [round.queue[i] EXCEPT !.moved = TRUE]
-      rest  == IF i = 0 THEN round.queue ELSE Without(round.queue, i)
-  IN  [round EXCEPT !.queue = <<turn>> \o rest,
-                    !.dealt = IF i = 0 THEN @ + 1 ELSE @,
-                    !.sessions = IF Follows THEN Followed(@, Len(@), from) ELSE @]
+      queue == <<turn>> \o (IF i = 0 THEN round.queue ELSE Without(round.queue, i))
+      after == IF Follows THEN Followed(r.sessions, Len(r.sessions), from) ELSE r.sessions
+      moves == {k \in 1..Len(after) : after[k] # r.sessions[k]}
+      way   == IF "back" \notin Commands THEN None
+               ELSE IF i = 1 THEN (IF moves = {} THEN r.way ELSE None)
+               ELSE [of |-> course, after |-> queue, moves |-> moves, before |-> r.queue, dealt |-> r.dealt]
+  IN  [round EXCEPT !.queue = queue, !.dealt = IF i = 0 THEN @ + 1 ELSE @,
+                    !.sessions = after, !.way = way]
+
+\* moved(): the file has only the names of the turns to tell by.
+OfEach(queue) == [i \in 1..Len(queue) |-> queue[i].of]
+CanGoBack(r, course) ==
+  /\ r.way # None /\ r.way.of = course
+  /\ Fresh => OfEach(r.way.after) = OfEach(r.queue)
+
+\* not_first(): the turns as they were, and the places that moved with them.
+NotFirst(r) ==
+  [r EXCEPT !.queue = r.way.before, !.dealt = r.way.dealt, !.way = None,
+            !.sessions = [k \in 1..Len(@) |-> IF k \in r.way.moves THEN [@[k] EXCEPT !.at = @ - 1] ELSE @[k]]]
 
 --------------------------------------------------------------------------------
 \* The commands: write() in src/command.rs. Each gives the new record, and what it did.
@@ -144,7 +161,8 @@ Undo(r, course) ==
   LET last  == r.sessions[Len(r.sessions)]
       fewer == [r EXCEPT !.sessions = SubSeq(@, 1, Len(@) - 1)]
       back  == IF last.turn = None THEN fewer
-               ELSE [fewer EXCEPT !.queue = Insert(@, Min(last.at, Len(@) + 1), last.turn)]
+               ELSE [fewer EXCEPT !.queue = Insert(@, Min(last.at, Len(@) + 1), last.turn),
+                                     !.way = IF Fresh THEN None ELSE @]
   IN  IF r.sessions = <<>> \/ (Names /\ last.of # course) THEN No
       ELSE [Did(back, {}, last.of) EXCEPT !.undoes = {last.sitting}]
 
@@ -155,6 +173,7 @@ Work(r, c) ==
     [] c.do = "log"     -> Log(r, c.of)
     [] c.do = "undo"    -> Undo(r, c.of)
     [] c.do = "first"   -> Did(First(r, c.of), {}, "")
+    [] c.do = "back"    -> IF CanGoBack(r, c.of) THEN Did(NotFirst(r), {}, "") ELSE No
     [] c.do = "restore" -> Did(copy, {}, "")
 
 \* Whoever asks has looked first, and means the course that they saw.
@@ -163,6 +182,7 @@ Asked(r) ==
   {[do |-> "start",   of |-> course] : course \in Courses \cup {""}}
   \cup {[do |-> "log",   of |-> course] : course \in Courses}
   \cup {[do |-> "first", of |-> course] : course \in Courses}
+  \cup {[do |-> "back",  of |-> course] : course \in {c \in Courses : CanGoBack(r, c)}}
   \cup (IF r.clock = NoClock THEN {} ELSE {[do |-> "stop", of |-> r.clock.of],
                                            [do |-> "discard", of |-> r.clock.of]})
   \cup (IF LastOf(r) = "" THEN {} ELSE {[do |-> "undo", of |-> LastOf(r)]})
@@ -181,7 +201,8 @@ OnDisk(now, before) == IF cuts = 0 THEN {} ELSE before \cup {now}
 Init ==
   /\ kills = Kills /\ cuts = Cuts
   /\ file = [sessions |-> <<>>, queue |-> [i \in 1..Len(Order) |->
-              [of |-> Order[i], n |-> i, moved |-> FALSE]], clock |-> NoClock, dealt |-> Len(Order)]
+              [of |-> Order[i], n |-> i, moved |-> FALSE]], clock |-> NoClock, dealt |-> Len(Order),
+             way |-> None]
   /\ temp = None /\ copy = None /\ held = None /\ onDisk = OnDisk(file, {})
   /\ kept = [s \in {} |-> None]
   /\ pc = [w \in Writers |-> "idle"]
@@ -203,8 +224,8 @@ Ask(w) ==
   /\ Goes(w, "waiting")
   /\ UNCHANGED <<files, new, kills, cuts, second, truth>>
 
-\* After a kill nobody has an answer. They look, and ask again if it is not done. A start, log or
-\* first is asked again in any case.
+\* After a kill nobody has an answer. They look, and ask again if it is not done. A start, log,
+\* first or back is asked again in any case.
 AskAgain(w) ==
   /\ pc[w] = "dead" /\ Whole(file)
   /\ IF Aim(file, job[w]) = job[w].aim

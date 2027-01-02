@@ -24,7 +24,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 | It was not started with `maths start` | `maths log <subject> <minutes> [--finish] [--kind tutor] [--day YYYY-MM-DD]`; `maths log review <minutes>` for review |
 | Recorded by mistake | `maths undo <subject>` takes back the last session, its finished section, the result of its check and its turn. With your subject's name, `stop`, `discard` and `undo` never reach a session of another thread |
 | A command was cut off | Look with `maths subject <subject>` before repeating it. `start`, `stop` and `log` refuse to record the same sitting twice; `undo`, `log review` and `--again` do it once more |
-| Another course should come next | `maths first <subject>` |
+| Another course should come next | `maths first <subject>`; `--undo` puts it back in its turn, until a turn is used or another order agreed |
 | See a course, or one section | `maths subject <subject> [section]` |
 | A section is finished, or is not after all | `maths unit done <subject> <section>`, `maths unit todo <subject> <section>` |
 | Setting exercises | `maths exercise add <subject> <section> <labels...> --difficulty routine\|medium\|hard` |
@@ -35,7 +35,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 | A cover, or how long a video is | `maths set book <number> cover=<link>`, `maths set subject <subject> cover=<link>`, `maths set video <number> minutes=<n>` |
 | Agree the order of courses | `maths order <subject> <subject>:tutor ...` is one round; `maths order` shows it |
 | Study days, blocks on each | `maths pace 3 3 3 3 0 0 0` from Monday to Sunday; `maths ease <date>` for one block a day in the first week, two in the next; `maths ease off` |
-| The next course of the path begins | `maths add subject id=real name="Real Analysis" book="Abbott, Understanding Analysis (2nd ed.)" file=<its PDF> thread=<link>`, then each section in order, `maths add section subject=real label=1.1 title="..." chapter="1 The Real Numbers" page=<n>`, then `maths order` |
+| The next course of the path begins | `maths add subject id=real name="Real Analysis" book="Abbott, Understanding Analysis (2nd ed.)" file=<its PDF> thread=<link>`, then each section in order, `maths add section subject=real label=1.1 title="..." chapter="1 The Real Numbers" page=<n>`, then `maths order`. `page` is the page of the PDF, counted from its cover. The app finds out which one has the printed 1 and shows printed numbers. If the PDF does not say it, `maths set subject real front=<pages before the printed 1>` |
 | The whole path and its books | `maths courses`, `maths course <id>` |
 | Anything else | `maths add\|set\|remove <kind> ...`, described by `maths help edit`. A new section comes after the last one of its chapter |
 | What a section builds on | `maths set section <subject>/<section> needs="<section> <subject>/<section>"` |

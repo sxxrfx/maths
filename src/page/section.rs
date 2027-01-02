@@ -106,16 +106,17 @@ pub fn section(sheet: &mut Sheet, plan: &Plan, id: &str, label: &str) {
             (Some(first), None) => Some((first.to_string(), "first page")),
             (None, _) => None,
         };
+        let reading = || plan.reading(place);
         let solved = (section.set > 0).then(|| {
             let set = usize::try_from(section.set).unwrap_or(0);
             let caption = format!("of {} unaided", plural(set, "exercise"));
             (section.unaided.to_string(), caption)
         });
-        let pages = pages.iter().map(|(text, of)| (&**text, *of));
-        let solved = solved.iter().map(|(text, of)| (&**text, &**of));
+        let pages = pages.iter().map(|(text, of)| (&**text, *of, reading()));
+        let solved = solved.iter().map(|(text, of)| (&**text, &**of, None));
         let numbers: Vec<_> = pages.chain(solved).collect();
         if !numbers.is_empty() {
-            sheet.numbers(&numbers, size);
+            sheet.numbers(numbers, size);
         }
         if let Some(day) = section.done_on.filter(|_| section.done) {
             let (x, w) = (sheet.x, sheet.wide("Done", Font::Strong));

@@ -12,18 +12,22 @@
   "src/store.rs in_order": "5243bc8d847d",
   "src/store.rs hold": "3e055840aeaa",
   "src/store.rs write": "7c014a0694ce",
-  "src/command.rs start": "076e87658161",
+  "src/command.rs start": "889a059707ef",
   "src/command.rs stop": "8370fd613913",
   "src/command.rs log": "b16b45bf08dc",
   "src/command.rs undo": "d85701cce4ea",
   "src/command.rs enter": "36f0b0cc7080",
   "src/command.rs reach": "e421f8a66930",
   "src/command.rs \"discard\"": "182e4dc81fbc",
-  "src/command.rs \"first\"": "05cd8b998e55",
+  "src/command.rs \"first\"": "2efdf30e04c9",
   "src/plan.rs round": "cc370d6cc444",
   "src/plan.rs without": "23013a891767",
-  "src/plan.rs take": "475058bf88b2",
-  "src/plan.rs give_back": "e4246084b16a",
-  "src/plan.rs first": "ef2593dce86c"
+  "src/plan.rs take": "d8da26af1e3d",
+  "src/plan.rs give_back": "28bffa69b74b",
+  "src/plan.rs first": "10f5d7634ea3",
+  "src/plan.rs moved": "59bd1321c5b1",
+  "src/plan.rs put_first": "ae4fd6cf16b1",
+  "src/plan.rs written": "31c33eb9942c",
+  "src/plan.rs not_first": "38af8d048862"
  }
 }

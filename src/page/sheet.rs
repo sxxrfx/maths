@@ -11,6 +11,9 @@ const PAD: f64 = 22.0;
 /// Between a heading's block and the next.
 pub const GAP: f64 = 30.0;
 
+/// A number, what it counts, and the name and the way of where it leads.
+pub type Number<'a> = (&'a str, &'a str, Option<(String, Act)>);
+
 pub struct Sheet<'a> {
     pub items: Vec<Item>,
     /// The column that is being filled, and how far.
@@ -301,49 +304,60 @@ impl<'a> Sheet<'a> {
         smaller.next().unwrap_or(NUMBERS[0])
     }
 
-    /// A number with what it counts under it; gives its width.
-    pub fn number(&mut self, x: f64, text: &str, caption: &str, most: u8, room: f64) -> f64 {
+    /// A number with what it counts under it, which is a link if the number leads somewhere. Gives
+    /// its width.
+    pub fn number(&mut self, x: f64, one: Number, most: u8, room: f64) -> f64 {
+        let (text, caption, way) = one;
         let sizes = NUMBERS.into_iter().rev().filter(|size| *size <= most);
         let mut sizes = sizes.map(Font::Big);
         let font = sizes.find(|font| self.wide(text, *font) <= room);
         let font = font.unwrap_or(Font::Big(NUMBERS[0]));
         let (w, under) = (self.wide(text, font), self.wide(caption, Font::Body));
         let y = self.y;
-        self.text(x, y, w.min(room), text, font, Ink::Ink).name = format!("{text} {caption}");
+        let (name, act) = match way {
+            Some((name, act)) => (name, Some(act)),
+            None => (format!("{text} {caption}"), None),
+        };
         let soft = under.min(room);
-        self.text(x, y + font.line(), soft, caption, Font::Body, Ink::Soft);
+        let ink = if act.is_some() { Ink::Pen } else { Ink::Soft };
+        let item = self.text(x, y, w.min(room), text, font, Ink::Ink);
+        (item.name, item.act) = (name.clone(), act.clone());
+        let item = self.text(x, y + font.line(), soft, caption, Font::Body, ink);
+        if act.is_some() {
+            (item.name, item.act) = (name, act);
+        }
         self.y = y + font.line() + Font::Body.line();
         w.max(under).min(room)
     }
 
     /// Numbers beside each other, all in the one size that has room for them. What does not fit
     /// beside the others even so goes under them.
-    pub fn numbers(&mut self, all: &[(&str, &str)], most: u8) {
+    pub fn numbers(&mut self, all: Vec<Number>, most: u8) {
         #![expect(clippy::cast_precision_loss, reason = "a few numbers")]
         let gap = if self.narrow() { 24.0 } else { 40.0 };
-        let wide = |sheet: &Self, font: Font, (text, caption): (&str, &str)| {
+        let wide = |sheet: &Self, font: Font, (text, caption, _): &Number| {
             sheet.wide(text, font).max(sheet.wide(caption, Font::Body))
         };
         let sizes = || NUMBERS.into_iter().rev().filter(|size| *size <= most);
         let beside = |size: &u8| {
-            let each = all.iter().map(|one| wide(self, Font::Big(*size), *one));
+            let each = all.iter().map(|one| wide(self, Font::Big(*size), one));
             each.sum::<f64>() + gap * (all.len() as f64 - 1.0) <= self.w
         };
         let alone = |size: &u8| {
             let mut all = all.iter();
-            all.all(|(text, _)| self.wide(text, Font::Big(*size)) <= self.w)
+            all.all(|(text, ..)| self.wide(text, Font::Big(*size)) <= self.w)
         };
         let size = sizes().find(beside).or_else(|| sizes().find(alone));
         let size = size.unwrap_or(NUMBERS[0]);
         let (left, mut x, mut y) = (self.x, self.x, self.y);
         let right = left + self.w;
         for one in all {
-            let w = wide(self, Font::Big(size), *one);
+            let w = wide(self, Font::Big(size), &one);
             if x > left && x + w > right {
                 (x, y) = (left, self.y + 10.0);
             }
             self.y = y;
-            self.number(x, one.0, one.1, size, right - x);
+            self.number(x, one, size, right - x);
             x += w + gap;
         }
     }

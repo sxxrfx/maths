@@ -1,5 +1,7 @@
 //! Courses: all of them, one, and one chapter of its book.
 
+use std::fmt::Write as _;
+
 use super::{
     Act, Font, Grade, Ground, Ink, Page, Rect, Shape, books, charts,
     home::{contents, go},
@@ -95,11 +97,16 @@ fn so_far(sheet: &mut Sheet, plan: &Plan) {
             return;
         }
         let caption = format!("of {sections} sections done");
-        let all = [
-            (&*done.to_string(), &*caption),
-            (&*duration(minutes), "studied"),
+        let (done, minutes) = (done.to_string(), duration(minutes));
+        let calendar = (
+            format!("{minutes} studied, in the calendar"),
+            Act::Go(Page::Day(today.date)),
+        );
+        let all = vec![
+            (&*done, &*caption, None),
+            (&*minutes, "studied", Some(calendar)),
         ];
-        sheet.numbers(&all, 28);
+        sheet.numbers(all, 28);
     });
 }
 
@@ -341,18 +348,20 @@ fn about(sheet: &mut Sheet, row: &record::Course, studied: bool) {
         sheet.paragraph(&row.note, Font::Body, Ink::Ink);
         sheet.y += 6.0;
     }
-    let mut facts = vec![format!(
-        "Phase {}, {}.",
-        row.phase,
-        phase(row.phase).to_lowercase()
-    )];
+    let mut facts = String::from(".");
     if !row.strand.is_empty() {
-        facts.push(format!("Part of {}.", row.strand.replace('-', " ")));
+        _ = write!(facts, " Part of {}.", row.strand.replace('-', " "));
     }
     if !row.harvard.is_empty() {
-        facts.push(format!("At Harvard: {}.", row.harvard));
+        _ = write!(facts, " At Harvard: {}.", row.harvard);
     }
-    sheet.paragraph(&facts.join(" "), Font::Body, Ink::Soft);
+    let phase = format!("Phase {}, {}", row.phase, phase(row.phase).to_lowercase());
+    let phase = Piece::Name {
+        name: phase.clone(),
+        text: phase,
+        act: Act::Go(Page::Courses),
+    };
+    sheet.flow(vec![phase, words(facts)], Font::Body);
 }
 
 /// The checks that were taken or can be taken, and the ones with a day.
@@ -445,7 +454,8 @@ fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
     sheet.y += GAP;
     let weeks = |sheet: &mut Sheet| {
         let caption = format!("in {}", plural(subject.sessions, "session"));
-        sheet.number(sheet.x, &duration(subject.minutes), &caption, 34, sheet.w);
+        let time = duration(subject.minutes);
+        sheet.number(sheet.x, (&time, &caption, None), 34, sheet.w);
         sheet.y += 14.0;
         charts::weeks(sheet, plan.today, at);
     };
@@ -461,7 +471,8 @@ fn results(sheet: &mut Sheet, plan: &Plan, at: usize) {
     ];
     let exercises = |sheet: &mut Sheet| {
         let caption = format!("of {set} exercises solved unaided");
-        sheet.number(sheet.x, &unaided.to_string(), &caption, 34, sheet.w);
+        let unaided = unaided.to_string();
+        sheet.number(sheet.x, (&unaided, &caption, None), 34, sheet.w);
         sheet.y += 14.0;
         charts::split(sheet, &grades);
         sheet.y += 10.0;
@@ -548,9 +559,14 @@ pub fn chapter(sheet: &mut Sheet, plan: &Plan, id: &str, name: &str) {
             true => "pages",
             false => "first page",
         };
-        let mut numbers = vec![(&*pages, of), (&*done, &*caption)];
-        numbers.retain(|(number, _)| !number.is_empty());
-        sheet.numbers(&numbers, size);
+        // The book opens where the chapter begins.
+        let paged = |index: &&usize| subject.sections[**index].page.is_some();
+        let first = sections.iter().find(paged);
+        let reading = first.and_then(|index| plan.reading((at, *index)));
+        let reading = reading.map(|(_, act)| (format!("Pages {pages}: {name}"), act));
+        let mut numbers = vec![(&*pages, of, reading), (&*done, &*caption, None)];
+        numbers.retain(|(number, ..)| !number.is_empty());
+        sheet.numbers(numbers, size);
     });
     let gap = if sheet.narrow() { 24.0 } else { 44.0 };
     sheet.columns(&[1.9, 1.0], gap, 260.0, |sheet, index| {
