@@ -56,6 +56,19 @@ days 1
 stop
 subject geo /log/0/minutes = 180
 
+== a session that was discarded by mistake goes on with its minutes
+start geo --quiet
+discard geo :: Forgot the session.
+start geo --minutes 55 --quiet
+! start geo --minutes 55 --quiet
+discard geo :: `maths start geo --minutes 55`
+start geo --minutes 55 --quiet
+stop geo
+subject geo /log/0/minutes = 55
+! start geo --minutes -5
+! start geo --minutes 1441
+! start geo --minutes soon
+
 == undo puts everything back
 keep before
 log num 50 --note once

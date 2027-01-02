@@ -825,6 +825,15 @@ fn start_and_finish(t: &Trial) {
     assert_eq!(t.opened()[2..], ["t3code://threads/env/num"]);
     t.ok("discard");
 
+    // One press on the wrong button does not cost the session.
+    t.ok("start num --minutes 30 --quiet");
+    t.press("Discard this session");
+    t.shows(&["Discarded 30 min of"]);
+    t.press("Go on with the discarded session");
+    t.shows(&["Finish"]);
+    assert_eq!(t.ok("today")["running"]["minutes"], 30);
+    t.ok("discard");
+
     for set in ["off", "on"] {
         t.app("menu \"Book and Tutor Side by Side\"");
         assert_eq!(t.typed("setting side-by-side").1.trim(), set);

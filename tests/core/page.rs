@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use super::{Chance, Trial, words};
 use crate::{
     day::Day,
-    page::{Act, Content, Font, Ground, Ink, Item, Laid, NARROW, Page, Shape, has, lay_out},
+    page::{
+        Act, Content, Font, Ground, Ink, Item, Laid, NARROW, Outcome, Page, Shape, has, lay_out,
+    },
     record::Video,
     shelf,
 };
@@ -72,12 +74,21 @@ fn laid(content: &Content, width: f64) -> Vec<Item> {
 }
 
 fn shown(trial: &Trial, page: &Page, ended: bool, width: f64) -> Vec<Item> {
+    let outcome = if ended {
+        Outcome::Recorded
+    } else {
+        Outcome::Open
+    };
+    after(trial, page, &outcome, width)
+}
+
+fn after(trial: &Trial, page: &Page, outcome: &Outcome, width: f64) -> Vec<Item> {
     let (record, today) = (trial.record(), trial.today());
     let content = Content::Plan {
         record: &record,
         today: &today,
         page,
-        ended,
+        outcome,
         back: true,
     };
     laid(&content, width)
@@ -252,6 +263,30 @@ fn a_button_that_ends_or_takes_back_a_session_names_its_course() {
     named("geo", &["stop", "discard"]);
     trial.ok("discard\nlog review 20");
     named("review", &["undo"]);
+}
+
+#[test]
+fn a_discarded_session_can_go_on() {
+    let trial = Trial::new();
+    let discarded = Outcome::Discarded("geo".into(), 55);
+    let way = |width| {
+        let items = after(&trial, &Page::Today, &discarded, width);
+        let mut acts = items.into_iter().filter_map(|item| item.act);
+        acts.find(|act| matches!(act, Act::Run(words) if words.iter().any(|word| word == "55")))
+    };
+    for width in WIDTHS {
+        let Some(Act::Run(words)) = way(width) else {
+            panic!("no way back at {width}");
+        };
+        trial.ok(&words.join(" "));
+        assert_eq!(way(width), None, "it goes on already");
+        let clock = trial.today().clock.unwrap();
+        assert_eq!(
+            (&*clock.subject, clock.minutes(trial.today().now)),
+            ("geo", 55)
+        );
+        trial.ok("discard geo");
+    }
 }
 
 #[test]

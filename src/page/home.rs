@@ -2,7 +2,7 @@
 //! and how the week is going.
 
 use super::{
-    Act, Font, Ground, Ink, Kind, Mark, Page, Picture, Rect, Shape,
+    Act, Font, Ground, Ink, Kind, Mark, Outcome, Page, Picture, Rect, Shape,
     courses::course_entry,
     plan::{self, Plan, called, cover, plural},
     run,
@@ -16,8 +16,12 @@ use crate::{
     today::Lead,
 };
 
-pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
+pub fn today(sheet: &mut Sheet, plan: &Plan, outcome: &Outcome) {
     let today = plan.today;
+    let ended = *outcome == Outcome::Recorded;
+    if let (Outcome::Discarded(id, minutes), None) = (outcome, &today.clock) {
+        back(sheet, plan, id, *minutes);
+    }
     if today.finished() || ended && today.last.is_some() {
         result(sheet, plan);
     }
@@ -143,6 +147,29 @@ fn result(sheet: &mut Sheet, plan: &Plan) {
         if let Some(last) = &today.last {
             undo(sheet, plan, &last.id, before);
         }
+    });
+    sheet.y += 24.0;
+}
+
+/// The way back to a session that was discarded, should that have been a slip.
+fn back(sheet: &mut Sheet, plan: &Plan, id: &str, minutes: i64) {
+    let mut subjects = plan.subjects().iter();
+    let Some(at) = subjects.position(|row| row.id == id) else {
+        return;
+    };
+    sheet.tile(Ground::Panel, |sheet| {
+        let line = vec![
+            words(format!("Discarded {} of", duration(minutes))),
+            plan.name(at),
+            words("."),
+        ];
+        sheet.flow(line, Font::Body);
+        sheet.y += 6.0;
+        let ago = minutes.to_string();
+        let act = run(&["start", id, "--minutes", &ago, "--quiet"]);
+        let name = "Go on with the discarded session";
+        sheet.link(sheet.x, sheet.y, "Go on with it", name, act);
+        sheet.y += 20.0;
     });
     sheet.y += 24.0;
 }

@@ -15,6 +15,8 @@ const CHECK_GAP: i64 = 3;
 const SECURE_PERCENT: i64 = 70;
 /// The longest one sitting counts for, in case a session was left running.
 pub const LONGEST: i64 = 180;
+/// How many minutes ago a session that goes on may have begun: a day.
+pub const AGO: i64 = 24 * 60;
 
 #[derive(Debug, Clone, Default)]
 pub struct Subject {
@@ -513,5 +515,10 @@ pub fn start_clock(record: &mut Record, now: i64, subject: &Subject, step: &Step
 impl Clock {
     pub fn minutes(&self, now: i64) -> i64 {
         ((now - self.since) / 60).max(0)
+    }
+
+    /// The same for a session that was discarded, if it is worth going on with.
+    pub fn lost(&self, now: i64) -> Option<i64> {
+        Some(self.minutes(now)).filter(|minutes| (1..=AGO).contains(minutes))
     }
 }

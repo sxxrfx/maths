@@ -324,14 +324,24 @@ pub fn whole(items: &[Item], part: usize) -> Option<usize> {
     items[..part].iter().rposition(whole)
 }
 
+/// What became of the session that ran while the page was open.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Outcome {
+    /// None did, or the next one runs.
+    #[default]
+    Open,
+    Recorded,
+    /// Its course, and how many minutes its clock had run.
+    Discarded(String, i64),
+}
+
 /// What is to be shown, and what it is made from.
 pub enum Content<'a> {
     Plan {
         record: &'a Record,
         today: &'a Today,
         page: &'a Page,
-        /// A session ended just now.
-        ended: bool,
+        outcome: &'a Outcome,
         /// There is a page to go back to.
         back: bool,
     },
@@ -363,7 +373,7 @@ pub fn lay_out(content: &Content, notice: Option<&str>, width: f64, measure: Mea
             record,
             today,
             page,
-            ended,
+            outcome,
             back,
         } => {
             let plan = plan::Plan::new(record, today);
@@ -375,7 +385,7 @@ pub fn lay_out(content: &Content, notice: Option<&str>, width: f64, measure: Mea
             sheet.under_way(running.unwrap_or_default());
             sheet.notice(notice);
             match page {
-                Page::Today => home::today(&mut sheet, &plan, *ended),
+                Page::Today => home::today(&mut sheet, &plan, outcome),
                 Page::Day(day) => calendar::day(&mut sheet, &plan, *day),
                 Page::Courses => courses::all(&mut sheet, &plan),
                 Page::Course(id) => courses::course(&mut sheet, &plan, id),
