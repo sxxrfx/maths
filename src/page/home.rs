@@ -143,6 +143,9 @@ fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: Option<String>) {
             line.extend([words(":"), name, words(format!("{end}."))]);
         }
         (None, Some(name)) if under => line.extend([words(","), name, words(".")]),
+        (None, Some(name)) => {
+            line.extend([words(":"), name, words(format!(", {minutes}."))]);
+        }
         _ if under => line.push(words(".")),
         _ => line.push(words(format!(", {minutes}."))),
     }
@@ -321,11 +324,11 @@ fn say(sheet: &mut Sheet, plan: &Plan, lead: &Lead, foot: f64) {
     });
     let clock = today.clock.as_ref();
     let minutes = match clock {
-        Some(clock) => (
+        Some(clock) if plan.forgotten().is_none() => (
             clock.minutes(today.now).to_string(),
             format!("of {BLOCK} minutes"),
         ),
-        None => (BLOCK.to_string(), "minutes".into()),
+        _ => (BLOCK.to_string(), "minutes".into()),
     };
     let numbers: Vec<(String, String)> = pages.into_iter().chain([minutes]).collect();
     let numbers: Vec<_> = numbers.iter().map(|(text, of)| (&**text, &**of)).collect();
@@ -420,17 +423,27 @@ fn openers(plan: &Plan, subject: usize, label: Option<&str>) -> Vec<(&'static st
 fn running(sheet: &mut Sheet, plan: &Plan, lead: &Lead, id: &str) {
     let x = sheet.x;
     let step = plan.today.clock.as_ref().map(|clock| &clock.step);
+    let forgotten = plan.forgotten();
+    let block = BLOCK.to_string();
+    let stop = |how: Option<&str>| {
+        let mut words = vec!["stop", id];
+        words.extend(how);
+        if forgotten.is_some() {
+            words.extend(["--minutes", &block]);
+        }
+        run(&words)
+    };
     let x = match step {
         Some(Step::Section(_)) => {
             let text = format!("Finish {}", lead.label);
-            sheet.button(x, &text, true, run(&["stop", id, "--finish"]))
+            sheet.button(x, &text, true, stop(Some("--finish")))
         }
         _ => {
-            let x = sheet.button(x, "Passed", true, run(&["stop", id, "--passed"]));
-            sheet.button(x, "Not passed", false, run(&["stop", id, "--failed"]))
+            let x = sheet.button(x, "Passed", true, stop(Some("--passed")));
+            sheet.button(x, "Not passed", false, stop(Some("--failed")))
         }
     };
-    let mut x = sheet.button(x, "Stop here for now", false, run(&["stop", id])) + 6.0;
+    let mut x = sheet.button(x, "Stop here for now", false, stop(None)) + 6.0;
     let mut links = openers(plan, lead.subject, None);
     let discard = run(&["discard", id]);
     links.push(("Discard", "Discard this session".into(), discard));
@@ -446,6 +459,12 @@ fn running(sheet: &mut Sheet, plan: &Plan, lead: &Lead, id: &str) {
     }
     for (text, name, act) in links {
         x = sheet.link(x, y, text, &name, act);
+    }
+    if let Some(minutes) = forgotten {
+        sheet.y += 10.0;
+        let time = duration(minutes);
+        let text = format!("The clock has run for {time}. It counts as {BLOCK} minutes.");
+        sheet.paragraph(&text, Font::Body, Ink::Soft);
     }
 }
 
@@ -818,7 +837,7 @@ fn after(sheet: &mut Sheet, plan: &Plan) {
     let mut active = plan.subjects().iter().filter(|row| row.status == "active");
     let first = !today.open_checks.is_empty() && active.any(|row| row.done() == 0);
     if first {
-        sheet.heading("Before you begin");
+        sheet.heading("Not taken yet");
         checks(sheet, plan, true);
     }
     if !today.then.is_empty() {
@@ -845,7 +864,7 @@ fn checks(sheet: &mut Sheet, plan: &Plan, told: bool) {
                 .then(|| words("It shows where to start each course."))
                 .into_iter()
                 .collect(),
-            right: "Not taken".into(),
+            right: if told { "" } else { "Not taken" }.into(),
             name: format!("{}, not taken", exam.title),
             act: Some(Act::Go(plan.check_page(exam))),
             ..Entry::default()

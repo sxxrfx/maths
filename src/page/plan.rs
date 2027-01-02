@@ -395,6 +395,12 @@ impl<'a> Plan<'a> {
         }
     }
 
+    /// How long the clock has run, when that is longer than anyone sits: it was forgotten.
+    pub fn forgotten(&self) -> Option<i64> {
+        let clock = self.today.clock.as_ref()?;
+        Some(clock.minutes(self.today.now)).filter(|minutes| *minutes > crate::plan::LONGEST)
+    }
+
     /// The minutes of the sittings a section has had.
     pub fn spent(&self, place: Place) -> i64 {
         let id = self.subjects()[place.0].sections[place.1].id;

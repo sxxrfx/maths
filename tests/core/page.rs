@@ -797,6 +797,8 @@ fn the_end_of_a_session_can_be_put_right() {
     };
     trial.ok("start geo --quiet\nstop geo --finish --minutes 75");
     press("Mark as not done: A Points, Géométrie");
+    let text = told(&page(&trial, &Page::Today));
+    assert!(text.contains("A Points , 1 h 15 min."), "{text}");
     press("Mark as done: A Points, Géométrie");
     let today = trial.record();
     assert_eq!(today.sessions.last().unwrap().minutes, 75);
@@ -851,4 +853,26 @@ fn a_finished_section_says_when_it_was_done() {
     assert!(!text().contains("Done"), "{}", text());
     trial.ok("unit done geo A");
     assert!(text().contains("Done today"), "{}", text());
+}
+
+/// A clock that was forgotten does not count the night as study, and the page says so.
+#[test]
+fn a_clock_left_running_overnight_counts_as_one_block() {
+    let trial = Trial::new();
+    trial.ok("start geo --quiet");
+    trial.later(1);
+    for place in ["today", "geo"] {
+        let items = page(&trial, &of(place));
+        let text = told(&items);
+        let says = "The clock has run for 24 h. It counts as 75 minutes.";
+        assert!(text.contains(says), "{place}: {text}");
+        let stop = items.iter().find(|item| item.name == "Stop here for now");
+        let Some(Some(Act::Run(words))) = stop.map(|item| item.act.clone()) else {
+            panic!("{place} does not stop the clock");
+        };
+        let before = trial.files.borrow().clone();
+        trial.ok(&words.join(" "));
+        assert_eq!(trial.record().sessions.last().unwrap().minutes, 75);
+        trial.files.replace(before);
+    }
 }
