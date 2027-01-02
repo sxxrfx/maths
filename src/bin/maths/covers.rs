@@ -249,21 +249,23 @@ fn drawn(
     );
     let line = (w.min(h) / 70.0).clamp(1.0, 2.0);
     let figure = figure(pick(chance >> 20, 6), corner, side);
+    let mut room = true;
     if named {
         let pad = (w * 0.1).round();
         let mut wide = w - 2.0 * pad;
         if picture.kind == (Kind::Standing { ribbon: true }) {
             wide -= (w * 0.13).round();
         }
-        // As large as the longest word allows.
+        // As large as its longest word and the figure under it allow.
         let sizes = if w >= 130.0 { 18 } else { 15 };
+        let free = corner.y - y - pad;
         let fits = |font: &Font| {
-            let words = picture.title.split([' ', '-']);
-            words
-                .map(|word| measure(word, *font, 10_000.0).0)
-                .all(|own| own <= wide)
+            let mut words = picture.title.split([' ', '-']);
+            words.all(|word| measure(word, *font, 10_000.0).0 <= wide)
+                && measure(&picture.title, *font, wide).1 <= free
         };
         let font = (10..=sizes).rev().map(Font::Serif).find(fits);
+        room = font.is_some();
         let font = font.unwrap_or(Font::Serif(10));
         let title = NSPoint::new(x + pad, y + pad);
         texts.push(Words::wrapped(
@@ -288,11 +290,11 @@ fn drawn(
     }
     // Its edge shows on a tile of the same colour.
     let edge = mix(cloth, ink, 0.3);
-    vec![
-        flat(at, cloth, radius),
-        outline(at, edge, 1.0, radius),
-        figure.layer(None, Some((ink, line))).into_super(),
-    ]
+    let mut layers = vec![flat(at, cloth, radius), outline(at, edge, 1.0, radius)];
+    if room {
+        layers.push(figure.layer(None, Some((ink, line))).into_super());
+    }
+    layers
 }
 
 /// A colour so much of the way from one to another.
