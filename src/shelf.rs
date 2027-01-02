@@ -177,7 +177,7 @@ fn read(course: &str, book: &Value) -> Book {
         let word = |key: &str| by[key].as_str().unwrap_or_default().to_owned();
         Use {
             university: word("university"),
-            course: word("course"),
+            course: assigned(&word("course")),
             link: Some(word("url")).filter(|link| !link.is_empty()),
         }
     });
@@ -199,9 +199,109 @@ fn read(course: &str, book: &Value) -> Book {
     }
 }
 
+/// The course a department assigns a book for, and when. The reading list also says where that
+/// was found and in which words, which is behind the link.
+fn assigned(text: &str) -> String {
+    const SHORT: usize = 80;
+    if text.chars().count() <= SHORT {
+        return text.into();
+    }
+    let mut said: Vec<String> = Vec::new();
+    for part in split(text, ';') {
+        let (pieces, mut own) = (split(part, ','), Vec::new());
+        for piece in pieces {
+            // What is particular to the source begins small, or quotes it.
+            let (name, told) = piece.split_once(": ").unwrap_or((piece, ""));
+            if !own.is_empty() && source(name) {
+                break;
+            }
+            own.push(aside(if source(told) { name } else { piece }));
+            if source(told) {
+                break;
+            }
+        }
+        let part = own.join(", ");
+        let mut numbers = part.split(|c: char| !c.is_ascii_digit());
+        let dated = numbers.any(|digits| digits.len() == 4 && digits.starts_with("20"));
+        if said.is_empty() || dated && !said.contains(&part) {
+            said.push(part);
+        }
+    }
+    said.truncate(2);
+    said.join("; ")
+}
+
+/// Whether these are words about a source, not the name of a course.
+fn source(words: &str) -> bool {
+    let small = |first: char| first.is_lowercase() || first == '"' || first == '\'';
+    words.starts_with(small) && !words.starts_with("and ")
+}
+
+/// A text without the long asides in brackets. Of a list in brackets its beginning stays.
+fn aside(text: &str) -> String {
+    const SHORT: usize = 40;
+    let mut kept = String::new();
+    let mut rest = text;
+    while let Some((before, inner)) = rest.split_once(" (") {
+        let (inner, after) = inner.split_once(')').unwrap_or((inner, ""));
+        let mut first = inner.split(';').next().unwrap_or_default();
+        while first.chars().count() > SHORT {
+            first = first.rsplit_once(", ").map_or("", |(first, _)| first);
+        }
+        kept += before;
+        if !first.is_empty() && !first.contains("not stated") {
+            kept += &format!(" ({first})");
+        }
+        rest = after;
+    }
+    (kept + rest).trim().into()
+}
+
+/// The pieces between a mark, where it does not stand in brackets.
+fn split(text: &str, mark: char) -> Vec<&str> {
+    let mut depth = 0_i32;
+    let pieces = text.split(move |c| {
+        depth += i32::from(c == '(') - i32::from(c == ')');
+        c == mark && depth == 0
+    });
+    pieces.map(str::trim).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_department_is_told_by_its_course_and_its_term() {
+        let short = "Math 101 Sets, Groups, and Real Analysis, Spring 2024 (course textbook)";
+        assert_eq!(assigned(short), short);
+        let cases = [
+            (
+                "MATH 301, Introduction to Analysis, Fall 2007 (T. Lee), required text (\"most of \
+                 chapters 1, 2; and 9\"); MATH 300, Topics, Spring 2010 (T. Lee), on reserve; the \
+                 page is kept by the library",
+                "MATH 301, Introduction to Analysis, Fall 2007 (T. Lee); MATH 300, Topics, Spring 2010 (T. Lee)",
+            ),
+            (
+                "Math 202B Topology and Analysis II (first-year graduate; about half functional \
+                 analysis), Spring 2025, course page: one of several texts",
+                "Math 202B Topology and Analysis II (first-year graduate), Spring 2025",
+            ),
+            (
+                "Math 101 Sets, Groups, and Real Analysis, PhD exam (term not stated): 'one can \
+                 also consult' it, as the page says",
+                "Math 101 Sets, Groups, and Real Analysis, PhD exam",
+            ),
+            (
+                "18.116 Riemann Surfaces (main text, Spring 2008, the archived page of its own \
+                 instructor, which is not complete)",
+                "18.116 Riemann Surfaces (main text, Spring 2008)",
+            ),
+        ];
+        for (long, told) in cases {
+            assert_eq!(assigned(long), told);
+        }
+    }
 
     #[test]
     fn a_book_is_read_from_its_course() {

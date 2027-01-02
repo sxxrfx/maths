@@ -26,7 +26,9 @@ pub fn day(sheet: &mut Sheet, plan: &Plan, day: Day) {
         0 => month(sheet, plan, day, &|day| on(day).collect()),
         _ => {
             one(sheet, plan, day, &on(day).collect::<Vec<_>>());
-            next(sheet, day, leads.iter().filter_map(|lead| lead.day));
+            if day >= plan.today.date {
+                next(sheet, day, leads.iter().filter_map(|lead| lead.day));
+            }
         }
     });
 }

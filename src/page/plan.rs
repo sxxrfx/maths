@@ -304,7 +304,8 @@ impl<'a> Plan<'a> {
     }
 
     pub fn book_name(&self, subject: usize) -> Option<Piece> {
-        self.own_book(subject).map(|book| book_name(&book))
+        let name = &self.subjects()[subject].name;
+        self.own_book(subject).map(|book| book_name(&book, name))
     }
 
     /// The name of the pages of a section, and the way to them in its book.
@@ -516,9 +517,16 @@ impl<'a> Plan<'a> {
     }
 }
 
-pub fn book_name(book: &Book) -> Piece {
+/// The name of a book beside that of its course. Where both are the same, the author tells them
+/// apart: `Spivak's Calculus`.
+pub fn book_name(book: &Book, course: &str) -> Piece {
+    let title = book.short();
     Piece::Name {
-        text: book.short().into(),
+        text: if title == course && !book.author.is_empty() {
+            format!("{}'s {title}", book.family())
+        } else {
+            title.into()
+        },
         name: called(book),
         act: Act::Go(Page::Book(book.key.clone())),
     }
