@@ -2,7 +2,7 @@
 //! and how the week is going.
 
 use super::{
-    Act, Font, Ground, Ink, Kind, Mark, Page, Picture, Rect, Shape,
+    Act, Font, Ground, Ink, Kind, Mark, Outcome, Page, Picture, Rect, Shape,
     courses::course_entry,
     plan::{self, Plan, called, cover, plural},
     run,
@@ -16,8 +16,12 @@ use crate::{
     today::Lead,
 };
 
-pub fn today(sheet: &mut Sheet, plan: &Plan, ended: bool) {
+pub fn today(sheet: &mut Sheet, plan: &Plan, outcome: &Outcome) {
     let today = plan.today;
+    let ended = *outcome == Outcome::Recorded;
+    if let (Outcome::Discarded(id, minutes), None) = (outcome, &today.clock) {
+        back(sheet, plan, id, *minutes);
+    }
     if today.finished() || ended && today.last.is_some() {
         result(sheet, plan);
     }
@@ -147,6 +151,29 @@ fn result(sheet: &mut Sheet, plan: &Plan) {
     sheet.y += 24.0;
 }
 
+/// The way back to a session that was discarded, should that have been a slip.
+fn back(sheet: &mut Sheet, plan: &Plan, id: &str, minutes: i64) {
+    let mut subjects = plan.subjects().iter();
+    let Some(at) = subjects.position(|row| row.id == id) else {
+        return;
+    };
+    sheet.tile(Ground::Panel, |sheet| {
+        let line = vec![
+            words(format!("Discarded {} of", duration(minutes))),
+            plan.name(at),
+            words("."),
+        ];
+        sheet.flow(line, Font::Body);
+        sheet.y += 6.0;
+        let ago = minutes.to_string();
+        let act = run(&["start", id, "--minutes", &ago, "--quiet"]);
+        let name = "Go on with the discarded session";
+        sheet.link(sheet.x, sheet.y, "Go on with it", name, act);
+        sheet.y += 20.0;
+    });
+    sheet.y += 24.0;
+}
+
 /// What the last session was, and the way to take it back. Without words before it, it stands
 /// under its minutes.
 fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: Option<String>) {
@@ -179,6 +206,15 @@ fn undo(sheet: &mut Sheet, plan: &Plan, id: &str, before: Option<String>) {
 fn ways(sheet: &mut Sheet, plan: &Plan, id: &str) {
     sheet.y += 6.0;
     let mut x = sheet.x;
+    let last = plan.record.sessions.last();
+    if let Some(video) = last.and_then(|last| crate::plan::unwatched(plan.record, last)) {
+        let text = "Mark the video as watched";
+        let act = run(&["video", "done", &video.id.to_string()]);
+        x = sheet.link(x, sheet.y, text, &format!("{text}: {}", video.title), act);
+        if sheet.narrow() {
+            (x, sheet.y) = (sheet.x, sheet.y + 26.0);
+        }
+    }
     if let Some((text, name, act)) = other(plan) {
         x = sheet.link(x, sheet.y, text, &name, act);
     }
@@ -646,15 +682,21 @@ fn parts(plan: &Plan, place: Place) -> Vec<Part> {
     let section = &subject.sections[place.1];
     let here = Act::Go(plan.section_page(place));
     let mut parts = Vec::new();
-    let video = plan.video_for(place).filter(|video| video.status == "todo");
+    let watched = crate::plan::watched(plan.record, &subject.id, plan.today.date);
+    let next = || plan.video_for(place).filter(|video| video.status == "todo");
+    let video = watched.or_else(next);
     let long = video.map_or(0, |video| video.minutes.unwrap_or(WATCH).max(1));
     let watch = if long > WHOLE.0 { WHOLE.1 } else { long };
     if let Some(video) = video {
         let title = plan::title(video);
         parts.push(Part {
             minutes: watch,
-            title: "Watch",
-            under: if long > watch {
+            title: if watched.is_some() {
+                "Watched"
+            } else {
+                "Watch"
+            },
+            under: if long > watch && watched.is_none() {
                 format!("Part of {title}")
             } else {
                 title.into()
@@ -910,6 +952,10 @@ fn week(sheet: &mut Sheet, plan: &Plan) {
     let minutes: i64 = days.iter().map(|(minutes, _)| minutes).sum();
     let left = days.iter().map(|(minutes, planned)| planned - minutes);
     let left: i64 = left.filter(|minutes| *minutes > 0).sum();
+    if minutes + left == 0 {
+        // As on the weekend before the first course begins.
+        return;
+    }
     let most = days.iter().map(|(minutes, planned)| minutes.max(planned));
     let most = most.max().copied().unwrap_or(1).max(1) as f64;
     let tile = sheet.tile(Ground::Blue, |sheet| {

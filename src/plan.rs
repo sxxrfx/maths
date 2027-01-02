@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use crate::{
     day::Day,
-    record::{Exam, Record, Turn, Video},
+    record::{Exam, Record, Session, Turn, Video},
     store::{Result, refuse},
 };
 
@@ -15,6 +15,8 @@ const CHECK_GAP: i64 = 3;
 const SECURE_PERCENT: i64 = 70;
 /// The longest one sitting counts for, in case a session was left running.
 pub const LONGEST: i64 = 180;
+/// How many minutes ago a session that goes on may have begun: a day.
+pub const AGO: i64 = 24 * 60;
 
 #[derive(Debug, Clone, Default)]
 pub struct Subject {
@@ -248,6 +250,40 @@ pub fn video<'r>(record: &'r Record, subject: &str, section: i64) -> Option<&'r 
     })
 }
 
+/// The video that was watched for the sitting a course is at. One goes with each sitting, so the
+/// next sitting has had its own once more were watched on a day than sittings recorded.
+pub fn watched<'r>(record: &'r Record, subject: &str, day: Day) -> Option<&'r Video> {
+    seen(record, subject, day)
+        .skip(sat(record, subject, day))
+        .last()
+}
+
+/// The video of a course's last sitting on a day, if nobody said that it was watched.
+pub fn unwatched<'r>(record: &'r Record, last: &Session) -> Option<&'r Video> {
+    let (subject, section) = (last.subject.as_deref()?, last.section?);
+    let seen = seen(record, subject, last.day).count();
+    let missing = last.kind == "study" && seen < sat(record, subject, last.day);
+    let video = video(record, subject, section).filter(|_| missing);
+    video.filter(|video| video.status == "todo")
+}
+
+/// The videos of a course that were watched on a day.
+fn seen<'r>(record: &'r Record, subject: &str, day: Day) -> impl Iterator<Item = &'r Video> {
+    let own = move |video: &&Video| {
+        video.subject == subject && video.status == "done" && video.done_on == Some(day)
+    };
+    record.videos.iter().filter(own)
+}
+
+/// How often a course was studied on a day without the tutor, who has no video to go with.
+fn sat(record: &Record, subject: &str, day: Day) -> usize {
+    let own = |row: &&Session| {
+        let study = row.kind == "study" && row.section.is_some();
+        study && row.day == day && row.subject.as_deref() == Some(subject)
+    };
+    record.sessions.iter().filter(own).count()
+}
+
 /// The subjects of the plan in their order, each with its sections and checks.
 pub fn subjects(record: &Record) -> Vec<Subject> {
     let mut tallies: HashMap<i64, [i64; 4]> = HashMap::new();
@@ -479,5 +515,10 @@ pub fn start_clock(record: &mut Record, now: i64, subject: &Subject, step: &Step
 impl Clock {
     pub fn minutes(&self, now: i64) -> i64 {
         ((now - self.since) / 60).max(0)
+    }
+
+    /// The same for a session that was discarded, if it is worth going on with.
+    pub fn lost(&self, now: i64) -> Option<i64> {
+        Some(self.minutes(now)).filter(|minutes| (1..=AGO).contains(minutes))
     }
 }

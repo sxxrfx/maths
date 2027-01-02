@@ -56,6 +56,19 @@ days 1
 stop
 subject geo /log/0/minutes = 180
 
+== a session that was discarded by mistake goes on with its minutes
+start geo --quiet
+discard geo :: Forgot the session.
+start geo --minutes 55 --quiet
+! start geo --minutes 55 --quiet
+discard geo :: `maths start geo --minutes 55`
+start geo --minutes 55 --quiet
+stop geo
+subject geo /log/0/minutes = 55
+! start geo --minutes -5
+! start geo --minutes 1441
+! start geo --minutes soon
+
 == undo puts everything back
 keep before
 log num 50 --note once
@@ -455,6 +468,22 @@ video done 4
 subject geo /videos/0/done = true
 video todo 4
 subject geo /videos/0/done = false
+
+== a sitting has one video, and the next one waits for the next sitting
+add video subject=geo title=One url=https://example.org/1 :: 4
+add video subject=geo title=Two url=https://example.org/2 :: 5
+first geo
+start geo --quiet
+today /next/video/title = One
+video done 4
+today /next/video = null
+stop geo --minutes 50
+first geo
+today /next/video/title = Two
+video done 5
+video todo 5
+days 1
+today /next/video/title = Two
 
 == the reading list takes changes and refuses nonsense
 add book course=num title=Second plan=1 :: 9

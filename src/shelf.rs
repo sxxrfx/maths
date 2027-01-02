@@ -115,6 +115,19 @@ pub fn load(record: &Record) -> Result<Vec<Book>> {
             });
         }
     }
+    // Some chapters of a book have the cover of the whole.
+    let whole = |book: &Book| {
+        let (title, _) = book.title.split_once(", chapters ")?;
+        let mut own = shelf.iter().filter(|other| other.author == book.author);
+        own.find(|other| other.title == title)?.cover.clone()
+    };
+    let covers: Vec<_> = shelf
+        .iter()
+        .map(|book| book.cover.clone().or_else(|| whole(book)))
+        .collect();
+    for (book, cover) in shelf.iter_mut().zip(covers) {
+        book.cover = cover;
+    }
     Ok(shelf)
 }
 

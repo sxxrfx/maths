@@ -18,6 +18,7 @@ use crate::{
 pub const HELP: &str = "\
 maths                              what to do next (also: maths today)
 maths start [subject]              start it: opens the tutor and the book, and the clock runs
+           [--minutes 20]          it began so long ago  [--quiet] opens nothing
 maths stop [subject] [--finish]    record the session; --finish when the section is done
            [--passed|--failed]     for a check  [--score 4/5] [--minutes 50] [--note ...]
 maths discard [subject]            forget the session that is running
@@ -488,10 +489,10 @@ fn open(store: &Store, id: &str, what: Option<&str>, label: Option<&str>) -> Res
         file,
         page,
     });
-    // One that was watched is opened again only for a section that is named.
+    // One that was watched is opened again only in its own sitting, or for a section that is named.
     let video = match section {
         Some(section) if label.is_some() => plan::video(&store.record, id, section.id),
-        _ => subject.video.as_ref(),
+        _ => plan::watched(&store.record, id, today.date).or(subject.video.as_ref()),
     };
     let video = video.map(|video| launch::Target::Web(video.url.clone()));
     let wanted = match what {
@@ -590,9 +591,9 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
     match verb {
         "start" => {
             let subject = args.take();
-            let quiet = args.flag("quiet");
+            let (quiet, ago) = (args.flag("quiet"), args.number("minutes")?);
             args.finish()?;
-            start(store, subject.as_deref(), quiet)
+            start(store, subject.as_deref(), ago.unwrap_or(0), quiet)
         }
         "stop" => stop(store, args),
         "discard" => {
@@ -602,11 +603,19 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
                 return refuse("No session is running.");
             }
             let subjects = plan::subjects(record);
-            if let Some(clock) = plan::clock(record, &subjects) {
+            let clock = plan::clock(record, &subjects);
+            if let Some(clock) = &clock {
                 reach(record, meant.as_deref(), &clock.subject, "is running")?;
             }
             record.set("clock", None);
-            Ok(Output::said("Forgot the session."))
+            let lost = clock.and_then(|clock| Some((clock.lost(store.now)?, clock.subject)));
+            Ok(Output::said(match lost {
+                Some((minutes, id)) => format!(
+                    "Forgot the session of {}. `maths start {id} --minutes {minutes}` goes on with it.",
+                    duration(minutes)
+                ),
+                None => "Forgot the session.".into(),
+            }))
         }
         "log" => log(store, args),
         "undo" => {
@@ -834,7 +843,11 @@ fn last(record: &Record) -> String {
     })
 }
 
-fn start(store: &mut Store, id: Option<&str>, quiet: bool) -> Result<Output> {
+/// Starts the clock, or puts it to where it would be had it started so many minutes ago.
+fn start(store: &mut Store, id: Option<&str>, ago: i64, quiet: bool) -> Result<Output> {
+    if !(0..=plan::AGO).contains(&ago) {
+        return refuse("A session began no more than a day ago: --minutes 0 to 1440.");
+    }
     let today = Today::load(store);
     if let Some(clock) = &today.clock {
         return refuse(format!(
@@ -856,7 +869,7 @@ fn start(store: &mut Store, id: Option<&str>, quiet: bool) -> Result<Output> {
         }
     };
     let subject = &today.subjects[index];
-    plan::start_clock(&mut store.record, store.now, subject, &step);
+    plan::start_clock(&mut store.record, store.now - ago * 60, subject, &step);
     let mut output = Output::said(format!("Started {}.", subject.name));
     if !quiet {
         // The tutor comes last, so it is the window in front.

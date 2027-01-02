@@ -164,7 +164,8 @@ impl<'a> Sheet<'a> {
         self.y += 6.0;
     }
 
-    /// Words and names one after another, on as many lines as they need.
+    /// Words and names one after another, on as many lines as they need. A line never ends at a
+    /// space that does not break, and that is written as any other.
     pub fn flow(&mut self, pieces: Vec<Piece>, font: Font) {
         let (left, right) = (self.x, self.x + self.w);
         let space = self.wide("a a", font) - self.wide("aa", font);
@@ -223,6 +224,7 @@ impl<'a> Sheet<'a> {
                 }
                 let w = whole.min(right - x);
                 let ink = if act.is_some() { Ink::Pen } else { Ink::Soft };
+                let words = words.replace('\u{a0}', " ");
                 let item = self.text(x, self.y, w, &words, font, ink);
                 item.name = if act.is_some() { name } else { words };
                 item.act = act;
@@ -248,7 +250,7 @@ impl<'a> Sheet<'a> {
                 if !part.is_empty() {
                     part.push(' ');
                 }
-                part.push_str(word);
+                part.push_str(&word.replace('\u{a0}', " "));
                 // As wide as it is drawn, not as its words are one by one.
                 x = start + self.wide(&part, font) + space;
             }

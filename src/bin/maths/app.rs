@@ -20,8 +20,9 @@ use maths::{
     command,
     day::Day,
     launch,
-    page::{self, Act, Content, Item, LEAST, Laid, Page, Shape, USUAL},
-    pictures, plan,
+    page::{self, Act, Content, Item, LEAST, Laid, Outcome, Page, Shape, USUAL},
+    pictures,
+    plan::{self, Clock},
     record::Record,
     socket,
     store::{self, Error, Result, Store, refuse},
@@ -167,8 +168,10 @@ pub struct State {
     asked: Cell<Option<Instant>>,
     /// Sessions today, as far as the open panel knows.
     sessions: Cell<Option<i64>>,
-    /// A session ended while the panel was open, and its result is shown until the next begins.
-    ended: Cell<bool>,
+    /// What became of the last session while the panel was open, shown until the next begins.
+    outcome: RefCell<Outcome>,
+    /// The session that was under way at the last look.
+    clock: RefCell<Option<Clock>>,
     /// Pages whose charts have appeared before; they are simply there from then on.
     seen: RefCell<Vec<Page>>,
 }
@@ -274,7 +277,7 @@ impl First {
             let page = lay_out(
                 home,
                 &Page::Today,
-                false,
+                &Outcome::Open,
                 false,
                 None,
                 kept_size().width,
@@ -328,7 +331,8 @@ impl App {
             opening: Cell::new(0),
             asked: Cell::new(None),
             sessions: Cell::new(None),
-            ended: Cell::new(false),
+            outcome: RefCell::default(),
+            clock: RefCell::default(),
             seen: RefCell::default(),
         });
         // SAFETY: NSObject's own initializer.
@@ -497,7 +501,7 @@ impl App {
         lay_out(
             &state.home,
             &state.page.borrow(),
-            state.ended.get(),
+            &state.outcome.borrow(),
             !state.before.borrow().is_empty(),
             state.notice.borrow().as_deref(),
             width,
@@ -594,8 +598,16 @@ impl App {
         let before = state.sessions.replace(Some(today.done));
         let result = before.is_some_and(|before| today.done > before);
         let undone = before.is_some_and(|before| today.done < before);
-        if result || undone || today.clock.is_some() {
-            state.ended.set(result);
+        let gone = state.clock.replace(today.clock.clone());
+        if result {
+            state.outcome.replace(Outcome::Recorded);
+        } else if undone || today.clock.is_some() {
+            state.outcome.take();
+        } else if let Some(clock) = gone
+            && let Some(minutes) = clock.lost(today.now)
+        {
+            let discarded = Outcome::Discarded(clock.subject, minutes);
+            state.outcome.replace(discarded);
         }
         result
     }
@@ -762,7 +774,8 @@ impl App {
             covers::forget();
             self.ivars().notice.take();
             self.ivars().sessions.take();
-            self.ivars().ended.take();
+            self.ivars().outcome.take();
+            self.ivars().clock.take();
             // Whatever closed it may still have something to do.
             DispatchQueue::main().exec_async(|| _ = with(App::rest));
         }
@@ -1475,7 +1488,7 @@ fn kept_size() -> NSSize {
 fn lay_out(
     home: &PathBuf,
     page: &Page,
-    ended: bool,
+    outcome: &Outcome,
     back: bool,
     notice: Option<&str>,
     width: f64,
@@ -1487,7 +1500,7 @@ fn lay_out(
             record: &store.record,
             today,
             page,
-            ended,
+            outcome,
             back,
         }),
         Err(Error::Missing(_)) => {

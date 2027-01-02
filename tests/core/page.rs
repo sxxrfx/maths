@@ -5,7 +5,10 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use super::{Chance, Trial, words};
 use crate::{
     day::Day,
-    page::{Act, Content, Font, Ground, Ink, Item, Laid, NARROW, Page, Shape, has, lay_out},
+    page::{
+        Act, Content, Font, Ground, Ink, Item, Laid, NARROW, Outcome, Page, Shape, has, lay_out,
+    },
+    record::Video,
     shelf,
 };
 
@@ -71,12 +74,21 @@ fn laid(content: &Content, width: f64) -> Vec<Item> {
 }
 
 fn shown(trial: &Trial, page: &Page, ended: bool, width: f64) -> Vec<Item> {
+    let outcome = if ended {
+        Outcome::Recorded
+    } else {
+        Outcome::Open
+    };
+    after(trial, page, &outcome, width)
+}
+
+fn after(trial: &Trial, page: &Page, outcome: &Outcome, width: f64) -> Vec<Item> {
     let (record, today) = (trial.record(), trial.today());
     let content = Content::Plan {
         record: &record,
         today: &today,
         page,
-        ended,
+        outcome,
         back: true,
     };
     laid(&content, width)
@@ -251,6 +263,30 @@ fn a_button_that_ends_or_takes_back_a_session_names_its_course() {
     named("geo", &["stop", "discard"]);
     trial.ok("discard\nlog review 20");
     named("review", &["undo"]);
+}
+
+#[test]
+fn a_discarded_session_can_go_on() {
+    let trial = Trial::new();
+    let discarded = Outcome::Discarded("geo".into(), 55);
+    let way = |width| {
+        let items = after(&trial, &Page::Today, &discarded, width);
+        let mut acts = items.into_iter().filter_map(|item| item.act);
+        acts.find(|act| matches!(act, Act::Run(words) if words.iter().any(|word| word == "55")))
+    };
+    for width in WIDTHS {
+        let Some(Act::Run(words)) = way(width) else {
+            panic!("no way back at {width}");
+        };
+        trial.ok(&words.join(" "));
+        assert_eq!(way(width), None, "it goes on already");
+        let clock = trial.today().clock.unwrap();
+        assert_eq!(
+            (&*clock.subject, clock.minutes(trial.today().now)),
+            ("geo", 55)
+        );
+        trial.ok("discard geo");
+    }
 }
 
 #[test]
@@ -998,6 +1034,103 @@ fn the_next_video_is_marked() {
         .id;
     trial.ok(&format!("video done {first}"));
     assert!(videos().contains("Next, 7 min"), "{}", videos());
+}
+
+/// A sitting asks for one video. Once it was watched it stays there as watched, and who forgot to
+/// say so is asked when the sitting has ended.
+#[test]
+fn a_sitting_asks_for_one_video() {
+    const ASKED: &str = "Mark the video as watched: Channel: First";
+    let trial = Trial::new();
+    trial.ok("add video subject=geo \"title=Channel: First\" url=https://example.org/1 minutes=9");
+    trial.ok("add video subject=geo \"title=Channel: Second\" url=https://example.org/2 minutes=7");
+    let first = |row: &&Video| row.title.ends_with("First");
+    let first = trial.record().videos.iter().find(first).unwrap().id;
+    let text = || told(&today(&trial));
+    trial.ok("first geo\nstart geo --quiet");
+    assert!(text().contains("9 min Watch First"), "{}", text());
+    trial.ok(&format!("video done {first}"));
+    assert!(text().contains("9 min Watched First"), "{}", text());
+    trial.ok("stop geo --minutes 50");
+    assert!(!names(&today(&trial)).contains(&ASKED));
+    trial.ok(&format!("video todo {first}"));
+    for ended in [true, false] {
+        let items = shown(&trial, &Page::Today, ended, USUAL);
+        let asked = items.iter().find(|item| item.name == ASKED);
+        let done = ["video", "done", &first.to_string()].map(String::from);
+        let asked = asked.and_then(|item| item.act.clone());
+        assert_eq!(asked, Some(Act::Run(done.to_vec())), "{ended}");
+    }
+    trial.ok(&format!("video done {first}\nfirst geo"));
+    assert!(!names(&today(&trial)).contains(&ASKED));
+    assert!(text().contains("7 min Watch Second"), "{}", text());
+}
+
+#[test]
+fn chapters_of_a_book_have_its_cover() {
+    let trial = Trial::new();
+    for (author, title) in [("One", "chapters 2-3"), ("Two", "chapters 4-5")] {
+        trial.ok(&format!(
+            "add book course=later author={author} \"title=A Book of Numbers, {title}\""
+        ));
+    }
+    let shelf = shelf::load(&trial.record()).unwrap();
+    let parts = shelf
+        .iter()
+        .filter(|book| book.title.contains(", chapters"));
+    let covers: Vec<_> = parts.map(|book| book.cover.as_deref()).collect();
+    assert_eq!(covers, [Some("https://example.org/c.jpg"), None]);
+}
+
+/// Before the first course has begun there is no week to tell of.
+#[test]
+fn a_week_without_study_or_a_plan_is_left_out() {
+    const WEEK: &str = "This week in the calendar";
+    let trial = Trial::new();
+    trial.ok("pace 1 1 1 1 1 1 1");
+    assert!(names(&today(&trial)).contains(&WEEK));
+    trial.ok("pace 1 0 0 0 0 0 0");
+    assert!(!names(&today(&trial)).contains(&WEEK));
+}
+
+/// Courses stand two and two rather than three and one.
+#[test]
+fn no_course_stands_alone_in_its_row() {
+    let trial = Trial::new();
+    trial.ok("add subject id=alg name=Algebra\nadd subject id=top name=Topology");
+    let items = shown(&trial, &Page::Courses, false, 1440.0);
+    let names = ["Numbers", "Géométrie", "Algebra", "Topology"];
+    let tops = names.map(|name| {
+        let item = items.iter().find(|item| item.name == name);
+        item.unwrap_or_else(|| panic!("{name}: {:?}", self::names(&items)))
+            .at
+            .y
+    });
+    let alone = |top: &f64| {
+        tops.iter()
+            .filter(|other| (*other - top).abs() < 30.0)
+            .count()
+    };
+    assert!(tops.iter().all(|top| alone(top) == 2), "{tops:?}");
+}
+
+#[test]
+fn page_numbers_stay_in_one_line() {
+    let trial = full();
+    trial.ok("discard\nset section geo/A page=210\nset section geo/B page=224\nfirst geo");
+    let mut told = 0;
+    for width in (440..1400).step_by(8) {
+        for item in shown(&trial, &of("2026-12-25"), false, f64::from(width)) {
+            let Shape::Text { text, .. } = &item.shape else {
+                continue;
+            };
+            if let Some((_, numbers)) = text.split_once("Pages") {
+                assert!(numbers.starts_with(" 210 to 223"), "at {width}: {text}");
+                told += 1;
+            }
+        }
+    }
+    assert!(told > 100, "{told}");
 }
 
 /// The word before a name goes to the next line with it.

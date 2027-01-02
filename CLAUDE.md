@@ -19,7 +19,7 @@ The courses are a list, not a timetable. The first turn in the list waits until 
 | When | Command |
 |---|---|
 | Start of a session | `maths` says what is next, what follows, and which checks are open |
-| Studying starts | `maths start [subject]` opens the tutor and the book, and the clock runs |
+| Studying starts | `maths start [subject]` opens the tutor and the book, and the clock runs. `--minutes <n>` when it began so long ago |
 | Studying ends | `maths stop <subject>`, with `--finish` when the section is done, `--minutes <n>` when the clock is wrong, `--note "..."` |
 | It was not started with `maths start` | `maths log <subject> <minutes> [--finish] [--kind tutor] [--day YYYY-MM-DD]`; `maths log review <minutes>` for review |
 | Recorded by mistake | `maths undo <subject>` takes back the last session, its finished section, the result of its check and its turn. With your subject's name, `stop`, `discard` and `undo` never reach a session of another thread |
