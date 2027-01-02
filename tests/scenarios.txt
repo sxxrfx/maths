@@ -198,7 +198,8 @@ check num passed
 today /next/step = final
 check geo passed
 subject geo /status = done
-next num num num num
+# Its last assessment is the last turn that is left.
+next num
 
 == a final assessment finishes its course however it is named
 add exam subject=geo title=Final kind=final
@@ -277,6 +278,58 @@ stop num --finish --minutes 75
 unit todo num 1.2
 subject num /sections/1/done = false
 subject num /minutes = 125
+
+== a check that was passed is not taken away by a wrong number
+unit done num 1.2
+days 3
+check 2 passed --score 4/5 :: 1 Whole numbers: passed, 4/5.
+check 2 passed --score 5/5
+days 1
+keep passed
+! check 2 failed --score 1/5 :: --again
+same passed
+check 2 failed --score 1/5 --again
+subject num /checks/0/score = 5/5
+subject num /checks/1/score = 1/5
+# The last attempt counts, so it comes back.
+days 3
+first num
+today /next/title = Check: 1 Whole numbers
+unit done geo A
+unit done geo B
+check geo passed
+days 1
+! check geo passed :: --again
+
+== a check waits for the sections it is about
+! check 2 passed --score 4/5 :: 1 section to go
+unit done num 1.2
+! check 2 passed --score 6/5 :: 4/5
+! check 2 passed --score good :: 4/5
+check 2 passed --score 4.5/5
+
+== a list of exercises is not one exercise
+exercise add geo A 6,7,8 "9(a,b)" --difficulty medium
+! exercise add geo A 1-5 --difficulty routine :: Write each of them
+exercise mark geo A 6, 7 unaided
+subject geo /sections/0/exercises/0/label = 6
+subject geo /sections/0/exercises/1/result = unaided
+subject geo /sections/0/exercises/3/label = 9(a,b)
+skill set geo Seeing 2
+skill set geo seeing 4
+subject geo /skills/0/level = 4
+subject geo /skills/0/name = Seeing
+subject geo /skills/1 = null
+
+== taking a session back says what goes with it
+start geo --quiet
+stop geo --finish
+undo geo :: A Points is open again
+unit done num 1.2
+days 3
+start num --quiet
+stop num --passed --score 4/5
+undo num :: 1 Whole numbers, passed, 4/5
 
 == a course without sections has nothing to check
 add subject id=topo name=Topology
@@ -383,6 +436,8 @@ subject geo Z /needs = []
 add video subject=num section=2.1 title=Halving url=https://example.org/h :: 4
 ! add video subject=num section=9.9 title=x url=https://example.org/x
 first num
+today /next/video = null
+unit done num 1.2
 today /next/video/title = Halving
 video done 4
 today /next/video = null

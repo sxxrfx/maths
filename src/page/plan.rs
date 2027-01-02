@@ -291,18 +291,7 @@ impl<'a> Plan<'a> {
     /// What to watch before a section: its own, or the next one of its course.
     pub fn video_for(&self, place: Place) -> Option<&'a Video> {
         let subject = &self.subjects()[place.0];
-        let section = subject.sections[place.1].id;
-        let videos = || self.record.videos.iter();
-        let own = |video: &&Video| video.section == Some(section);
-        let fresh = |video: &&Video| video.status == "todo";
-        videos()
-            .filter(own)
-            .find(fresh)
-            .or_else(|| videos().find(own))
-            .or_else(|| {
-                let open = |video: &&Video| video.subject == subject.id && video.section.is_none();
-                videos().filter(open).find(fresh)
-            })
+        crate::plan::video(self.record, &subject.id, subject.sections[place.1].id)
     }
 
     pub fn videos_of(&self, subject: &str) -> Vec<&'a Video> {

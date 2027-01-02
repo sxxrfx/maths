@@ -51,7 +51,7 @@ pub fn check_entry(plan: &Plan, subject: usize, chapter: &str) -> Entry {
 
 /// A check that is on no chapter as a line.
 pub fn exam_entry(plan: &Plan, exam: &Exam) -> Entry {
-    let state = result(exam);
+    let state = exam.result();
     let passed = exam.status == "passed";
     Entry {
         mark: Some(if passed { Mark::Done } else { Mark::Open }),
@@ -67,17 +67,6 @@ pub fn exam_entry(plan: &Plan, exam: &Exam) -> Entry {
 pub fn exam_title(exam: &Exam) -> String {
     let chapter = exam.chapter.as_ref().filter(|_| exam.kind == "chapter");
     chapter.map_or_else(|| exam.title.clone(), |chapter| format!("Check: {chapter}"))
-}
-
-/// `Passed, 4/5`.
-pub fn result(exam: &Exam) -> String {
-    let word = match exam.status.as_str() {
-        "passed" => "Passed",
-        "failed" => "Not passed",
-        _ => return "Not taken".into(),
-    };
-    let score = exam.score.as_ref().filter(|score| !score.is_empty());
-    score.map_or_else(|| word.into(), |score| format!("{word}, {score}"))
 }
 
 // ---- A section ---------------------------------------------------------------
@@ -433,7 +422,7 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
             (words, state.open)
         }
         None => exam.map_or((String::new(), false), |exam| {
-            (result(exam), exam.status != "passed")
+            (exam.result(), exam.status != "passed")
         }),
     };
     let taken: Vec<&&Exam> = exams
@@ -441,7 +430,7 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
         .filter(|exam| exam.status != "upcoming")
         .collect();
     // The one result is the large one already. Only its day is missing.
-    let told = matches!(taken[..], [exam] if result(exam) == state);
+    let told = matches!(taken[..], [exam] if exam.result() == state);
     let once = taken
         .first()
         .filter(|_| told)
@@ -519,10 +508,10 @@ pub fn check(sheet: &mut Sheet, plan: &Plan, key: &str) {
                 name: format!(
                     "{}, {}",
                     day.map_or_else(String::new, |day| day.long()),
-                    result(exam)
+                    exam.result()
                 ),
                 title,
-                right: result(exam),
+                right: exam.result(),
                 act: day.map(|day| Act::Go(Page::Day(day))),
                 ..Entry::default()
             }

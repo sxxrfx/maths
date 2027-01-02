@@ -32,7 +32,7 @@ maths unit done|todo <subject> <section>
 maths exercise add <subject> <section> <labels...> --difficulty routine|medium|hard
 maths exercise mark <subject> <section> <labels...> unaided|hint|unsolved|assigned
 maths skill set <subject> <skill> <0-5>
-maths check <subject|number> passed|failed [--score 4/5]
+maths check <subject|number> passed|failed [--score 4/5] [--again]
 maths video done|todo <number>
 maths courses                      the whole path; `maths course <id>` shows its books
 
@@ -183,7 +183,7 @@ fn read(store: &Store, verb: &str, mut args: Args, as_json: bool) -> Result<Outp
         }
         "order" => {
             let order: Vec<String> = plan::rotation(record).iter().map(turn_word).collect();
-            let next = plan::upcoming(record, order.len(), None);
+            let next: Vec<_> = plan::upcoming(record, None).take(order.len()).collect();
             let next: Vec<String> = next.iter().map(turn_word).collect();
             let text = format!(
                 "One round: {}\nFrom here:  {}\n",
@@ -304,7 +304,10 @@ fn subject_page(record: &Record, id: &str, as_json: bool) -> Result<Output> {
         _ = writeln!(text, "\n{chapter}");
         for section in sections {
             let mark = if section.done { "■" } else { "□" };
-            let note = section.exercises();
+            let mut note = section.exercises();
+            if section.unsolved() > 0 {
+                _ = write!(note, ", {} unsolved", section.unsolved());
+            }
             let gap = if note.is_empty() { "" } else { ",  " };
             _ = writeln!(
                 text,
@@ -319,6 +322,22 @@ fn subject_page(record: &Record, id: &str, as_json: bool) -> Result<Output> {
             _ = writeln!(text, "  {level}/5 {name}");
         }
     }
+    if !subject.exams.is_empty() {
+        text += "\nChecks\n";
+        for exam in &subject.exams {
+            let day = exam.taken_on.map(|day| format!(", {day}"));
+            _ = writeln!(
+                text,
+                "  {:<3} {}: {}{}",
+                exam.id,
+                exam.name(),
+                exam.result().to_lowercase(),
+                day.unwrap_or_default()
+            );
+        }
+    }
+    let own = |row: &&Session| row.subject.as_deref() == Some(id);
+    text += &sittings(record, own);
     let json = as_json.then(|| {
         let mut json = subject_json(subject);
         json["sections"] = (0..subject.sections.len())
@@ -350,6 +369,31 @@ fn subject_page(record: &Record, id: &str, as_json: bool) -> Result<Output> {
         json
     });
     Ok(Output::new(text, json))
+}
+
+/// The last of these sessions, the newest first, each with its section and its note.
+fn sittings(record: &Record, own: impl Fn(&&Session) -> bool) -> String {
+    const SHOWN: usize = 5;
+    let mut sessions: Vec<_> = record.sessions.iter().filter(own).collect();
+    sessions.sort_by_key(|row| std::cmp::Reverse((row.day, row.id)));
+    let mut text = String::new();
+    if !sessions.is_empty() {
+        text += "\nLast sessions\n";
+    }
+    for row in sessions.into_iter().take(SHOWN) {
+        let section = record
+            .sections
+            .iter()
+            .find(|one| Some(one.id) == row.section);
+        let exam = record.exams.iter().find(|one| Some(one.id) == row.exam);
+        let what = section.map(|one| one.label.clone());
+        let what = what.or_else(|| exam.map(|one| format!("check of {}", one.name())));
+        let parts = [Some(duration(row.minutes)), what];
+        let note = Some(row.note.clone()).filter(|note| !note.is_empty());
+        let parts: Vec<_> = parts.into_iter().chain([note]).flatten().collect();
+        _ = writeln!(text, "  {}  {}", row.day, parts.join(", "));
+    }
+    text
 }
 
 fn section_json(subjects: &[Subject], place: Place, exercises: &[Exercise]) -> Value {
@@ -410,6 +454,7 @@ fn section_page(record: &Record, id: &str, label: &str, as_json: bool) -> Result
             one.label, one.difficulty, one.result
         );
     }
+    text += &sittings(record, |row| row.section == Some(section.id));
     let json = as_json.then(|| section_json(&subjects, place, &record.exercises));
     Ok(Output::new(text, json))
 }
@@ -442,10 +487,12 @@ fn open(store: &Store, id: &str, what: Option<&str>, label: Option<&str>) -> Res
         .file
         .clone()
         .map(|file| launch::Target::Book { file, page });
-    let video = subject
-        .video
-        .as_ref()
-        .map(|video| launch::Target::Web(video.url.clone()));
+    // One that was watched is opened again only for a section that is named.
+    let video = match section {
+        Some(section) if label.is_some() => plan::video(&store.record, id, section.id),
+        _ => subject.video.as_ref(),
+    };
+    let video = video.map(|video| launch::Target::Web(video.url.clone()));
     let wanted = match what {
         // The tutor comes last, so it is the window in front.
         None => vec![book, tutor],
@@ -611,7 +658,7 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
         "exercise" => exercise(store, args),
         "skill" => {
             let (what, subject) = (args.need("set")?, args.need("which subject")?);
-            let (name, level) = (
+            let (mut name, level) = (
                 args.need("which skill")?,
                 number(&args.need("a level from 0 to 5")?)?,
             );
@@ -621,7 +668,15 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
             }
             named(&plan::subjects(record), &subject)?;
             let skills = &mut record.skills;
-            skills.retain(|row| row.subject != subject || row.name != name);
+            // One skill, however it is typed.
+            let same = |row: &Skill| {
+                row.subject == subject && row.name.to_lowercase() == name.to_lowercase()
+            };
+            if let Some(known) = skills.iter().find(|row| same(row)) {
+                let known = known.name.clone();
+                skills.retain(|row| !same(row));
+                name = known;
+            }
             skills.push(Skill {
                 subject,
                 name: name.clone(),
@@ -637,9 +692,9 @@ fn write(store: &mut Store, verb: &str, mut args: Args) -> Result<Output> {
                 "failed" => false,
                 other => return refuse(format!("Say passed or failed, not {other}.")),
             };
-            let score = args.option("score");
+            let (score, again) = (args.option("score"), args.flag("again"));
             args.finish()?;
-            check(store, &which, passed, score)
+            check(store, &which, passed, score, again)
         }
         "video" => {
             let done = match args.need("done or todo")?.as_str() {
@@ -1033,6 +1088,22 @@ fn log(store: &mut Store, mut args: Args) -> Result<Output> {
     )))
 }
 
+/// What goes with a session that is taken back: the section it finished, the result of its check.
+fn reopens(record: &Record, last: &Session) -> String {
+    let section = record.sections.iter().filter(|_| last.finished);
+    let section = section.into_iter().find(|row| Some(row.id) == last.section);
+    let exam = record.exams.iter().find(|row| Some(row.id) == last.exam);
+    match (section, exam) {
+        (Some(row), _) => format!(" {} {} is open again.", row.label, row.title),
+        (_, Some(exam)) => format!(
+            " Its check went with it: {}, {}.",
+            exam.name(),
+            exam.result().to_lowercase()
+        ),
+        _ => String::new(),
+    }
+}
+
 fn undo(record: &mut Record, meant: Option<&str>) -> Result<Output> {
     let Some(last) = record.sessions.pop() else {
         return refuse("Nothing is recorded yet.");
@@ -1040,6 +1111,7 @@ fn undo(record: &mut Record, meant: Option<&str>) -> Result<Output> {
     let there = last.subject.as_deref().unwrap_or("review");
     reach(record, meant, there, "was recorded last")?;
     let name = name(record, there);
+    let opened = reopens(record, &last);
     if let (Some(section), true) = (last.section, last.finished) {
         reopen(record, section);
     }
@@ -1051,9 +1123,28 @@ fn undo(record: &mut Record, meant: Option<&str>) -> Result<Output> {
         plan::give_back(record, at, Turn { subject, kind });
     }
     Ok(Output::said(format!(
-        "Took back {} of {name}.",
-        duration(last.minutes)
+        "Took back {} of {name} on {}.{opened}",
+        duration(last.minutes),
+        last.day
     )))
+}
+
+/// The labels in `6,7,8`. A comma in brackets belongs to its label: `3(a,b)`.
+fn listed(text: &str) -> Vec<String> {
+    let mut deep = 0_i32;
+    let parts = text.split(|letter| {
+        deep += i32::from(letter == '(') - i32::from(letter == ')');
+        letter == ',' && deep == 0
+    });
+    let parts = parts.map(|part| part.trim().to_owned());
+    parts.filter(|part| !part.is_empty()).collect()
+}
+
+/// Whether this is `1-5`, from one number to a higher one.
+fn range(label: &str) -> bool {
+    let ends = label.split_once(['-', '–']);
+    let ends = ends.and_then(|(from, to)| Some((from.parse().ok()?, to.parse().ok()?)));
+    ends.is_some_and(|(from, to): (u32, u32)| from < to)
 }
 
 fn exercise(store: &mut Store, mut args: Args) -> Result<Output> {
@@ -1069,6 +1160,12 @@ fn exercise(store: &mut Store, mut args: Args) -> Result<Output> {
     let mut labels = args.rest();
     args.finish()?;
     let result = if what == "mark" { labels.pop() } else { None };
+    let labels: Vec<String> = labels.iter().flat_map(|label| listed(label)).collect();
+    if let Some(range) = labels.iter().find(|label| what == "add" && range(label)) {
+        return refuse(format!(
+            "{range} could be one exercise or several. Write each of them, or \"Problem {range}\" for one."
+        ));
+    }
     if labels.is_empty() {
         return refuse("Say which exercises.");
     }
@@ -1135,8 +1232,26 @@ fn no_exercise<T>(section: &str, label: &str) -> Result<T> {
 
 /// Records a check by its number, or the one a subject has reached. Each attempt stays with its
 /// own day and result. A result of today, or one that passed, is put right instead.
-fn check(store: &mut Store, which: &str, passed: bool, score: Option<String>) -> Result<Output> {
+/// Records the result of a check, by its number or by its course. On the day it was taken this
+/// puts the result right. A check that was passed on an earlier day is taken once more only with
+/// `again`, so that a wrong number takes no result away.
+fn check(
+    store: &mut Store,
+    which: &str,
+    passed: bool,
+    score: Option<String>,
+    again: bool,
+) -> Result<Output> {
     let today = store.today;
+    let over = |exam: &Exam| {
+        let day = exam.taken_on.map(|day| format!(" on {day}"));
+        refuse(format!(
+            "{} was passed{}. Add --again if it was taken once more, or put it right with `maths set check {} status=failed`.",
+            exam.name(),
+            day.unwrap_or_default(),
+            exam.id
+        ))
+    };
     let exams = &store.record.exams;
     let taken_today = |exam: &&Exam| exam.status != "upcoming" && exam.taken_on == Some(today);
     let (id, wrong) = if let Ok(id) = which.parse::<i64>() {
@@ -1145,7 +1260,25 @@ fn check(store: &mut Store, which: &str, passed: bool, score: Option<String>) ->
         };
         let last = exams.iter().rfind(|exam| exam.same(meant));
         let last = last.unwrap_or(meant);
-        (last.id, last.status == "passed" || taken_today(&last))
+        if last.status == "passed" && !taken_today(&last) && !again {
+            return over(last);
+        }
+        let subjects = plan::subjects(&store.record);
+        let own = subjects
+            .iter()
+            .find(|row| Some(&row.id) == last.subject.as_ref());
+        let chapter = last.chapter.as_ref().filter(|_| last.kind == "chapter");
+        let left = own
+            .zip(chapter)
+            .map_or(0, |(own, chapter)| own.left(chapter));
+        if left > 0 && last.status == "upcoming" {
+            let s = if left == 1 { "" } else { "s" };
+            return refuse(format!(
+                "Check {id} is of {}, which has {left} section{s} to go. Mark them done first.",
+                last.name()
+            ));
+        }
+        (last.id, taken_today(&last) && !again)
     } else {
         let subjects = plan::subjects(&store.record);
         let subject = &subjects[named(&subjects, which)?];
@@ -1157,7 +1290,10 @@ fn check(store: &mut Store, which: &str, passed: bool, score: Option<String>) ->
         let open = open.or_else(|| (!waiting.is_empty()).then_some(0));
         let open = open.map(|at| waiting.swap_remove(at));
         let last = subject.exams.iter().rfind(taken_today);
+        let mut finals = subject.exams.iter().filter(|exam| exam.kind == "final");
+        let done = finals.rfind(|exam| exam.status == "passed" && !again);
         match (open, last, subject.step(today, 0)) {
+            (None, None, Step::Final) if let Some(done) = done => return over(done),
             (Some((day, _)), Some(last), _) if day > today => (last.id, true),
             (None, Some(last), _) => (last.id, true),
             (None, None, Step::Section(_)) => {
@@ -1280,6 +1416,13 @@ fn set_result(
     let Some(exam) = record.exams.iter_mut().find(|exam| exam.id == id) else {
         return refuse(format!("There is no check {id}."));
     };
+    if let Some(score) = &score {
+        let parts = score.split_once('/');
+        let parts = parts.and_then(|(of, all)| Some((of.parse().ok()?, all.parse().ok()?)));
+        if !parts.is_some_and(|(of, all): (f64, f64)| (0.0..=all).contains(&of) && all > 0.0) {
+            return refuse(format!("{score} is not a score such as 4/5."));
+        }
+    }
     before.exams.push(exam.clone());
     exam.status = if passed { "passed" } else { "failed" }.into();
     exam.score = score;
@@ -1303,7 +1446,9 @@ fn set_result(
         (false, "chapter") => Some("It comes back in a few days.".into()),
         (false, _) => Some("It stays open.".into()),
     };
-    Ok((before, said.unwrap_or_else(|| "Passed.".into())))
+    let result = format!("{}: {}.", exam.name(), exam.result().to_lowercase());
+    let said = said.map(|said| format!("{result} {said}"));
+    Ok((before, said.unwrap_or(result)))
 }
 
 /// Puts the result of a check back to what it was before a session recorded it, and with it what

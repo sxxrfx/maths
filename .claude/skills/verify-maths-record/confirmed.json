@@ -1,5 +1,5 @@
 {
- "compared": "2026-12-27",
+ "compared": "2027-01-02",
  "functions": {
   "src/store.rs open": "bf2d5c852d49",
   "src/store.rs lock": "e0ab00c5d140",
@@ -15,7 +15,7 @@
   "src/command.rs start": "37181b59130b",
   "src/command.rs stop": "19b63aa343eb",
   "src/command.rs log": "3dc67635b1e0",
-  "src/command.rs undo": "ae3ae63644af",
+  "src/command.rs undo": "d85701cce4ea",
   "src/command.rs enter": "36f0b0cc7080",
   "src/command.rs reach": "e421f8a66930",
   "src/command.rs \"discard\"": "d40c2913034c",
