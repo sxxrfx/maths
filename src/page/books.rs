@@ -18,7 +18,7 @@ fn role(book: &Book) -> &'static str {
         _ if book.plan => "Main book",
         (_, "problems") => "Problems",
         (_, "reference") => "Reference",
-        (_, "main") => "Main book elsewhere",
+        (_, "main") => "Standard text",
         _ => "Alternative",
     }
 }
@@ -82,7 +82,9 @@ fn card(sheet: &mut Sheet, book: &Book, course: Piece, line: &str) {
 }
 
 pub fn all(sheet: &mut Sheet, plan: &Plan) {
-    let studied: Vec<(usize, Book)> = (0..plan.subjects().len())
+    let studied: Vec<(usize, Book)> = plan
+        .in_turn()
+        .into_iter()
         .filter_map(|at| Some((at, plan.own_book(at)?)))
         .collect();
     if !studied.is_empty() {
@@ -90,7 +92,7 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
         sheet.grid(&studied, 150.0, (28.0, 28.0), |sheet, (at, book)| {
             let subject = &plan.subjects()[*at];
             let page = subject.now().and_then(|now| subject.sections[now].page);
-            let line = page.map_or_else(String::new, |page| format!("You are on page {page}"));
+            let line = page.map_or_else(String::new, |page| format!("On page {page}"));
             card(sheet, book, plan.name(*at), &line);
         });
     }
@@ -101,6 +103,7 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
             .collect()
     };
     let courses: Vec<&Course> = plan.record.courses.iter().collect();
+    let mut shown = studied.len();
     for (number, courses) in phases(&courses) {
         let books: Vec<(&Course, &Book)> = courses
             .into_iter()
@@ -119,6 +122,18 @@ pub fn all(sheet: &mut Sheet, plan: &Plan) {
             };
             card(sheet, book, name, "");
         });
+        shown += books.len();
+    }
+    let rest = plan.books().len().saturating_sub(shown);
+    if rest > 0 {
+        sheet.y += GAP;
+        let courses = Piece::Name {
+            text: "the pages of their courses".into(),
+            name: "The pages of their courses".into(),
+            act: Act::Go(Page::Courses),
+        };
+        let line = format!("The other {rest} books, notes and lectures are on");
+        sheet.flow(vec![words(line), courses], Font::Body);
     }
 }
 

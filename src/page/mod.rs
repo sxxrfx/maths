@@ -356,8 +356,11 @@ pub fn lay_out(content: &Content, notice: Option<&str>, width: f64, measure: Mea
         } => {
             let plan = plan::Plan::new(record, today);
             let page = if plan.has(page) { page } else { &Page::Today };
-            sheet.bar(today.date, page, *back);
+            let running = plan.under_way();
+            let running = running.as_deref().filter(|_| *page != Page::Today);
+            sheet.bar(today.date, page, *back, running.unwrap_or_default());
             bar = sheet.items.len();
+            sheet.under_way(running.unwrap_or_default());
             sheet.notice(notice);
             match page {
                 Page::Today => home::today(&mut sheet, &plan, *ended),

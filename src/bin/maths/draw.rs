@@ -519,14 +519,14 @@ impl Path {
     }
 }
 
-/// What a mark looks like: full for what is done and for what to do now, a ring where another
-/// course stands, pale for the rest.
+/// What a mark looks like: full for what is done and for what to do now, a ring in the colour of
+/// now where another course stands, pale for the rest.
 fn square(at: NSRect, mark: Mark, colours: &Colours) -> Retained<CALayer> {
     let radius = (at.size.width / 4.0).round();
     match mark {
         Mark::Done => flat(at, colours.accent, radius),
         Mark::Now => flat(at, colours.now, radius),
-        Mark::Next => outline(at, colours.accent, 2.0, radius),
+        Mark::Next => outline(at, colours.now, 2.0, radius),
         Mark::Open => flat(at, colours.rest, radius),
     }
 }
@@ -553,7 +553,7 @@ fn squares(
         done.layer(Some(colours.accent), None),
         now.layer(Some(colours.now), None),
         open.layer(Some(colours.rest), None),
-        next.layer(None, Some((colours.accent, 1.5))),
+        next.layer(None, Some((colours.now, 1.5))),
     ]
 }
 

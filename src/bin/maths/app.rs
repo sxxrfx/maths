@@ -838,6 +838,11 @@ impl App {
             Act::Go(page) => {
                 let state = self.ivars();
                 let left = state.page.replace(page.clone());
+                // From one day to another is not a way from page to page: the calendar stays
+                // where it is, and Back leaves it.
+                if matches!((&left, page), (Page::Day(_), Page::Day(_))) {
+                    return Ok("Opened.".into());
+                }
                 if left != *page {
                     let window = state.window.borrow();
                     let top = window.as_ref().map_or(0.0, |window| window.view.top());

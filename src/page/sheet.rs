@@ -74,7 +74,7 @@ impl<'a> Sheet<'a> {
         (self.measure)(text, font, 1e4).0.ceil()
     }
 
-    fn tall(&self, text: &str, font: Font, w: f64) -> f64 {
+    pub fn tall(&self, text: &str, font: Font, w: f64) -> f64 {
         (self.measure)(text, font, w).1
     }
 
@@ -269,6 +269,38 @@ impl<'a> Sheet<'a> {
         self.text(x, y + font.line(), soft, caption, Font::Body, Ink::Soft);
         self.y = y + font.line() + Font::Body.line();
         w.max(under).min(room)
+    }
+
+    /// Numbers beside each other, all in the one size that has room for them. What does not fit
+    /// beside the others even so goes under them.
+    pub fn numbers(&mut self, all: &[(&str, &str)], most: u8) {
+        #![expect(clippy::cast_precision_loss, reason = "a few numbers")]
+        let gap = if self.narrow() { 24.0 } else { 40.0 };
+        let wide = |sheet: &Self, font: Font, (text, caption): (&str, &str)| {
+            sheet.wide(text, font).max(sheet.wide(caption, Font::Body))
+        };
+        let sizes = || NUMBERS.into_iter().rev().filter(|size| *size <= most);
+        let beside = |size: &u8| {
+            let each = all.iter().map(|one| wide(self, Font::Big(*size), *one));
+            each.sum::<f64>() + gap * (all.len() as f64 - 1.0) <= self.w
+        };
+        let alone = |size: &u8| {
+            let mut all = all.iter();
+            all.all(|(text, _)| self.wide(text, Font::Big(*size)) <= self.w)
+        };
+        let size = sizes().find(beside).or_else(|| sizes().find(alone));
+        let size = size.unwrap_or(NUMBERS[0]);
+        let (left, mut x, mut y) = (self.x, self.x, self.y);
+        let right = left + self.w;
+        for one in all {
+            let w = wide(self, Font::Big(size), *one);
+            if x > left && x + w > right {
+                (x, y) = (left, self.y + 10.0);
+            }
+            self.y = y;
+            self.number(x, one.0, one.1, size, right - x);
+            x += w + gap;
+        }
     }
 
     /// A button as wide as its words, and where the next may start. It goes to the next line
@@ -532,8 +564,9 @@ impl<'a> Sheet<'a> {
         down + SIDE
     }
 
-    /// The names of the pages, which stay at the top.
-    pub fn bar(&mut self, today: Day, page: &Page, back: bool) {
+    /// The names of the pages, which stay at the top, and at the right end the session that is
+    /// under way, in the longest of these words that has room.
+    pub fn bar(&mut self, today: Day, page: &Page, back: bool, running: &[String]) {
         self.put(0.0, 0.0, self.width, BAR, Shape::Tile);
         let narrow = self.narrow();
         let font = if narrow { Font::Small } else { Font::Body };
@@ -576,12 +609,42 @@ impl<'a> Sheet<'a> {
             self.on = Ground::Paper;
             x += w + 2.0 * room + if narrow { 0.0 } else { 4.0 };
         }
+        let free = x + 16.0;
         let x = self.x + self.w - 24.0;
+        let fits = |words: &&String| free + self.wide(words, Font::Small) + 24.0 <= x - 8.0;
+        if let Some(said) = running.iter().find(fits).filter(|_| !narrow) {
+            let w = self.wide(said, Font::Small);
+            self.on = Ground::Yellow;
+            let item = self.put(x - 8.0 - w - 24.0, top + 2.0, w + 24.0, 28.0, Shape::Tile);
+            (item.name, item.act) = (now(running), Some(Act::Go(Page::Today)));
+            self.text(x - 20.0 - w, top + 8.0, w, said, Font::Small, Ink::Ink);
+            self.on = Ground::Paper;
+        }
         let item = self.put(x, top, 32.0, h, Shape::Row);
         (item.name, item.act) = ("Settings".into(), Some(Act::Menu));
         self.text(x + 6.0, top + 6.0, 20.0, "•••", Font::Body, Ink::Soft);
         self.y = BAR + 14.0;
     }
+
+    /// The session under way across a narrow window, whose bar has no room for it.
+    pub fn under_way(&mut self, running: &[String]) {
+        const TALL: f64 = 32.0;
+        let Some(said) = running.first().filter(|_| self.narrow()) else {
+            return;
+        };
+        self.on = Ground::Yellow;
+        let item = self.put(0.0, BAR, self.width, TALL, Shape::Tile);
+        (item.name, item.act) = (now(running), Some(Act::Go(Page::Today)));
+        self.text(self.x, BAR + 8.0, self.w, said, Font::Small, Ink::Ink);
+        self.on = Ground::Paper;
+        self.y += TALL;
+    }
+}
+
+/// What the way to the running session is called.
+fn now(running: &[String]) -> String {
+    let said = running.first().map_or("", String::as_str);
+    format!("Under way: {said}")
 }
 
 pub fn words(text: impl Into<String>) -> Piece {
